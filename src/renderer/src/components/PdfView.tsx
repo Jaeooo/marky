@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface Props {
   data: Uint8Array
@@ -12,6 +13,7 @@ type PdfPage = any
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 
 export default function PdfView({ data }: Props): JSX.Element {
+  const { t } = useTranslation()
   const [doc, setDoc] = useState<PdfDocument | null>(null)
   const [numPages, setNumPages] = useState(0)
   const [pageNum, setPageNum] = useState(1)
@@ -84,7 +86,7 @@ export default function PdfView({ data }: Props): JSX.Element {
   if (error) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-zinc-500">
-        PDF를 열 수 없습니다: {error}
+        {t('viewer.pdfFailed', { error })}
       </div>
     )
   }

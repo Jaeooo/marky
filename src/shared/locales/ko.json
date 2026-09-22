@@ -1,0 +1,56 @@
+{
+  "menu": {
+    "file": "파일",
+    "newWindow": "새 창",
+    "open": "열기…",
+    "close": "닫기",
+    "exit": "종료",
+    "edit": "편집",
+    "view": "보기",
+    "toggleSidebar": "사이드바 토글",
+    "toggleTheme": "테마 전환",
+    "window": "윈도우",
+    "help": "도움말",
+    "checkForUpdates": "업데이트 확인…"
+  },
+  "dialog": {
+    "openFailedTitle": "열기 실패"
+  },
+  "updater": {
+    "readyTitle": "{{name}} {{version}} 설치 준비 완료",
+    "readyDetail": "앱을 다시 시작하면 새 버전으로 열립니다.",
+    "restartNow": "지금 다시 시작",
+    "later": "나중에",
+    "upToDateTitle": "최신 버전입니다",
+    "downloadingTitle": "{{name}} {{version}} 내려받는 중",
+    "downloadingDetail": "완료되면 다시 시작할지 물어봅니다.",
+    "errorTitle": "업데이트를 확인할 수 없습니다",
+    "devTitle": "개발 빌드에서는 업데이트를 확인하지 않습니다",
+    "devDetail": "패키징된 앱에서만 동작합니다."
+  },
+  "home": {
+    "tagline": "마크다운 · PDF · HTML 뷰어",
+    "openFile": "파일 열기",
+    "dropHint": "창에 끌어다 놓아도 열립니다",
+    "recent": "최근 파일",
+    "clearAll": "모두 지우기",
+    "removeEntry": "{{name}} 목록에서 제거",
+    "justNow": "방금",
+    "minutesAgo_other": "{{count}}분 전",
+    "hoursAgo_other": "{{count}}시간 전",
+    "daysAgo_other": "{{count}}일 전"
+  },
+  "viewer": {
+    "dropHere": "여기에 파일을 놓으세요",
+    "pdfFailed": "PDF를 열 수 없습니다: {{error}}",
+    "openSidebar": "사이드바 열기",
+    "openSidebarHint": "사이드바 열기 ({{shortcut}})",
+    "closeSidebar": "사이드바 닫기",
+    "closeSidebarHint": "사이드바 닫기 ({{shortcut}})",
+    "lightMode": "라이트 모드로 전환",
+    "darkMode": "다크 모드로 전환",
+    "lightModeHint": "라이트 모드 ({{shortcut}})",
+    "darkModeHint": "다크 모드 ({{shortcut}})",
+    "untitledHeading": "(제목 없음)"
+  }
+}

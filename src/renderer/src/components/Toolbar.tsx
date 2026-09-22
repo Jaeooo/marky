@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface Props {
   title: string
   dark: boolean
@@ -40,6 +42,8 @@ export default function Toolbar({
   reserveLeftInset,
   onToggleSidebar
 }: Props): JSX.Element {
+  const { t } = useTranslation()
+
   return (
     <header
       className="flex h-10 shrink-0 items-center border-b border-zinc-200 px-2 dark:border-zinc-800"
@@ -54,8 +58,8 @@ export default function Toolbar({
           <button
             type="button"
             onClick={onToggleSidebar}
-            aria-label="사이드바 열기"
-            title="사이드바 열기 (⌘B)"
+            aria-label={t('viewer.openSidebar')}
+            title={t('viewer.openSidebarHint', { shortcut: '⌘B' })}
             className="rounded p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
           >
@@ -75,8 +79,12 @@ export default function Toolbar({
         <button
           type="button"
           onClick={onToggleTheme}
-          aria-label={dark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-          title={dark ? '라이트 모드 (⌘⇧L)' : '다크 모드 (⌘⇧L)'}
+          aria-label={dark ? t('viewer.lightMode') : t('viewer.darkMode')}
+          title={
+            dark
+              ? t('viewer.lightModeHint', { shortcut: '⌘⇧L' })
+              : t('viewer.darkModeHint', { shortcut: '⌘⇧L' })
+          }
           className="rounded p-1.5 text-sm text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
         >
           {dark ? '☀' : '☾'}

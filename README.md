@@ -55,12 +55,27 @@ macOS 자동 업데이트는 코드 서명이 필요하다. 현재는 Apple Deve
 인증서로 서명하므로 서명 주체가 같은 내 기기에서는 교체가 되지만, 다른 사람에게
 배포하려면 Developer ID Application 인증서와 공증(notarization)이 필요하다.
 
+## 언어
+
+UI 언어는 OS 로케일을 따라 자동으로 고른다 (`app.getLocale()` → `en` / `ko`,
+지원하지 않는 언어는 `en`). 설정 UI는 없다.
+
+문자열은 `src/shared/locales/{en,ko}.json` 한 곳에 있고, 메인 프로세스(메뉴·
+대화상자)와 렌더러(react-i18next)가 같은 리소스를 쓴다. 창을 만들 때
+`additionalArguments`로 언어를 preload에 넘기므로 첫 페인트부터 올바른 언어로
+그려진다. 언어를 추가하려면 JSON을 하나 더 넣고 `src/shared/i18n.ts`의
+`SUPPORTED_LANGUAGES`에 코드를 추가하면 된다.
+
+macOS 메뉴의 About/Hide/Quit 처럼 `role` 로 만든 항목은 Electron 과 시스템이
+직접 번역한다.
+
 ## 구조
 
 ```
 src/
   main/       Electron 메인 — 창, 파일 열기 다이얼로그, 파일 감시, 파일 연결
   preload/    contextBridge 로 노출하는 안전한 API (window.marky)
+  shared/     main·renderer 공용 i18n 리소스와 초기화
   renderer/   React 뷰어 UI
     src/components/  Toolbar, EmptyState, MarkdownView, Mermaid
     src/styles/      Tailwind + KaTeX + highlight.js

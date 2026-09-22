@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
 import EmptyState from './components/EmptyState'
 import MarkdownView from './components/MarkdownView'
@@ -38,6 +39,7 @@ function basename(p: string): string {
 const isMac = navigator.platform.toLowerCase().includes('mac')
 
 export default function App(): JSX.Element {
+  const { t } = useTranslation()
   const [file, setFile] = useState<OpenFile | null>(null)
   const [pdf, setPdf] = useState<OpenPdf | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
@@ -187,7 +189,7 @@ export default function App(): JSX.Element {
 
           {dragging && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-indigo-400 bg-indigo-50/70 text-lg font-medium text-indigo-600 dark:bg-indigo-950/40">
-              여기에 파일을 놓으세요
+              {t('viewer.dropHere')}
             </div>
           )}
         </div>

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import type { RecentEntry } from '../../../preload'
 
 const openHint = navigator.platform.toLowerCase().includes('mac') ? '⌘O' : 'Ctrl+O'
@@ -16,15 +18,15 @@ function Mark(): JSX.Element {
   )
 }
 
-function relTime(ts: number, now: number): string {
+function relTime(ts: number, now: number, t: TFunction, locale: string): string {
   const m = Math.floor((now - ts) / 60000)
-  if (m < 1) return '방금'
-  if (m < 60) return `${m}분 전`
+  if (m < 1) return t('home.justNow')
+  if (m < 60) return t('home.minutesAgo', { count: m })
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}시간 전`
+  if (h < 24) return t('home.hoursAgo', { count: h })
   const d = Math.floor(h / 24)
-  if (d < 7) return `${d}일 전`
-  return new Date(ts).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })
+  if (d < 7) return t('home.daysAgo', { count: d })
+  return new Date(ts).toLocaleDateString(locale, { month: 'numeric', day: 'numeric' })
 }
 
 function kind(path: string): string {
@@ -41,6 +43,7 @@ function folder(path: string): string {
 }
 
 export default function EmptyState(): JSX.Element {
+  const { t, i18n } = useTranslation()
   const [recent, setRecent] = useState<RecentEntry[]>([])
   const [now, setNow] = useState(() => Date.now())
 
@@ -49,7 +52,7 @@ export default function EmptyState(): JSX.Element {
     return window.marky.onRecentUpdated(setRecent)
   }, [])
 
-  // Keep "3분 전" honest while the home screen sits open.
+  // Keep "3 minutes ago" honest while the home screen sits open.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(id)
@@ -79,38 +82,34 @@ export default function EmptyState(): JSX.Element {
         <h1 className="mt-3 text-lg font-semibold tracking-tight text-zinc-800 dark:text-zinc-100">
           Marky
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          마크다운 · PDF · HTML 뷰어
-        </p>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t('home.tagline')}</p>
 
         <button
           type="button"
           onClick={() => void window.marky.openDialog()}
           className="mt-6 flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900"
         >
-          파일 열기
+          {t('home.openFile')}
           <kbd className="rounded bg-white/20 px-1.5 py-0.5 font-mono text-xs font-normal">
             {openHint}
           </kbd>
         </button>
 
-        <p className="mt-3 text-xs text-zinc-400 dark:text-zinc-500">
-          창에 끌어다 놓아도 열립니다
-        </p>
+        <p className="mt-3 text-xs text-zinc-400 dark:text-zinc-500">{t('home.dropHint')}</p>
       </div>
 
       {recent.length > 0 && (
         <div className="mt-10">
           <div className="mb-1.5 flex items-baseline justify-between px-2">
             <span className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-600">
-              최근 파일
+              {t('home.recent')}
             </span>
             <button
               type="button"
               onClick={() => void window.marky.clearRecent()}
               className="rounded text-xs text-zinc-400 hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:text-zinc-600 dark:hover:text-zinc-300"
             >
-              모두 지우기
+              {t('home.clearAll')}
             </button>
           </div>
           <ul className="flex flex-col">
@@ -132,13 +131,13 @@ export default function EmptyState(): JSX.Element {
                     </span>
                   )}
                   <span className="ml-auto shrink-0 text-xs text-zinc-400 group-hover:opacity-0 dark:text-zinc-600">
-                    {relTime(e.openedAt, now)}
+                    {relTime(e.openedAt, now, t, i18n.language)}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => void window.marky.removeRecent(e.path)}
-                  aria-label={`${e.name} 목록에서 제거`}
+                  aria-label={t('home.removeEntry', { name: e.name })}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-400 opacity-0 transition hover:bg-zinc-200 hover:text-zinc-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 group-hover:opacity-100 dark:text-zinc-500 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
                 >
                   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">

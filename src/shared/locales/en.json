@@ -1,0 +1,59 @@
+{
+  "menu": {
+    "file": "File",
+    "newWindow": "New Window",
+    "open": "Open…",
+    "close": "Close",
+    "exit": "Exit",
+    "edit": "Edit",
+    "view": "View",
+    "toggleSidebar": "Toggle Sidebar",
+    "toggleTheme": "Toggle Theme",
+    "window": "Window",
+    "help": "Help",
+    "checkForUpdates": "Check for Updates…"
+  },
+  "dialog": {
+    "openFailedTitle": "Could not open the file"
+  },
+  "updater": {
+    "readyTitle": "{{name}} {{version}} is ready to install",
+    "readyDetail": "It will open as the new version the next time the app starts.",
+    "restartNow": "Restart Now",
+    "later": "Later",
+    "upToDateTitle": "You're up to date",
+    "downloadingTitle": "Downloading {{name}} {{version}}",
+    "downloadingDetail": "You'll be asked to restart once it finishes.",
+    "errorTitle": "Could not check for updates",
+    "devTitle": "Updates are not checked in development builds",
+    "devDetail": "This only runs in a packaged app."
+  },
+  "home": {
+    "tagline": "Markdown · PDF · HTML viewer",
+    "openFile": "Open File",
+    "dropHint": "You can also drop a file on the window",
+    "recent": "Recent",
+    "clearAll": "Clear all",
+    "removeEntry": "Remove {{name}} from the list",
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} minute ago",
+    "minutesAgo_other": "{{count}} minutes ago",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
+  },
+  "viewer": {
+    "dropHere": "Drop the file here",
+    "pdfFailed": "Could not open the PDF: {{error}}",
+    "openSidebar": "Open sidebar",
+    "openSidebarHint": "Open sidebar ({{shortcut}})",
+    "closeSidebar": "Close sidebar",
+    "closeSidebarHint": "Close sidebar ({{shortcut}})",
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode",
+    "lightModeHint": "Light mode ({{shortcut}})",
+    "darkModeHint": "Dark mode ({{shortcut}})",
+    "untitledHeading": "(untitled)"
+  }
+}

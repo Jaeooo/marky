@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SidebarIcon } from './Toolbar'
 
 export interface Heading {
@@ -33,6 +34,7 @@ export default function Sidebar({
   width,
   onWidthChange
 }: Props): JSX.Element {
+  const { t } = useTranslation()
   const minLevel = Math.min(...headings.map((h) => h.level))
   const draggingRef = useRef(false)
 
@@ -78,8 +80,8 @@ export default function Sidebar({
         <button
           type="button"
           onClick={onToggle}
-          aria-label="사이드바 닫기"
-          title="사이드바 닫기 (⌘B)"
+          aria-label={t('viewer.closeSidebar')}
+          title={t('viewer.closeSidebarHint', { shortcut: '⌘B' })}
           className="rounded p-1.5 text-zinc-500 transition hover:bg-zinc-200/60 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
@@ -97,7 +99,7 @@ export default function Sidebar({
               className="block w-full truncate px-3 py-1 text-left text-zinc-600 transition hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
               style={{ paddingLeft: `${0.75 + (h.level - minLevel) * 0.75}rem` }}
             >
-              {h.text || '(제목 없음)'}
+              {h.text || t('viewer.untitledHeading')}
             </button>
           </li>
         ))}

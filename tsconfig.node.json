@@ -11,11 +11,14 @@
     "strict": true,
     "noUnusedLocals": true,
     "types": ["node", "electron-vite/node"],
+    "resolveJsonModule": true,
     "noEmit": true
   },
   "include": [
     "electron.vite.config.ts",
     "src/main/**/*.ts",
-    "src/preload/**/*.ts"
+    "src/preload/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/shared/**/*.json"
   ]
 }

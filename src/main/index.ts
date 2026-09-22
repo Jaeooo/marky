@@ -6,6 +6,22 @@ import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
+import { createI18n } from '../shared/i18n'
+
+/**
+ * UI language for this run (see src/shared/i18n.ts). app.getLocale() is only
+ * meaningful once the app is ready, so the real instance is built in
+ * initI18n() and everything reads it through t().
+ */
+let i18n = createI18n(undefined)
+
+function initI18n(): void {
+  i18n = createI18n(app.getLocale() || app.getPreferredSystemLanguages()[0])
+}
+
+function t(key: string, values?: Record<string, unknown>): string {
+  return i18n.t(key, values ?? {})
+}
 
 const PDF_EXT = /\.pdf$/i
 const HTML_EXT = /\.html?$/i
@@ -143,7 +159,7 @@ async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
     openDocs.add(win.id)
     addRecent(filePath)
   } catch (err) {
-    dialog.showErrorBox('열기 실패', String(err))
+    dialog.showErrorBox(t('dialog.openFailedTitle'), String(err))
   }
 }
 
@@ -197,7 +213,10 @@ function createWindow(filePath?: string): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
-      webviewTag: true
+      webviewTag: true,
+      // Read back in the preload script, so the renderer has the language
+      // before its first paint and never flashes the wrong one.
+      additionalArguments: [`--app-locale=${i18n.language}`]
     }
   })
 
@@ -312,7 +331,7 @@ function buildMenu(): Menu {
             submenu: [
               { role: 'about' as const },
               {
-                label: '업데이트 확인…',
+                label: t('menu.checkForUpdates'),
                 click: () => void checkForUpdates(true)
               },
               { type: 'separator' as const },
@@ -326,44 +345,44 @@ function buildMenu(): Menu {
         ]
       : []),
     {
-      label: 'File',
+      label: t('menu.file'),
       submenu: [
         {
-          label: 'New Window',
+          label: t('menu.newWindow'),
           accelerator: 'CmdOrCtrl+N',
           click: () => createWindow()
         },
         {
-          label: 'Open…',
+          label: t('menu.open'),
           accelerator: 'CmdOrCtrl+O',
           click: () => openFileDialog(focusedOrNewWindow())
         },
         { type: 'separator' },
         {
-          label: 'Close',
+          label: t('menu.close'),
           accelerator: 'CmdOrCtrl+W',
           click: () => {
             const win = BrowserWindow.getFocusedWindow()
             if (win) closeOrHome(win)
           }
         },
-        ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const, label: 'Exit' }])
+        ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const, label: t('menu.exit') }])
       ]
     },
     {
-      label: 'Edit',
+      label: t('menu.edit'),
       submenu: [{ role: 'copy' }, { role: 'selectAll' }]
     },
     {
-      label: 'View',
+      label: t('menu.view'),
       submenu: [
         {
-          label: 'Toggle Sidebar',
+          label: t('menu.toggleSidebar'),
           accelerator: 'CmdOrCtrl+B',
           click: () => BrowserWindow.getFocusedWindow()?.webContents.send('sidebar:toggle')
         },
         {
-          label: 'Toggle Theme',
+          label: t('menu.toggleTheme'),
           accelerator: 'CmdOrCtrl+Shift+L',
           click: () => toggleTheme()
         },
@@ -377,7 +396,7 @@ function buildMenu(): Menu {
       ]
     },
     {
-      label: 'Window',
+      label: t('menu.window'),
       submenu: isMac
         ? [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }]
         : [{ role: 'minimize' }, { role: 'close' }]
@@ -386,10 +405,10 @@ function buildMenu(): Menu {
       ? []
       : [
           {
-            label: 'Help',
+            label: t('menu.help'),
             submenu: [
               {
-                label: '업데이트 확인…',
+                label: t('menu.checkForUpdates'),
                 click: (): void => void checkForUpdates(true)
               }
             ]
@@ -414,9 +433,10 @@ app.on('web-contents-created', (_event, contents) => {
 app.whenReady().then(() => {
   nativeTheme.themeSource = 'system'
   loadRecent()
+  initI18n()
   Menu.setApplicationMenu(buildMenu())
 
-  initUpdater()
+  initUpdater(t)
 
   session.fromPartition(HTML_VIEW_PARTITION).webRequest.onBeforeRequest((details, callback) => {
     callback({ cancel: !/^(file|data|blob|about):/i.test(details.url) })

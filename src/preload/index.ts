@@ -23,7 +23,14 @@ export interface RecentEntry {
 
 type Unsubscribe = () => void
 
+/** Language main picked for this window, handed over via additionalArguments. */
+const locale =
+  process.argv.find((a) => a.startsWith('--app-locale='))?.slice('--app-locale='.length) ?? 'en'
+
 const api = {
+  /** UI language ('en' | 'ko'), already resolved from the OS locale. */
+  locale,
+
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),
   getTheme: (): Promise<boolean> => ipcRenderer.invoke('theme:get'),

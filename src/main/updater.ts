@@ -1,5 +1,7 @@
 import { app, dialog } from 'electron'
 import electronUpdater, { type UpdateInfo } from 'electron-updater'
+/** Same shape as the main process's t() helper. */
+type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const { autoUpdater } = electronUpdater
 
@@ -15,24 +17,26 @@ const { autoUpdater } = electronUpdater
  *  silent launch check never pops "already up to date" dialogs. */
 let userInitiated = false
 let checking = false
+let t: Translate
 
-function versionLine(info: UpdateInfo): string {
-  return `${app.name} ${info.version}`
+function version(info: UpdateInfo): { name: string; version: string } {
+  return { name: app.name, version: info.version }
 }
 
 async function promptRestart(info: UpdateInfo): Promise<void> {
   const { response } = await dialog.showMessageBox({
     type: 'info',
-    message: `${versionLine(info)} 설치 준비 완료`,
-    detail: '앱을 다시 시작하면 새 버전으로 열립니다.',
-    buttons: ['지금 다시 시작', '나중에'],
+    message: t('updater.readyTitle', version(info)),
+    detail: t('updater.readyDetail'),
+    buttons: [t('updater.restartNow'), t('updater.later')],
     defaultId: 0,
     cancelId: 1
   })
   if (response === 0) autoUpdater.quitAndInstall()
 }
 
-export function initUpdater(): void {
+export function initUpdater(translate: Translate): void {
+  t = translate
   if (!app.isPackaged) return
 
   autoUpdater.autoDownload = true
@@ -43,8 +47,8 @@ export function initUpdater(): void {
     userInitiated = false
     void dialog.showMessageBox({
       type: 'info',
-      message: '최신 버전입니다',
-      detail: versionLine(info)
+      message: t('updater.upToDateTitle'),
+      detail: `${app.name} ${info.version}`
     })
   })
 
@@ -59,7 +63,7 @@ export function initUpdater(): void {
     userInitiated = false
     void dialog.showMessageBox({
       type: 'error',
-      message: '업데이트를 확인할 수 없습니다',
+      message: t('updater.errorTitle'),
       detail: String(err instanceof Error ? err.message : err)
     })
   })
@@ -68,8 +72,8 @@ export function initUpdater(): void {
     if (!userInitiated) return
     void dialog.showMessageBox({
       type: 'info',
-      message: `${versionLine(info)} 내려받는 중`,
-      detail: '완료되면 다시 시작할지 물어봅니다.'
+      message: t('updater.downloadingTitle', version(info)),
+      detail: t('updater.downloadingDetail')
     })
   })
 
@@ -83,8 +87,8 @@ export async function check(fromMenu: boolean): Promise<void> {
     if (fromMenu) {
       await dialog.showMessageBox({
         type: 'info',
-        message: '개발 빌드에서는 업데이트를 확인하지 않습니다',
-        detail: '패키징된 앱에서만 동작합니다.'
+        message: t('updater.devTitle'),
+        detail: t('updater.devDetail')
       })
     }
     return
