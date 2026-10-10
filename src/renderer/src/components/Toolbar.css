@@ -1,0 +1,15 @@
+.document-toolbar {
+  position: relative;
+}
+
+.document-toolbar-title {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(0px, calc(100% - 2 * var(--toolbar-title-inset, 100%)));
+  transform: translate(-50%, -50%);
+}
+
+.document-toolbar-actions {
+  flex: 0 1 auto;
+}

@@ -143,7 +143,7 @@ export default function App(): JSX.Element {
 
   return (
     <div
-      className="flex h-screen bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
+      className="flex h-screen bg-canvas text-ink"
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -165,6 +165,7 @@ export default function App(): JSX.Element {
       <div className="flex min-w-0 flex-1 flex-col">
         <Toolbar
           title={file || pdf || html ? title : ''}
+          showDivider={Boolean(file || pdf || html)}
           dark={dark}
           isMac={isMac}
           onToggleTheme={toggleTheme}
@@ -175,7 +176,7 @@ export default function App(): JSX.Element {
 
         <div
           ref={scrollRef}
-          className={`relative flex-1 ${pdf || html ? 'overflow-hidden' : 'overflow-y-auto'}`}
+          className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
         >
           {pdf ? (
             <PdfView data={pdf.data} />

@@ -2,19 +2,24 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import type { RecentEntry } from '../../../preload'
+import mark from '../../../../build/icon.icon/Assets/artwork.png'
+import './EmptyState.css'
+import { Badge, Button, CloseIcon, IconButton, Kbd } from './ui'
 
 const openHint = navigator.platform.toLowerCase().includes('mac') ? '⌘O' : 'Ctrl+O'
 
-/** The app mark from design/icon.svg, monochrome so it inherits the text colour. */
+/** Share the app icon's artwork and vertical alignment; the mask follows the theme. */
 function Mark(): JSX.Element {
   return (
-    <svg width="30" height="30" viewBox="0 0 1024 1024" fill="none" aria-hidden="true">
-      <path
-        fill="currentColor"
-        fillRule="evenodd"
-        d="M 353 742 A 335 335 0 0 1 671 282 A 335 335 0 0 1 353 742 Z M 353 742 A 545 545 0 0 1 671 282 A 545 545 0 0 1 353 742 Z"
-      />
-    </svg>
+    <span
+      aria-hidden="true"
+      className="block h-20 w-20 bg-current"
+      style={{
+        mask: `url(${mark}) center / contain no-repeat`,
+        // Icon Composer moves the 1024px artwork up by 28px.
+        transform: 'translateY(-2.734375%)'
+      }}
+    />
   )
 }
 
@@ -69,93 +74,81 @@ export default function EmptyState(): JSX.Element {
   }, [recent])
 
   return (
-    // Centred by shrinkable spacers rather than `justify-center`: once the
-    // recent list outgrows the window the spacers collapse to 0 and the top
-    // stays reachable, where centring would push it out of the scroll range.
-    <div className="mx-auto flex min-h-full max-w-md flex-col px-8">
-      <div className="min-h-12 flex-1 shrink" />
-
-      <div className="flex flex-col items-center text-center">
-        <div className="text-zinc-800 dark:text-zinc-100">
-          <Mark />
-        </div>
-        <h1 className="mt-3 text-lg font-semibold tracking-tight text-zinc-800 dark:text-zinc-100">
-          Marky
-        </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t('home.tagline')}</p>
-
-        <button
-          type="button"
-          onClick={() => void window.marky.openDialog()}
-          className="mt-6 flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900"
-        >
-          {t('home.openFile')}
-          <kbd className="rounded bg-white/20 px-1.5 py-0.5 font-mono text-xs font-normal">
-            {openHint}
-          </kbd>
-        </button>
-
-        <p className="mt-3 text-xs text-zinc-400 dark:text-zinc-500">{t('home.dropHint')}</p>
-      </div>
-
-      {recent.length > 0 && (
-        <div className="mt-10">
-          <div className="mb-1.5 flex items-baseline justify-between px-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-zinc-400 dark:text-zinc-600">
-              {t('home.recent')}
-            </span>
-            <button
-              type="button"
-              onClick={() => void window.marky.clearRecent()}
-              className="rounded text-xs text-zinc-400 hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:text-zinc-600 dark:hover:text-zinc-300"
-            >
-              {t('home.clearAll')}
-            </button>
+    <div className="home-screen">
+      <div className={`home-layout ${recent.length > 0 ? 'home-layout--with-recent' : ''}`}>
+        <div className="home-intro flex flex-col items-center text-center">
+          <div className="text-brand">
+            <Mark />
           </div>
-          <ul className="flex flex-col">
-            {recent.map((e) => (
-              <li key={e.path} className="group relative">
-                <button
-                  type="button"
-                  onClick={() => void window.marky.openRecent(e.path)}
-                  title={e.path}
-                  className="flex w-full items-baseline gap-2 rounded px-2 py-1.5 pr-8 text-left hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:hover:bg-zinc-800"
-                >
-                  <span className="w-9 shrink-0 font-mono text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-600">
-                    {kind(e.path)}
-                  </span>
-                  <span className="truncate text-sm text-zinc-700 dark:text-zinc-200">{e.name}</span>
-                  {duplicated.has(e.name) && (
-                    <span className="shrink-0 truncate text-xs text-zinc-400 dark:text-zinc-600">
-                      {folder(e.path)}
-                    </span>
-                  )}
-                  <span className="ml-auto shrink-0 text-xs text-zinc-400 group-hover:opacity-0 dark:text-zinc-600">
-                    {relTime(e.openedAt, now, t, i18n.language)}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void window.marky.removeRecent(e.path)}
-                  aria-label={t('home.removeEntry', { name: e.name })}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-400 opacity-0 transition hover:bg-zinc-200 hover:text-zinc-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 group-hover:opacity-100 dark:text-zinc-500 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
-                >
-                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                    <path
-                      d="M3 3l6 6M9 3l-6 6"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+          <h1 className="text-ui-title font-semibold tracking-[-0.04em] text-ink">Marky</h1>
 
-      <div className="min-h-12 flex-1 shrink" />
+          <Button
+            variant="primary"
+            size="lg"
+            onClick={() => void window.marky.openDialog()}
+            className="mt-5 gap-5"
+          >
+            {t('home.openFile')}
+            <Kbd onAccent>{openHint}</Kbd>
+          </Button>
+        </div>
+
+        {recent.length > 0 && (
+          <section className="home-recent" aria-labelledby="recent-files-title">
+            <div className="home-recent-heading mb-3 flex shrink-0 items-center justify-between py-1 pl-3 pr-9">
+              <h2 id="recent-files-title" className="text-ui-caption font-medium text-muted">
+                {t('home.recent')}
+              </h2>
+              <Button
+                size="none"
+                onClick={() => void window.marky.clearRecent()}
+                className="px-1 py-1 text-ui-caption"
+              >
+                {t('home.clearAll')}
+              </Button>
+            </div>
+            <ul className="home-recent-list flex flex-col gap-1">
+              {recent.map((e) => (
+                <li
+                  key={e.path}
+                  className="group relative shrink-0"
+                >
+                  <Button
+                    variant="row"
+                    size="none"
+                    onClick={() => void window.marky.openRecent(e.path)}
+                    title={e.path}
+                    className="gap-3 pr-10"
+                  >
+                    <Badge>{kind(e.path)}</Badge>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-zinc-700 dark:text-zinc-200">
+                        {e.name}
+                      </span>
+                      {duplicated.has(e.name) && (
+                        <span className="block truncate text-ui-caption text-muted">
+                          {folder(e.path)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-ui-caption text-muted">
+                      {relTime(e.openedAt, now, t, i18n.language)}
+                    </span>
+                  </Button>
+                  <IconButton
+                    size="sm"
+                    onClick={() => void window.marky.removeRecent(e.path)}
+                    label={t('home.removeEntry', { name: e.name })}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                  >
+                    <CloseIcon />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </div>
   )
 }
