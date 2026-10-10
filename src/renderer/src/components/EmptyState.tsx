@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import type { RecentEntry } from '../../../preload'
@@ -51,11 +51,26 @@ export default function EmptyState(): JSX.Element {
   const { t, i18n } = useTranslation()
   const [recent, setRecent] = useState<RecentEntry[]>([])
   const [now, setNow] = useState(() => Date.now())
+  const listRef = useRef<HTMLDivElement>(null)
+  const pinFocus = useRef<{ path: string; pinned: boolean } | null>(null)
 
   useEffect(() => {
     void window.marky.listRecent().then(setRecent)
     return window.marky.onRecentUpdated(setRecent)
   }, [])
+
+  // A row moves between groups when pinned; keep its action focused after that move.
+  useLayoutEffect(() => {
+    const target = pinFocus.current
+    if (!target) return
+    const entry = recent.find((entry) => entry.path === target.path)
+    if (entry && entry.pinned !== target.pinned) return
+    pinFocus.current = null
+    const button = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>('[data-pin-path]') ?? []
+    ).find((button) => button.dataset.pinPath === target.path)
+    button?.focus()
+  }, [recent])
 
   // Keep "3 minutes ago" honest while the home screen sits open.
   useEffect(() => {
@@ -72,6 +87,11 @@ export default function EmptyState(): JSX.Element {
     }
     return dupes
   }, [recent])
+
+  const groups = [
+    { id: 'pinned-files-title', label: t('home.pinnedFiles'), pinned: true },
+    { id: 'recent-files-title', label: t('home.recent'), pinned: false }
+  ]
 
   return (
     <div className="home-screen">
@@ -94,75 +114,97 @@ export default function EmptyState(): JSX.Element {
         </div>
 
         {recent.length > 0 && (
-          <section className="home-recent" aria-labelledby="recent-files-title">
-            <div className="home-recent-heading mb-3 flex shrink-0 items-center justify-between py-1 pl-3 pr-9">
-              <h2 id="recent-files-title" className="text-ui-caption font-medium text-muted">
-                {t('home.recent')}
-              </h2>
-              <Button
-                size="none"
-                disabled={!recent.some((entry) => !entry.pinned)}
-                onClick={() => void window.marky.clearRecent()}
-                className="px-1 py-1 text-ui-caption"
-              >
-                {t('home.clearAll')}
-              </Button>
-            </div>
-            <ul className="home-recent-list flex flex-col gap-1">
-              {recent.map((e) => (
-                <li
-                  key={e.path}
-                  className="group relative shrink-0"
-                  onContextMenu={(event) => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    window.marky.showContextMenu({ type: 'recent', path: e.path })
-                  }}
-                >
-                  <Button
-                    variant="row"
-                    size="none"
-                    onClick={() => void window.marky.openRecent(e.path)}
-                    title={e.path}
-                    className="gap-3 pr-10"
-                  >
-                    <Badge>{kind(e.path)}</Badge>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
-                        <span className="truncate">{e.name}</span>
-                        {e.pinned && (
-                          <span
-                            role="img"
-                            aria-label={t('home.pinned')}
-                            title={t('home.pinned')}
-                            className="shrink-0 text-muted"
-                          >
-                            <PinIcon />
-                          </span>
-                        )}
-                      </span>
-                      {duplicated.has(e.name) && (
-                        <span className="block truncate text-ui-caption text-muted">
-                          {folder(e.path)}
-                        </span>
+          <div className="home-recent">
+            <div ref={listRef} className="home-recent-list flex flex-col gap-5">
+              {groups.map((group) => {
+                const entries = recent.filter((entry) => entry.pinned === group.pinned)
+                if (entries.length === 0) return null
+                return (
+                  <section key={group.id} aria-labelledby={group.id}>
+                    <div className="mb-2 flex min-h-6 items-center gap-4 pl-3">
+                      <h2 id={group.id} className="text-ui-caption font-medium text-muted">
+                        {group.label}
+                      </h2>
+                      {!group.pinned && (
+                        <Button
+                          size="none"
+                          onClick={() => void window.marky.clearRecent()}
+                          className="py-1 text-ui-caption"
+                        >
+                          {t('home.clearAll')}
+                        </Button>
                       )}
-                    </span>
-                    <span className="shrink-0 text-ui-caption text-muted">
-                      {relTime(e.openedAt, now, t, i18n.language)}
-                    </span>
-                  </Button>
-                  <IconButton
-                    size="sm"
-                    onClick={() => void window.marky.removeRecent(e.path)}
-                    label={t('home.removeEntry', { name: e.name })}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-                  >
-                    <CloseIcon />
-                  </IconButton>
-                </li>
-              ))}
-            </ul>
-          </section>
+                    </div>
+                    <ul className="flex flex-col gap-1">
+                      {entries.map((e) => (
+                        <li
+                          key={e.path}
+                          className="group relative shrink-0"
+                          onContextMenu={(event) => {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            window.marky.showContextMenu({ type: 'recent', path: e.path })
+                          }}
+                        >
+                          <Button
+                            variant="row"
+                            size="none"
+                            onClick={() => void window.marky.openRecent(e.path)}
+                            title={e.path}
+                            aria-label={`${kind(e.path)} ${e.name} ${relTime(e.openedAt, now, t, i18n.language)}`}
+                            className="absolute inset-0 h-full group-hover:bg-hover/80"
+                          />
+                          <div className="pointer-events-none relative flex min-h-12 items-center gap-3 px-3 py-2 pr-10">
+                            <Badge>{kind(e.path)}</Badge>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex min-w-0 items-center gap-1 text-sm text-ink">
+                                <span className="truncate">{e.name}</span>
+                                <IconButton
+                                  size="sm"
+                                  data-pin-path={e.path}
+                                  aria-pressed={e.pinned}
+                                  label={t(e.pinned ? 'home.unpinEntry' : 'home.pinEntry', {
+                                    name: e.name
+                                  })}
+                                  className={
+                                    e.pinned
+                                      ? 'pointer-events-auto aria-pressed:bg-transparent aria-pressed:text-muted'
+                                      : 'pointer-events-none opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100'
+                                  }
+                                  onClick={() => {
+                                    pinFocus.current = { path: e.path, pinned: !e.pinned }
+                                    void window.marky.setRecentPinned(e.path, !e.pinned)
+                                  }}
+                                >
+                                  <PinIcon />
+                                </IconButton>
+                              </span>
+                              {duplicated.has(e.name) && (
+                                <span className="block truncate text-ui-caption text-muted">
+                                  {folder(e.path)}
+                                </span>
+                              )}
+                            </span>
+                            <span className="shrink-0 text-ui-caption text-muted">
+                              {relTime(e.openedAt, now, t, i18n.language)}
+                            </span>
+                          </div>
+                          <IconButton
+                            size="sm"
+                            onClick={() => void window.marky.removeRecent(e.path)}
+                            label={t('home.removeEntry', { name: e.name })}
+                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                          >
+                            <CloseIcon />
+                          </IconButton>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )
+              })}
+            </div>
+          </div>
         )}
       </div>
     </div>

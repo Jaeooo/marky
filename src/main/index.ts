@@ -171,6 +171,11 @@ function removeRecent(filePath: string): void {
   broadcast('recent:updated', listRecent())
 }
 
+function setRecentPinned(filePath: string, pinned: boolean): void {
+  recentFiles.setPinned(filePath, pinned)
+  broadcast('recent:updated', listRecent())
+}
+
 function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
 }
@@ -829,10 +834,7 @@ app.whenReady().then(() => {
         path,
         t,
         pinned: entry.pinned,
-        setPinned: (pinned) => {
-          recentFiles.setPinned(path, pinned)
-          broadcast('recent:updated', listRecent())
-        },
+        setPinned: (pinned) => setRecentPinned(path, pinned),
         open: () => openInWindow(win, path),
         remove: () => removeRecent(path)
       })
@@ -845,6 +847,18 @@ app.whenReady().then(() => {
     return win ? loadFile(win, p) : undefined
   })
   ipcMain.handle('recent:remove', (_e, p: string) => removeRecent(p))
+  ipcMain.handle('recent:set-pinned', (e, path: unknown, pinned: unknown) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (
+      !win ||
+      e.sender !== win.webContents ||
+      typeof path !== 'string' ||
+      typeof pinned !== 'boolean' ||
+      !listRecent().some((entry) => entry.path === path)
+    )
+      return
+    setRecentPinned(path, pinned)
+  })
   ipcMain.handle('recent:clear', () => {
     recentFiles.clear()
     broadcast('recent:updated', listRecent())

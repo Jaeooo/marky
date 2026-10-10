@@ -54,10 +54,4 @@
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
-
-  .home-layout--with-recent .home-recent-heading {
-    /* Match the list's gutter so Clear all and the dates share an edge. */
-    overflow-y: hidden;
-    scrollbar-gutter: stable;
-  }
 }

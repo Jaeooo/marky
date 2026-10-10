@@ -88,6 +88,8 @@ const api = {
   listRecent: (): Promise<RecentEntry[]> => ipcRenderer.invoke('recent:list'),
   openRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:open', path),
   removeRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:remove', path),
+  setRecentPinned: (path: string, pinned: boolean): Promise<void> =>
+    ipcRenderer.invoke('recent:set-pinned', path, pinned),
   clearRecent: (): Promise<void> => ipcRenderer.invoke('recent:clear'),
   onRecentUpdated: (cb: (entries: RecentEntry[]) => void): Unsubscribe => {
     const listener = (_e: unknown, entries: RecentEntry[]): void => cb(entries)
