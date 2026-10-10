@@ -10,6 +10,7 @@ export interface Heading {
 
 interface Props {
   headings: Heading[]
+  activeHeadingId: string | null
   onSelect: (id: string) => void
   onToggle: () => void
   isMac: boolean
@@ -28,6 +29,7 @@ export const MAX_SIDEBAR_WIDTH = 480
  */
 export default function Sidebar({
   headings,
+  activeHeadingId,
   onSelect,
   onToggle,
   isMac,
@@ -37,6 +39,27 @@ export default function Sidebar({
   const { t } = useTranslation()
   const minLevel = Math.min(...headings.map((h) => h.level))
   const draggingRef = useRef(false)
+  const listRef = useRef<HTMLUListElement>(null)
+  const activeRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const list = listRef.current
+    const item = activeRef.current
+    if (!list || !item) return
+    const reveal = (): void => {
+      const viewport = list.getBoundingClientRect()
+      const bounds = item.getBoundingClientRect()
+      // Scroll only the TOC; scrollIntoView could also move the document or window.
+      if (bounds.top < viewport.top + 4) list.scrollTop += bounds.top - viewport.top - 4
+      else if (bounds.bottom > viewport.bottom - 4) {
+        list.scrollTop += bounds.bottom - viewport.bottom + 4
+      }
+    }
+    reveal()
+    const resize = new ResizeObserver(reveal)
+    resize.observe(list)
+    return () => resize.disconnect()
+  }, [activeHeadingId, headings])
 
   useEffect(() => {
     const onMouseMove = (e: MouseEvent): void => {
@@ -87,12 +110,14 @@ export default function Sidebar({
         </IconButton>
       </div>
 
-      <ul className="flex-1 overflow-y-auto pb-3">
+      <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto pb-3">
         {headings.map((h, i) => (
           <li key={`${h.id}-${i}`}>
             <Button
+              ref={h.id === activeHeadingId ? activeRef : undefined}
               size="none"
               onClick={() => onSelect(h.id)}
+              aria-current={h.id === activeHeadingId ? 'location' : undefined}
               title={h.text}
               className="block w-full truncate rounded-none px-3 py-1 text-left"
               style={{ paddingLeft: `${0.75 + (h.level - minLevel) * 0.75}rem` }}

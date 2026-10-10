@@ -14,6 +14,7 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "lint": "eslint . --ext .ts,.tsx",
     "test:search": "node --test tests/document-search.test.cjs",
+    "test:headings": "node --test tests/active-heading.test.cjs",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:mac": "npm run build && electron-builder --mac",

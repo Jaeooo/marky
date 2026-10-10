@@ -8,6 +8,7 @@ import HtmlView from './components/HtmlView'
 import SettingsPage from './components/SettingsPage'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import { useDocumentSearch } from './search/useDocumentSearch'
+import { useActiveHeading } from './headings/useActiveHeading'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
 import type { ThemeState } from '../../preload'
 import {
@@ -215,6 +216,14 @@ export default function App(): JSX.Element {
   const showSidebar = sidebarOpen && headings.length > 0
   const hasDocument = Boolean(file || pdf || html)
   const zoom = DOCUMENT_ZOOM_STEPS[zoomIndex]
+  const activeHeadingId = useActiveHeading({
+    articleRef,
+    scrollRef,
+    documentKey: file?.path ?? null,
+    headings,
+    zoom,
+    suspended: settingsOpen
+  })
   const changeZoom = useCallback((action: ZoomAction) => {
     setZoomIndex((index) => {
       if (action === 'reset') return DEFAULT_DOCUMENT_ZOOM_INDEX
@@ -301,6 +310,7 @@ export default function App(): JSX.Element {
         {showSidebar && (
           <Sidebar
             headings={headings}
+            activeHeadingId={activeHeadingId}
             onSelect={scrollToHeading}
             onToggle={toggleSidebar}
             isMac={isMac}

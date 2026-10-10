@@ -1,0 +1,82 @@
+import { useEffect, useState, type RefObject } from 'react'
+import type { Heading } from '../components/Sidebar'
+import { findActiveHeading } from './active-heading'
+
+interface Options {
+  articleRef: RefObject<HTMLElement>
+  scrollRef: RefObject<HTMLDivElement>
+  documentKey: string | null
+  headings: Heading[]
+  zoom: number
+  suspended: boolean
+}
+
+export function useActiveHeading({
+  articleRef,
+  scrollRef,
+  documentKey,
+  headings,
+  zoom,
+  suspended
+}: Options): string | null {
+  const [active, setActive] = useState<{ documentKey: string; id: string | null } | null>(null)
+
+  useEffect(() => {
+    const article = articleRef.current
+    const scroller = scrollRef.current
+    if (!documentKey || !article || !scroller || !headings.length) {
+      setActive(null)
+      return
+    }
+    if (suspended) return
+
+    const ids = new Set(headings.map((heading) => heading.id))
+    let elements: HTMLElement[] = []
+    let frame = 0
+    const collectHeadings = (): void => {
+      elements = Array.from(article.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')).filter(
+        (heading) => ids.has(heading.id)
+      )
+    }
+    const update = (): void => {
+      frame = 0
+      const id = findActiveHeading(
+        elements.map((heading) => ({ id: heading.id, top: heading.getBoundingClientRect().top })),
+        {
+          top: scroller.getBoundingClientRect().top + scroller.clientTop,
+          height: scroller.clientHeight,
+          scrollTop: scroller.scrollTop,
+          scrollHeight: scroller.scrollHeight
+        }
+      )
+      setActive((previous) =>
+        previous?.documentKey === documentKey && previous.id === id ? previous : { documentKey, id }
+      )
+    }
+    const schedule = (): void => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+
+    collectHeadings()
+    schedule()
+    scroller.addEventListener('scroll', schedule, { passive: true })
+    const resize = new ResizeObserver(schedule)
+    resize.observe(scroller)
+    resize.observe(article)
+    // Images and asynchronously rendered diagrams can move headings without scrolling.
+    const mutations = new MutationObserver(() => {
+      collectHeadings()
+      schedule()
+    })
+    mutations.observe(article, { childList: true, subtree: true, characterData: true })
+
+    return () => {
+      cancelAnimationFrame(frame)
+      scroller.removeEventListener('scroll', schedule)
+      resize.disconnect()
+      mutations.disconnect()
+    }
+  }, [articleRef, scrollRef, documentKey, headings, zoom, suspended])
+
+  return active?.documentKey === documentKey ? active.id : null
+}

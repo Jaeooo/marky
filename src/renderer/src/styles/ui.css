@@ -20,6 +20,10 @@
     @apply bg-hover text-accent;
   }
 
+  .ui-button--ghost[aria-current='location'] {
+    @apply bg-hover/80 font-medium text-ink;
+  }
+
   .ui-button--row {
     @apply min-h-12 w-full justify-start rounded-card px-3 py-2 text-left enabled:hover:bg-hover/80;
   }
