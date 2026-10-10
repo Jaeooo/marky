@@ -67,7 +67,10 @@
     "darkMode": "Switch to dark mode",
     "lightModeHint": "Light mode ({{shortcut}})",
     "darkModeHint": "Dark mode ({{shortcut}})",
-    "untitledHeading": "(untitled)"
+    "untitledHeading": "(untitled)",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "pdfPage": "PDF page {{page}}"
   },
   "search": {
     "title": "Find in document",

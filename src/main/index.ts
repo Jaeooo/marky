@@ -20,6 +20,8 @@ import { createI18n } from '../shared/i18n'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
+import { normalizeReadingPosition } from '../shared/reading-position'
+import { ReadingPositions } from './reading-positions'
 import {
   DEFAULT_SETTINGS,
   CLEAR_APPEARANCES,
@@ -64,6 +66,7 @@ const openDocs = new Map<number, string>()
 const documentViews = new Map<number, DocumentViewState>()
 /** Files handed to us (Finder "open with", CLI args) before the app is ready. */
 const pendingOpenPaths: string[] = []
+let readingPositions: ReadingPositions
 
 // ─── settings (theme, transparency) ─────────────────────────────────────────
 
@@ -244,8 +247,17 @@ async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
       void watchers.get(win.id)?.close()
       watchers.delete(win.id)
       const data = await readFile(filePath)
-      win.webContents.send('file:opened-pdf', { path: filePath, data })
       openDocs.set(win.id, filePath)
+      win.webContents.send('file:opened-pdf', {
+        path: filePath,
+        data,
+        position: readingPositions.get(filePath) ?? {
+          zoom: settings.defaultZoom,
+          scrollTop: 0,
+          scrollLeft: 0,
+          page: 1
+        }
+      })
       addRecent(filePath)
       return
     }
@@ -263,9 +275,17 @@ async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
     }
 
     const content = await readFile(filePath, 'utf-8')
-    win.webContents.send('file:opened', { path: filePath, content })
-    watchFile(win, filePath)
     openDocs.set(win.id, filePath)
+    win.webContents.send('file:opened', {
+      path: filePath,
+      content,
+      position: readingPositions.get(filePath) ?? {
+        zoom: settings.defaultZoom,
+        scrollTop: 0,
+        scrollLeft: 0
+      }
+    })
+    watchFile(win, filePath)
     addRecent(filePath)
   } catch (err) {
     dialog.showErrorBox(t('dialog.openFailedTitle'), String(err))
@@ -443,6 +463,7 @@ function createWindow(filePath?: string): BrowserWindow {
   win.on('focus', syncFindMenu)
 
   win.on('closed', () => {
+    readingPositions.flush()
     void watchers.get(win.id)?.close()
     watchers.delete(win.id)
     openDocs.delete(win.id)
@@ -737,6 +758,7 @@ app.on('web-contents-created', (_event, contents) => {
 app.whenReady().then(() => {
   loadSettings()
   loadRecent()
+  readingPositions = new ReadingPositions(join(app.getPath('userData'), 'reading-positions.json'))
   initI18n()
   nativeTheme.themeSource =
     settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system'
@@ -791,6 +813,21 @@ app.whenReady().then(() => {
     }
     documentViews.set(win.id, state)
     syncFindMenu()
+  })
+
+  ipcMain.on('reading:save', (e, path: string, value: unknown) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (
+      typeof path !== 'string' ||
+      !win ||
+      e.sender !== win.webContents ||
+      openDocs.get(win.id) !== path ||
+      HTML_EXT.test(path)
+    )
+      return
+    const position = normalizeReadingPosition(value)
+    if (position && Boolean(position.page) === PDF_EXT.test(path))
+      readingPositions.set(path, position)
   })
 
   ipcMain.on('context-menu:show', (e, request: ContextMenuRequest) => {
@@ -858,3 +895,5 @@ app.on('window-all-closed', () => {
   documentViews.clear()
   if (process.platform !== 'darwin') app.quit()
 })
+
+app.on('before-quit', () => readingPositions?.flush())

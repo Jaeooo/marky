@@ -9,6 +9,8 @@ import SettingsPage from './components/SettingsPage'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import { useDocumentSearch } from './search/useDocumentSearch'
 import { useActiveHeading } from './headings/useActiveHeading'
+import { useReadingScroll } from './reading/useReadingScroll'
+import type { ReadingPosition } from '../../shared/reading-position'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
 import type { ThemeState } from '../../preload'
 import {
@@ -25,11 +27,13 @@ const DEFAULT_SIDEBAR_WIDTH = 224
 interface OpenFile {
   path: string
   content: string
+  position?: ReadingPosition
 }
 
 interface OpenPdf {
   path: string
   data: Uint8Array
+  position?: ReadingPosition
 }
 
 interface OpenHtml {
@@ -55,6 +59,7 @@ export default function App(): JSX.Element {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const defaultZoomRef = useRef(DEFAULT_SETTINGS.defaultZoom)
   const settingsLoadedRef = useRef(false)
+  const readingZoomAppliedRef = useRef(false)
   const [dragging, setDragging] = useState(false)
   const [headings, setHeadings] = useState<Heading[]>([])
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_DOCUMENT_ZOOM_INDEX)
@@ -93,7 +98,9 @@ export default function App(): JSX.Element {
 
   const applySettings = useCallback((next: AppSettings) => {
     if (!settingsLoadedRef.current) {
-      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(next.defaultZoom))
+      setZoomIndex((current) =>
+        readingZoomAppliedRef.current ? current : DOCUMENT_ZOOM_STEPS.indexOf(next.defaultZoom)
+      )
       settingsLoadedRef.current = true
     }
     defaultZoomRef.current = next.defaultZoom
@@ -126,13 +133,17 @@ export default function App(): JSX.Element {
   useEffect(() => {
     const offOpened = window.marky.onFileOpened((data) => {
       setSettingsOpen(false)
-      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current))
+      readingZoomAppliedRef.current = true
+      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(data.position?.zoom ?? defaultZoomRef.current))
       setFile(data)
       setPdf(null)
       setHtml(null)
-      scrollRef.current?.scrollTo({ top: 0 })
     })
-    const offChanged = window.marky.onFileChanged((data) => setFile(data))
+    const offChanged = window.marky.onFileChanged((data) =>
+      setFile((current) =>
+        current?.path === data.path ? { ...current, content: data.content } : current
+      )
+    )
     const offClosed = window.marky.onFileClosed(() => {
       setFile(null)
       setPdf(null)
@@ -141,7 +152,8 @@ export default function App(): JSX.Element {
     })
     const offPdf = window.marky.onPdfOpened((data) => {
       setSettingsOpen(false)
-      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current))
+      readingZoomAppliedRef.current = true
+      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(data.position?.zoom ?? defaultZoomRef.current))
       setPdf(data)
       setFile(null)
       setHtml(null)
@@ -149,6 +161,7 @@ export default function App(): JSX.Element {
     })
     const offHtml = window.marky.onHtmlOpened((data) => {
       setSettingsOpen(false)
+      readingZoomAppliedRef.current = true
       setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current))
       setHtml(data)
       setFile(null)
@@ -216,6 +229,20 @@ export default function App(): JSX.Element {
   const showSidebar = sidebarOpen && headings.length > 0
   const hasDocument = Boolean(file || pdf || html)
   const zoom = DOCUMENT_ZOOM_STEPS[zoomIndex]
+  const saveReadingScroll = useCallback(
+    (position: ReadingPosition) => {
+      if (file) window.marky.saveReadingPosition(file.path, position)
+    },
+    [file]
+  )
+  useReadingScroll({
+    scrollRef,
+    contentRef: articleRef,
+    documentKey: file?.path ?? null,
+    initialPosition: file?.position,
+    zoom,
+    onChange: saveReadingScroll
+  })
   const activeHeadingId = useActiveHeading({
     articleRef,
     scrollRef,
@@ -359,7 +386,13 @@ export default function App(): JSX.Element {
             className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
           >
             {pdf ? (
-              <PdfView data={pdf.data} zoom={zoom} />
+              <PdfView
+                key={pdf.path}
+                data={pdf.data}
+                path={pdf.path}
+                initialPosition={pdf.position}
+                zoom={zoom}
+              />
             ) : html ? (
               <HtmlView url={html.url} zoom={zoom} />
             ) : file ? (

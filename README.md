@@ -100,6 +100,14 @@ UI 언어는 OS 로케일을 따라 자동으로 고른다 (`app.getLocale()` �
 macOS 메뉴의 About/Hide/Quit 처럼 `role` 로 만든 항목은 Electron 과 시스템이
 직접 번역한다.
 
+## 읽던 위치 복원
+
+Markdown·텍스트는 파일별 스크롤 위치와 배율, PDF는 마지막 페이지·스크롤 위치·배율을 복원한다.
+문서를 닫거나 앱을 재시작한 뒤 다시 열어도 이어 읽을 수 있다.
+처음 여는 파일에는 설정의 기본 배율을 적용한다. HTML은 기존처럼 기본 배율로 연다.
+위치는 앱 데이터 폴더의 `reading-positions.json`에 저장하며 최근 500개 파일까지 유지한다.
+저장은 창 사이에서 공유하고, 최근 파일 목록을 지워도 읽던 위치는 유지한다.
+
 ## 목차
 
 Markdown의 제목에서 목차를 만들며 `⌘B` / `Ctrl+B`로 열고 닫는다.
@@ -141,6 +149,7 @@ npm run typecheck
 npm run lint
 npm run test:search  # 한글·특수문자·검색 위치·결과 순환 회귀 검사
 npm run test:headings # 목차 위치·마지막 절·확대 배율 회귀 검사
+npm run test:reading # 저장·재시작·스크롤 복원 회귀 검사
 npm run format
 ```
 
@@ -154,6 +163,7 @@ npm run format
 - [x] PDF 뷰어 (자체 렌더링, ⌘N/드래그앤드롭/Finder 연결 지원)
 - [x] HTML 뷰어 (읽기 전용 — 스크립트 실행 차단, 원격 리소스 차단, 로컬 상대경로 리소스만 허용)
 - [x] 사이드바 목차(TOC) — 마크다운 헤딩 자동 추출, ⌘B로 토글
+- [x] 읽던 위치 복원 (Markdown·텍스트·PDF)
 - [x] 목차 현재 위치 강조·목차 내 자동 스크롤
 - [x] Markdown·텍스트 문서 내 검색 (⌘F / Ctrl+F)
 - [ ] PDF·HTML 문서 검색

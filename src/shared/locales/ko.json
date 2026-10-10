@@ -64,7 +64,10 @@
     "darkMode": "다크 모드로 전환",
     "lightModeHint": "라이트 모드 ({{shortcut}})",
     "darkModeHint": "다크 모드 ({{shortcut}})",
-    "untitledHeading": "(제목 없음)"
+    "untitledHeading": "(제목 없음)",
+    "previousPage": "이전 페이지",
+    "nextPage": "다음 페이지",
+    "pdfPage": "PDF {{page}}페이지"
   },
   "search": {
     "title": "문서에서 찾기",

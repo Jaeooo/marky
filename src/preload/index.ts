@@ -2,16 +2,19 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { ZoomAction } from '../shared/zoom'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
+import type { ReadingPosition } from '../shared/reading-position'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 
 export interface FilePayload {
   path: string
   content: string
+  position?: ReadingPosition
 }
 
 export interface PdfPayload {
   path: string
   data: Uint8Array
+  position?: ReadingPosition
 }
 
 export interface HtmlPayload {
@@ -37,6 +40,8 @@ const api = {
 
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),
+  saveReadingPosition: (path: string, position: ReadingPosition): void =>
+    ipcRenderer.send('reading:save', path, position),
   getTheme: (): Promise<ThemeState> => ipcRenderer.invoke('theme:get'),
   toggleTheme: (): Promise<ThemeState> => ipcRenderer.invoke('theme:toggle'),
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),

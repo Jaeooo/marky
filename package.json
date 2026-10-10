@@ -20,7 +20,8 @@
     "build:mac": "npm run build && electron-builder --mac",
     "build:win": "npm run build && electron-builder --win",
     "release:mac": "npm run build && electron-builder --mac --publish always",
-    "release:win": "npm run build && electron-builder --win --publish always"
+    "release:win": "npm run build && electron-builder --win --publish always",
+    "test:reading": "node --test tests/reading-position.test.cjs"
   },
   "dependencies": {
     "chokidar": "^4.0.3",

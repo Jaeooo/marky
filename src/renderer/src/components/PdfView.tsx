@@ -1,122 +1,152 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
+import { restoredPage, type ReadingPosition } from '../../../shared/reading-position'
+import { useReadingScroll } from '../reading/useReadingScroll'
 import { Button } from './ui'
 
 interface Props {
   data: Uint8Array
+  path: string
   zoom: number
+  initialPosition?: ReadingPosition
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PdfDocument = any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PdfPage = any
-
-export default function PdfView({ data, zoom }: Props): JSX.Element {
+export default function PdfView({ data, path, zoom, initialPosition }: Props): JSX.Element {
   const { t } = useTranslation()
-  const [doc, setDoc] = useState<PdfDocument | null>(null)
-  const [numPages, setNumPages] = useState(0)
+  const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [pageNum, setPageNum] = useState(1)
+  const [pagePosition, setPagePosition] = useState(initialPosition)
+  const [renderedPage, setRenderedPage] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const renderTaskRef = useRef<{ cancel: () => void } | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const pageRef = useRef<HTMLElement>(null)
+  const savePosition = useCallback(
+    (position: ReadingPosition) => {
+      window.marky.saveReadingPosition(path, { ...position, page: pageNum })
+    },
+    [path, pageNum]
+  )
 
-  // Load the document once per file.
+  useReadingScroll({
+    scrollRef,
+    contentRef: pageRef,
+    documentKey: `${path}:${pageNum}`,
+    initialPosition: pagePosition,
+    zoom,
+    ready: renderedPage === pageNum,
+    onChange: savePosition
+  })
+
   useEffect(() => {
     let cancelled = false
+    let loadingTask: PDFDocumentLoadingTask | undefined
     setDoc(null)
     setError(null)
-    setPageNum(1)
-
+    setRenderedPage(null)
+    setPagePosition(initialPosition)
     void (async () => {
-      const pdfjs = await import('pdfjs-dist')
-      const workerUrl = await import('pdfjs-dist/build/pdf.worker.mjs?url')
-      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl.default
       try {
-        const loaded: PdfDocument = await pdfjs.getDocument({ data: data.slice() }).promise
+        const pdfjs = await import('pdfjs-dist')
+        const workerUrl = await import('pdfjs-dist/build/pdf.worker.mjs?url')
         if (cancelled) return
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl.default
+        loadingTask = pdfjs.getDocument({ data: data.slice() })
+        const loaded = await loadingTask.promise
+        if (cancelled) return
+        setPageNum(restoredPage(initialPosition?.page, loaded.numPages))
         setDoc(loaded)
-        setNumPages(loaded.numPages)
       } catch (err) {
         if (!cancelled) setError(String(err))
       }
     })()
-
     return () => {
       cancelled = true
+      void loadingTask?.destroy()
     }
-  }, [data])
+  }, [data, initialPosition])
 
-  // Render the current page whenever the doc, page, or zoom changes.
   useEffect(() => {
     if (!doc) return
     let cancelled = false
-
+    let task: RenderTask | undefined
     void (async () => {
-      const page: PdfPage = await doc.getPage(pageNum)
-      if (cancelled) return
-      const viewport = page.getViewport({ scale: zoom * 1.5 })
-      const canvas = canvasRef.current
-      if (!canvas) return
-      canvas.width = viewport.width
-      canvas.height = viewport.height
-      canvas.style.width = `${viewport.width / 1.5}px`
-      canvas.style.height = `${viewport.height / 1.5}px`
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-
-      renderTaskRef.current?.cancel()
-      const task = page.render({ canvasContext: ctx, viewport })
-      renderTaskRef.current = task
       try {
+        const page = await doc.getPage(pageNum)
+        if (cancelled) return
+        const viewport = page.getViewport({ scale: zoom })
+        const canvas = canvasRef.current
+        if (!canvas) return
+        const pixelRatio = window.devicePixelRatio || 1
+        canvas.width = Math.ceil(viewport.width * pixelRatio)
+        canvas.height = Math.ceil(viewport.height * pixelRatio)
+        canvas.style.width = `${viewport.width}px`
+        canvas.style.height = `${viewport.height}px`
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        task = page.render({
+          canvasContext: ctx,
+          viewport,
+          transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0]
+        })
         await task.promise
-      } catch {
-        /* superseded by a newer render — ignore */
+        if (!cancelled) setRenderedPage(pageNum)
+      } catch (err) {
+        if (!cancelled) setError(String(err))
       }
     })()
-
     return () => {
       cancelled = true
+      task?.cancel()
     }
   }, [doc, pageNum, zoom])
 
-  if (error) {
+  const changePage = (delta: number): void => {
+    if (!doc) return
+    setPagePosition(undefined)
+    setPageNum((current) => restoredPage(current + delta, doc.numPages))
+  }
+
+  if (error)
     return (
-      <div className="flex h-full items-center justify-center text-sm text-zinc-500">
+      <div className="flex h-full items-center justify-center text-ui-body text-muted">
         {t('viewer.pdfFailed', { error })}
       </div>
     )
-  }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-center gap-4 border-b border-zinc-200 bg-zinc-50 px-4 py-1.5 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-        <div className="flex items-center gap-1.5">
-          <Button
-            size="none"
-            className="px-1.5 py-0.5"
-            disabled={pageNum <= 1}
-            onClick={() => setPageNum((n) => Math.max(1, n - 1))}
-          >
-            ‹
-          </Button>
-          <span className="tabular-nums">
-            {pageNum} / {numPages || '–'}
-          </span>
-          <Button
-            size="none"
-            className="px-1.5 py-0.5"
-            disabled={pageNum >= numPages}
-            onClick={() => setPageNum((n) => Math.min(numPages, n + 1))}
-          >
-            ›
-          </Button>
-        </div>
+      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line bg-panel/40 py-1 text-ui-meta text-muted">
+        <Button
+          size="sm"
+          disabled={!doc || pageNum <= 1}
+          onClick={() => changePage(-1)}
+          aria-label={t('viewer.previousPage')}
+        >
+          ‹
+        </Button>
+        <span className="tabular-nums">
+          {pageNum} / {doc?.numPages ?? '–'}
+        </span>
+        <Button
+          size="sm"
+          disabled={!doc || pageNum >= doc.numPages}
+          onClick={() => changePage(1)}
+          aria-label={t('viewer.nextPage')}
+        >
+          ›
+        </Button>
       </div>
-
-      <div className="flex-1 overflow-auto bg-zinc-100 dark:bg-zinc-900">
-        <div className="flex min-h-full justify-center py-6">
-          <canvas ref={canvasRef} className="h-fit shadow-md" />
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-panel/40">
+        <div className="flex min-h-full min-w-fit justify-center p-6">
+          <article
+            ref={pageRef}
+            className="relative h-fit shrink-0 bg-white shadow-md"
+            aria-label={t('viewer.pdfPage', { page: pageNum })}
+          >
+            <canvas ref={canvasRef} className="block" />
+          </article>
         </div>
       </div>
     </div>
