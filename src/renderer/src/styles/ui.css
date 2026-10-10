@@ -20,7 +20,8 @@
     @apply bg-hover text-accent;
   }
 
-  .ui-button--ghost[aria-current='location'] {
+  .ui-button--ghost[aria-current='location'],
+  .ui-button--ghost[aria-current='page'] {
     @apply bg-hover/80 font-medium text-ink;
   }
 

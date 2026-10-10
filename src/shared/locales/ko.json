@@ -106,6 +106,7 @@
     "menu": "설정…",
     "openHint": "설정 ({{shortcut}})",
     "back": "돌아가기",
+    "navigation": "설정 분류",
     "appearance": "화면",
     "theme": "테마",
     "themes": {
@@ -130,6 +131,12 @@
       "compact": "촘촘하게",
       "standard": "기본",
       "relaxed": "여유롭게"
+    },
+    "preview": {
+      "title": "미리보기",
+      "heading": "편안하게 읽는 시간",
+      "firstParagraph": "문장 사이에 작은 여유가 있으면 글을 따라가기가 한결 편해집니다. 짧은 메모부터 긴 문서까지, 나에게 맞는 본문 너비와 줄 간격을 찾아보세요. 글이 길어져도 자연스럽게 다음 줄로 이어집니다.",
+      "secondParagraph": "작은 차이가 읽는 경험을 바꿉니다. 잠시 속도를 늦추고 한 줄씩 읽으며, 글이 전하는 이야기에 집중해 보세요."
     },
     "defaultZoom": "기본 확대 배율",
     "zoomHint": "문서를 열 때 적용해요.",

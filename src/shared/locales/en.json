@@ -109,6 +109,7 @@
     "menu": "Settings…",
     "openHint": "Settings ({{shortcut}})",
     "back": "Back",
+    "navigation": "Settings categories",
     "appearance": "Appearance",
     "theme": "Theme",
     "themes": {
@@ -133,6 +134,12 @@
       "compact": "Compact",
       "standard": "Default",
       "relaxed": "Relaxed"
+    },
+    "preview": {
+      "title": "Preview",
+      "heading": "A little room to read",
+      "firstParagraph": "A good reading space gives every sentence room to breathe. Find a text width and line spacing that feel comfortable, whether you are reading a quick note or settling into a longer document.",
+      "secondParagraph": "Small details make a difference. Take your time, follow the next line, and let the words set the pace."
     },
     "defaultZoom": "Default zoom",
     "zoomHint": "Used when opening a document.",

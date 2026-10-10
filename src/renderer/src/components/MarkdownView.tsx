@@ -91,7 +91,7 @@ export default function MarkdownView({
       tabIndex={-1}
       style={{
         zoom,
-        maxWidth: `var(--document-width-${readingWidth})`,
+        maxWidth: `calc(var(--document-width-${readingWidth}) * 1rem)`,
         lineHeight: `var(--document-line-height-${lineSpacing})`
       }}
       className="prose prose-zinc mx-auto px-8 py-10 outline-none dark:prose-invert prose-h1:text-[2rem] prose-h1:font-bold prose-h1:leading-[1.3] prose-pre:bg-zinc-100 dark:prose-pre:bg-zinc-800/60"
