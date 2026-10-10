@@ -417,12 +417,10 @@ function showDocumentContextMenu(
     t,
     view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
     selectionText,
-    selectAll: PDF_EXT.test(path)
-      ? undefined
-      : () => {
-          if (guest) guest.selectAll()
-          else win.webContents.send('document:select-all')
-        },
+    selectAll: () => {
+      if (guest) guest.selectAll()
+      else win.webContents.send('document:select-all')
+    },
     link: documentLink(win, path, href, guest),
     close: () => closeOrHome(win)
   })
@@ -461,6 +459,23 @@ function createWindow(filePath?: string): BrowserWindow {
 
   win.once('ready-to-show', () => win.show())
   win.on('focus', syncFindMenu)
+
+  // Intercept only keys sent to this PDF renderer. Native dialogs and
+  // editable fields elsewhere retain Electron's standard Select All role.
+  win.webContents.on('before-input-event', (event, input) => {
+    if (
+      input.type === 'keyDown' &&
+      input.key.toLowerCase() === 'a' &&
+      (process.platform === 'darwin' ? input.meta : input.control) &&
+      !input.shift &&
+      !input.alt &&
+      PDF_EXT.test(openDocs.get(win.id) ?? '') &&
+      !documentViews.get(win.id)?.settingsOpen
+    ) {
+      event.preventDefault()
+      win.webContents.send('document:select-all')
+    }
+  })
 
   win.on('closed', () => {
     readingPositions.flush()

@@ -1,0 +1,47 @@
+import type { PDFPageProxy, TextLayer } from 'pdfjs-dist'
+
+/** Canvas pixels and selectable text share one CSS viewport, including rotation. */
+export function renderPdfPage(
+  page: PDFPageProxy,
+  canvas: HTMLCanvasElement,
+  container: HTMLDivElement,
+  zoom: number
+): { promise: Promise<void>; cancel: () => void } {
+  const viewport = page.getViewport({ scale: zoom })
+  const pixelRatio = window.devicePixelRatio || 1
+  canvas.width = Math.ceil(viewport.width * pixelRatio)
+  canvas.height = Math.ceil(viewport.height * pixelRatio)
+  canvas.style.width = `${viewport.width}px`
+  canvas.style.height = `${viewport.height}px`
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('PDF canvas is unavailable')
+
+  let cancelled = false
+  let textLayer: TextLayer | undefined
+  // Give each render its own root, so a cancelled text task cannot add stale
+  // glyphs to the next page while its last asynchronous read finishes.
+  const textRoot = document.createElement('div')
+  textRoot.className = 'pdf-text-layer'
+  textRoot.style.setProperty('--scale-factor', String(viewport.scale))
+  container.replaceChildren(textRoot)
+  const canvasTask = page.render({
+    canvasContext: ctx,
+    viewport,
+    transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0]
+  })
+  const textPromise = (async () => {
+    const [pdfjs, content] = await Promise.all([import('pdfjs-dist'), page.getTextContent()])
+    if (cancelled) return
+    textLayer = new pdfjs.TextLayer({ textContentSource: content, container: textRoot, viewport })
+    await textLayer.render()
+  })()
+  return {
+    promise: Promise.all([canvasTask.promise, textPromise]).then(() => undefined),
+    cancel: () => {
+      cancelled = true
+      canvasTask.cancel()
+      textLayer?.cancel()
+      textRoot.remove()
+    }
+  }
+}

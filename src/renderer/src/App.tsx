@@ -280,8 +280,9 @@ export default function App(): JSX.Element {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
       const article = scrollRef.current?.querySelector('article')
       if (!article) return
+      const content = article.querySelector('.pdf-text-layer') ?? article
       const range = document.createRange()
-      range.selectNodeContents(article)
+      range.selectNodeContents(content)
       const selection = window.getSelection()
       selection?.removeAllRanges()
       selection?.addRange(range)

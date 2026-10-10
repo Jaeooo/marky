@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import { restoredPage, type ReadingPosition } from '../../../shared/reading-position'
 import { useReadingScroll } from '../reading/useReadingScroll'
+import { renderPdfPage } from '../pdf/render-page'
 import { Button } from './ui'
+import './PdfView.css'
 
 interface Props {
   data: Uint8Array
@@ -20,6 +22,7 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
   const [renderedPage, setRenderedPage] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLElement>(null)
   const savePosition = useCallback(
@@ -63,33 +66,33 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
     })()
     return () => {
       cancelled = true
-      void loadingTask?.destroy()
+      void loadingTask?.destroy().catch(() => {})
     }
   }, [data, initialPosition])
 
   useEffect(() => {
     if (!doc) return
     let cancelled = false
-    let task: RenderTask | undefined
+    let task: ReturnType<typeof renderPdfPage> | undefined
+    const clearSelection = (): void => {
+      const selection = window.getSelection()
+      if (
+        selection &&
+        (pageRef.current?.contains(selection.anchorNode) ||
+          pageRef.current?.contains(selection.focusNode))
+      )
+        selection.removeAllRanges()
+    }
+    clearSelection()
+    textRef.current?.replaceChildren()
     void (async () => {
       try {
         const page = await doc.getPage(pageNum)
         if (cancelled) return
-        const viewport = page.getViewport({ scale: zoom })
         const canvas = canvasRef.current
-        if (!canvas) return
-        const pixelRatio = window.devicePixelRatio || 1
-        canvas.width = Math.ceil(viewport.width * pixelRatio)
-        canvas.height = Math.ceil(viewport.height * pixelRatio)
-        canvas.style.width = `${viewport.width}px`
-        canvas.style.height = `${viewport.height}px`
-        const ctx = canvas.getContext('2d')
-        if (!ctx) return
-        task = page.render({
-          canvasContext: ctx,
-          viewport,
-          transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0]
-        })
+        const textContainer = textRef.current
+        if (!canvas || !textContainer) return
+        task = renderPdfPage(page, canvas, textContainer, zoom)
         await task.promise
         if (!cancelled) setRenderedPage(pageNum)
       } catch (err) {
@@ -99,6 +102,7 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
     return () => {
       cancelled = true
       task?.cancel()
+      clearSelection()
     }
   }, [doc, pageNum, zoom])
 
@@ -116,7 +120,7 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
     )
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-panel">
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line bg-panel/40 py-1 text-ui-meta text-muted">
         <Button
           size="sm"
@@ -145,7 +149,8 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
             className="relative h-fit shrink-0 bg-white shadow-md"
             aria-label={t('viewer.pdfPage', { page: pageNum })}
           >
-            <canvas ref={canvasRef} className="block" />
+            <canvas ref={canvasRef} className="block" aria-hidden="true" />
+            <div ref={textRef} className="absolute inset-0" />
           </article>
         </div>
       </div>
