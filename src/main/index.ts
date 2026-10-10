@@ -10,9 +10,9 @@ import {
   session
 } from 'electron'
 import type { MenuItemConstructorOptions, WebContents } from 'electron'
-import { basename, join } from 'path'
+import { join } from 'path'
 import { readFile } from 'fs/promises'
-import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { readFileSync, writeFileSync } from 'fs'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
@@ -22,6 +22,8 @@ import type { ContextMenuRequest, DocumentViewState } from '../shared/context-me
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
+import { RecentFiles } from './recent-files'
+import type { RecentEntry } from '../shared/recent-files'
 import {
   DEFAULT_SETTINGS,
   CLEAR_APPEARANCES,
@@ -152,57 +154,21 @@ function adjustOpacity(delta: number): void {
 
 // ─── recent files ────────────────────────────────────────────────────────────
 
-export interface RecentEntry {
-  path: string
-  name: string
-  openedAt: number
-}
-
-const RECENT_LIMIT = 15
-let recentFilePath = ''
-let recent: RecentEntry[] = []
-
-function loadRecent(): void {
-  recentFilePath = join(app.getPath('userData'), 'recent.json')
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(recentFilePath, 'utf-8'))
-    recent = Array.isArray(parsed) ? (parsed as RecentEntry[]) : []
-  } catch {
-    recent = []
-  }
-}
-
-function persistRecent(): void {
-  try {
-    writeFileSync(recentFilePath, JSON.stringify(recent, null, 2))
-  } catch {
-    /* best effort */
-  }
-}
+let recentFiles: RecentFiles
 
 function listRecent(): RecentEntry[] {
-  const present = recent.filter((e) => existsSync(e.path))
-  if (present.length !== recent.length) {
-    recent = present
-    persistRecent()
-  }
-  return recent
+  return recentFiles.list()
 }
 
 function addRecent(filePath: string): void {
-  recent = [
-    { path: filePath, name: basename(filePath), openedAt: Date.now() },
-    ...recent.filter((e) => e.path !== filePath)
-  ].slice(0, RECENT_LIMIT)
-  persistRecent()
+  recentFiles.add(filePath)
   app.addRecentDocument(filePath)
-  broadcast('recent:updated', recent)
+  broadcast('recent:updated', listRecent())
 }
 
 function removeRecent(filePath: string): void {
-  recent = recent.filter((e) => e.path !== filePath)
-  persistRecent()
-  broadcast('recent:updated', recent)
+  recentFiles.remove(filePath)
+  broadcast('recent:updated', listRecent())
 }
 
 function broadcast(channel: string, payload: unknown): void {
@@ -772,7 +738,7 @@ app.on('web-contents-created', (_event, contents) => {
 
 app.whenReady().then(() => {
   loadSettings()
-  loadRecent()
+  recentFiles = new RecentFiles(join(app.getPath('userData'), 'recent.json'))
   readingPositions = new ReadingPositions(join(app.getPath('userData'), 'reading-positions.json'))
   initI18n()
   nativeTheme.themeSource =
@@ -854,12 +820,19 @@ app.whenReady().then(() => {
       (request.href === undefined || typeof request.href === 'string')
     ) {
       showDocumentContextMenu(win, request.selectionText, request.href)
-    } else if (request.type === 'recent' && recent.some((entry) => entry.path === request.path)) {
+    } else if (request.type === 'recent') {
       const path = request.path
+      const entry = listRecent().find((entry) => entry.path === path)
+      if (!entry) return
       showRecentMenu({
         window: win,
         path,
         t,
+        pinned: entry.pinned,
+        setPinned: (pinned) => {
+          recentFiles.setPinned(path, pinned)
+          broadcast('recent:updated', listRecent())
+        },
         open: () => openInWindow(win, path),
         remove: () => removeRecent(path)
       })
@@ -873,9 +846,8 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('recent:remove', (_e, p: string) => removeRecent(p))
   ipcMain.handle('recent:clear', () => {
-    recent = []
-    persistRecent()
-    broadcast('recent:updated', recent)
+    recentFiles.clear()
+    broadcast('recent:updated', listRecent())
   })
 
   ipcMain.handle('theme:get', () => themeState())

@@ -79,7 +79,7 @@ UI 글자 크기는 문서 확대에 영향받지 않는다. Markdown 본문은 
 | `SettingsSection`                                                           | 제목과 묶음. `divided`로 앞 구분선 표시                                           |
 | `SettingsRow`                                                               | 레이블·설명·컨트롤 정렬. `controlId`로 연결                                       |
 | `Kbd`, `Badge`                                                              | 단축키와 짧은 상태/파일 종류                                                      |
-| `SidebarIcon`, `SettingsIcon`, `SearchIcon`, `ChevronLeftIcon`, `CloseIcon` | 공통 SVG 아이콘                                                                   |
+| `SidebarIcon`, `SettingsIcon`, `SearchIcon`, `ChevronLeftIcon`, `CloseIcon`, `PinIcon` | 공통 SVG 아이콘                                                                   |
 
 일반 버튼 높이는 sm 28px, md 36px, lg 44px이다. 앱바 아이콘은 28px,
 밀집된 배율 컨트롤은 24px이다. 최근 파일 행은 최소 48px이다.
@@ -137,6 +137,10 @@ import { Button, Kbd, Select, SettingsRow, Switch } from './ui'
 - PDF 페이지 탐색은 기존 `Button`과 `text-ui-meta`를 사용한다. PDF 화면은 불투명한 `panel`, 페이지는 흰색으로 유지한다.
   투명 텍스트 레이어는 글자를 중복해서 그리지 않고, 선택 영역에 `focus/35`만 표시한다.
   모두 선택은 현재 페이지에만 적용하며 페이지·배율 변경 시 선택을 지운다.
+
+- 최근 파일의 고정 상태는 파일명 옆에 작은 `PinIcon`과 번역된 접근성 레이블로 표시한다.
+  핀은 `text-muted`를 쓰고 날짜와 제거 버튼의 오른쪽 정렬을 유지한다.
+  고정 항목만 남았을 때 `Clear all`은 실제 `disabled` 상태로 표시한다.
 
 새 위젯은 실제 화면에서 필요한 동작이 생겼을 때 추가한다. 새 색이나 변형이 필요하면
 토큰·스타일·이 문서와 해당 위젯을 함께 수정하고 라이트·다크·Clear를 확인한다.

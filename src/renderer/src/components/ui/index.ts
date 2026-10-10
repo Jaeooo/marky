@@ -1,5 +1,5 @@
 export { Button, IconButton, type ButtonProps } from './Button'
 export { RadioCard, Select, Slider, Switch, TextInput } from './Controls'
 export { Badge, Kbd } from './Display'
-export { ChevronLeftIcon, CloseIcon, SearchIcon, SettingsIcon, SidebarIcon } from './Icons'
+export { ChevronLeftIcon, CloseIcon, PinIcon, SearchIcon, SettingsIcon, SidebarIcon } from './Icons'
 export { SettingsRow, SettingsSection } from './SettingsLayout'

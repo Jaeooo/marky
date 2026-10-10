@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import type { RecentEntry } from '../../../preload'
 import mark from '../../../../build/icon.icon/Assets/artwork.png'
 import './EmptyState.css'
-import { Badge, Button, CloseIcon, IconButton, Kbd } from './ui'
+import { Badge, Button, CloseIcon, IconButton, Kbd, PinIcon } from './ui'
 
 const openHint = navigator.platform.toLowerCase().includes('mac') ? '⌘O' : 'Ctrl+O'
 
@@ -101,6 +101,7 @@ export default function EmptyState(): JSX.Element {
               </h2>
               <Button
                 size="none"
+                disabled={!recent.some((entry) => !entry.pinned)}
                 onClick={() => void window.marky.clearRecent()}
                 className="px-1 py-1 text-ui-caption"
               >
@@ -127,8 +128,18 @@ export default function EmptyState(): JSX.Element {
                   >
                     <Badge>{kind(e.path)}</Badge>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-zinc-700 dark:text-zinc-200">
-                        {e.name}
+                      <span className="flex min-w-0 items-center gap-2 text-sm text-ink">
+                        <span className="truncate">{e.name}</span>
+                        {e.pinned && (
+                          <span
+                            role="img"
+                            aria-label={t('home.pinned')}
+                            title={t('home.pinned')}
+                            className="shrink-0 text-muted"
+                          >
+                            <PinIcon />
+                          </span>
+                        )}
                       </span>
                       {duplicated.has(e.name) && (
                         <span className="block truncate text-ui-caption text-muted">

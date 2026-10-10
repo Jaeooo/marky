@@ -43,6 +43,7 @@
     "dropHint": "You can also drop a file on the window",
     "recent": "Recent",
     "clearAll": "Clear all",
+    "pinned": "Pinned",
     "removeEntry": "Remove {{name}} from the list",
     "justNow": "just now",
     "minutesAgo_one": "{{count}} minute ago",
@@ -96,6 +97,8 @@
     "tableOfContents": "Table of Contents",
     "closeDocument": "Close Document",
     "open": "Open",
+    "pinRecent": "Pin File",
+    "unpinRecent": "Unpin File",
     "removeRecent": "Remove from Recent"
   },
   "settings": {

@@ -43,6 +43,7 @@
     "dropHint": "창에 끌어다 놓아도 열립니다",
     "recent": "최근 파일",
     "clearAll": "모두 지우기",
+    "pinned": "고정됨",
     "removeEntry": "{{name}} 목록에서 제거",
     "justNow": "방금",
     "minutesAgo_other": "{{count}}분 전",
@@ -93,6 +94,8 @@
     "tableOfContents": "목차",
     "closeDocument": "문서 닫기",
     "open": "열기",
+    "pinRecent": "파일 고정",
+    "unpinRecent": "고정 해제",
     "removeRecent": "최근 목록에서 제거"
   },
   "settings": {

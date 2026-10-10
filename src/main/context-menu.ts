@@ -103,10 +103,19 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
 }
 
 export function showRecentMenu(
-  options: FileMenuOptions & { open: () => void; remove: () => void }
+  options: FileMenuOptions & {
+    pinned: boolean
+    setPinned: (pinned: boolean) => void
+    open: () => void
+    remove: () => void
+  }
 ): void {
   Menu.buildFromTemplate([
     { label: options.t('context.open'), click: options.open },
+    {
+      label: options.t(options.pinned ? 'context.unpinRecent' : 'context.pinRecent'),
+      click: () => options.setPinned(!options.pinned)
+    },
     { type: 'separator' },
     ...fileItems(options),
     { type: 'separator' },

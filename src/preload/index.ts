@@ -3,7 +3,9 @@ import type { ZoomAction } from '../shared/zoom'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
+import type { RecentEntry } from '../shared/recent-files'
 export type { ThemeMode, ThemeState } from '../shared/settings'
+export type { RecentEntry } from '../shared/recent-files'
 
 export interface FilePayload {
   path: string
@@ -20,12 +22,6 @@ export interface PdfPayload {
 export interface HtmlPayload {
   path: string
   url: string
-}
-
-export interface RecentEntry {
-  path: string
-  name: string
-  openedAt: number
 }
 
 type Unsubscribe = () => void
