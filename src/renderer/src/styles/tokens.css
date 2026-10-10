@@ -1,0 +1,42 @@
+:root {
+  --font-ui:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Pretendard, 'Apple SD Gothic Neo', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  --color-canvas: 255 255 255;
+  --color-panel: 244 244 245;
+  --color-hover: 244 244 245;
+  --color-ink: 24 24 27;
+  --color-muted: 113 113 122;
+  --color-subtle: 161 161 170;
+  --color-line: 228 228 231;
+  --color-control-line: 228 228 231;
+  --color-accent: 39 39 42;
+  --color-accent-ink: 255 255 255;
+  --color-accent-hover: 63 63 70;
+  --color-brand: 32 32 32;
+  --color-focus: 113 113 122;
+  --color-danger: 220 38 38;
+
+  --radius-control: 0.375rem;
+  --radius-field: 0.5rem;
+  --radius-card: 0.75rem;
+  --duration-ui: 150ms;
+}
+
+.dark {
+  --color-canvas: 24 24 27;
+  --color-panel: 39 39 42;
+  --color-hover: 39 39 42;
+  --color-ink: 244 244 245;
+  --color-muted: 161 161 170;
+  --color-subtle: 113 113 122;
+  --color-line: 39 39 42;
+  --color-control-line: 63 63 70;
+  --color-accent: 247 243 233;
+  --color-accent-ink: 24 24 27;
+  --color-accent-hover: 255 255 255;
+  --color-brand: 247 243 233;
+  --color-focus: 161 161 170;
+  --color-danger: 248 113 113;
+}

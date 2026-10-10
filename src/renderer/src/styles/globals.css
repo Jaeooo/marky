@@ -1,6 +1,8 @@
 /* real @import rules must come before everything else */
 @import 'katex/dist/katex.min.css';
 @import 'highlight.js/styles/github.css';
+@import './tokens.css';
+@import './ui.css';
 
 @tailwind base;
 @tailwind components;
@@ -22,9 +24,7 @@ body,
 
 body {
   margin: 0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Pretendard, 'Apple SD Gothic Neo', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-ui);
 }
 
 /* keep body text colourful in dark mode — prose-invert desaturates accents */

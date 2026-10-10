@@ -1,0 +1,134 @@
+@layer components {
+  .ui-button {
+    @apply inline-flex items-center justify-center gap-2 rounded-control text-ui-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default disabled:opacity-30;
+    transition-duration: var(--duration-ui);
+  }
+
+  .ui-button--primary {
+    @apply rounded-card bg-accent font-medium text-accent-ink enabled:hover:bg-accent-hover focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+  }
+
+  .ui-button--secondary {
+    @apply border border-control-line bg-canvas text-ink enabled:hover:bg-hover;
+  }
+
+  .ui-button--ghost {
+    @apply text-muted enabled:hover:bg-hover enabled:hover:text-ink;
+  }
+
+  .ui-button--ghost[aria-pressed='true'] {
+    @apply bg-hover text-accent;
+  }
+
+  .ui-button--row {
+    @apply min-h-12 w-full justify-start rounded-card px-3 py-2 text-left enabled:hover:bg-hover/80;
+  }
+
+  .ui-button--sm {
+    @apply min-h-7 px-2 py-1 text-ui-caption;
+  }
+
+  .ui-button--md {
+    @apply min-h-9 px-3 py-2;
+  }
+
+  .ui-button--lg {
+    @apply min-h-11 px-4 py-2.5;
+  }
+
+  .ui-icon-button--sm {
+    @apply h-6 w-6 shrink-0 p-0;
+  }
+
+  .ui-icon-button--md {
+    @apply h-7 w-7 shrink-0 p-0;
+  }
+
+  .ui-select-field {
+    @apply relative inline-flex shrink-0;
+  }
+
+  .ui-input {
+    @apply h-8 min-w-0 rounded-field border border-control-line/50 bg-ink/5 px-3 text-ui-body text-ink outline-none transition-colors placeholder:text-muted enabled:hover:border-control-line/80 focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50;
+    transition-duration: var(--duration-ui);
+  }
+
+  .ui-select {
+    @apply h-8 min-w-24 appearance-none rounded-field border border-control-line/50 bg-ink/5 pl-3 pr-9 text-left text-ui-body text-ink tabular-nums outline-none transition-colors enabled:hover:border-control-line/80 enabled:hover:bg-ink/[0.08] focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50;
+    transition-duration: var(--duration-ui);
+  }
+
+  .ui-select-chevron {
+    @apply pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 -rotate-90 text-muted;
+  }
+
+  .ui-select-field:has(select:disabled) .ui-select-chevron {
+    @apply opacity-50;
+  }
+
+  .ui-slider {
+    @apply w-full accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed;
+  }
+
+  .ui-switch {
+    @apply flex h-6 w-10 shrink-0 items-center rounded-full bg-control-line p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50;
+    transition-duration: var(--duration-ui);
+  }
+
+  .ui-switch[aria-checked='true'] {
+    @apply bg-accent;
+  }
+
+  .ui-switch-thumb {
+    @apply h-5 w-5 rounded-full bg-canvas shadow-sm transition-transform;
+    transition-duration: var(--duration-ui);
+  }
+
+  .ui-switch[aria-checked='true'] .ui-switch-thumb {
+    @apply translate-x-4;
+  }
+
+  .ui-radio-card {
+    @apply block rounded-card border border-control-line/80 p-2.5 text-center text-ui-caption font-medium text-muted transition-colors;
+    transition-duration: var(--duration-ui);
+  }
+
+  .ui-radio-card-label:has(input:disabled) {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  .ui-radio-card-label:hover input:enabled + .ui-radio-card {
+    @apply border-focus;
+  }
+
+  .ui-radio-card-label input:checked + .ui-radio-card {
+    @apply border-accent/80 bg-hover/40 text-accent;
+  }
+
+  .ui-radio-card-label input:focus-visible + .ui-radio-card {
+    @apply ring-2 ring-focus ring-offset-2 ring-offset-canvas;
+  }
+
+  .ui-kbd {
+    @apply rounded-control bg-panel px-1.5 py-0.5 font-mono text-ui-caption font-normal text-muted;
+  }
+
+  .ui-kbd--on-accent {
+    @apply bg-accent-ink/10 text-accent-ink/70;
+  }
+
+  .ui-badge {
+    @apply flex h-8 w-10 shrink-0 items-center justify-center rounded-field border border-control-line/80 font-mono text-[10px] tracking-wide text-muted;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-button,
+  .ui-input,
+  .ui-select,
+  .ui-switch,
+  .ui-switch-thumb,
+  .ui-radio-card {
+    transition-duration: 0ms;
+  }
+}
