@@ -11,6 +11,7 @@ export type { RecentEntry } from '../shared/recent-files'
 export interface FilePayload {
   path: string
   content: string
+  baseUrl?: string
   position?: ReadingPosition
 }
 

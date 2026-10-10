@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
 import EmptyState from './components/EmptyState'
 import MarkdownView from './components/MarkdownView'
+import MediaPreview from './components/MediaPreview'
+import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import PdfView from './components/PdfView'
 import HtmlView from './components/HtmlView'
 import SettingsPage from './components/SettingsPage'
@@ -27,6 +29,7 @@ const DEFAULT_SIDEBAR_WIDTH = 224
 interface OpenFile {
   path: string
   content: string
+  baseUrl?: string
   position?: ReadingPosition
 }
 
@@ -57,6 +60,15 @@ export default function App(): JSX.Element {
   const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [mediaPreview, setMediaPreview] = useState<{
+    media: PreviewMedia
+    trigger: HTMLElement
+  } | null>(null)
+  const openMediaPreview = useCallback<OpenMediaPreview>((media, trigger) => {
+    setMediaPreview({ media, trigger })
+  }, [])
+  const closeMediaPreview = useCallback(() => setMediaPreview(null), [])
+  useEffect(closeMediaPreview, [file?.path, file?.content, settingsOpen, closeMediaPreview])
   const defaultZoomRef = useRef(DEFAULT_SETTINGS.defaultZoom)
   const settingsLoadedRef = useRef(false)
   const readingZoomAppliedRef = useRef(false)
@@ -79,7 +91,14 @@ export default function App(): JSX.Element {
     suspended: settingsOpen
   })
 
-  useEffect(() => window.marky.onDocumentFind(search.openSearch), [search.openSearch])
+  const openSearch = search.openSearch
+  useEffect(
+    () =>
+      window.marky.onDocumentFind(() => {
+        if (!mediaPreview) openSearch()
+      }),
+    [openSearch, mediaPreview]
+  )
 
   const applyTheme = useCallback((state: ThemeState) => {
     setTheme(state)
@@ -263,9 +282,9 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     return window.marky.onDocumentZoom((action) => {
-      if (hasDocument && !settingsOpen) changeZoom(action)
+      if (hasDocument && !settingsOpen && !mediaPreview) changeZoom(action)
     })
-  }, [hasDocument, settingsOpen, changeZoom])
+  }, [hasDocument, settingsOpen, mediaPreview, changeZoom])
 
   useEffect(() => {
     window.marky.updateDocumentView({
@@ -405,6 +424,8 @@ export default function App(): JSX.Element {
                 zoom={zoom}
                 readingWidth={settings.readingWidth}
                 lineSpacing={settings.lineSpacing}
+                baseUrl={file.baseUrl}
+                onPreview={openMediaPreview}
               />
             ) : (
               <EmptyState />
@@ -445,6 +466,7 @@ export default function App(): JSX.Element {
           />
         </div>
       )}
+      {mediaPreview && <MediaPreview {...mediaPreview} onClose={closeMediaPreview} />}
     </div>
   )
 }

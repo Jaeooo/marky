@@ -56,6 +56,7 @@ npm run test:recent # 고정·해제·목록 정리·재시작 회귀 검사
 npm run test:settings # 기존 설정 호환·읽기 설정 저장값·IPC 입력 검사
 npm run test:output # 인쇄·PDF 준비·취소·실패·IPC·임시 창 정리 검사
 npm run test:code # Markdown 코드 구분·하이라이트 전 원문·언어 보존 검사
+npm run test:media # 이미지 진입점·링크 유지·다이어그램 화면 맞춤 검사
 npm run format
 ```
 

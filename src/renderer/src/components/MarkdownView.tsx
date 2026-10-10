@@ -9,7 +9,10 @@ import rehypeSlug from 'rehype-slug'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import Mermaid from './Mermaid'
 import CodeBlock from './CodeBlock'
+import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
+import { rehypeMediaImages } from '../markdown/media-images'
+import type { OpenMediaPreview } from '../media/media-preview'
 import type { Heading } from './Sidebar'
 import type { LineSpacing, ReadingWidth } from '../../../shared/settings'
 
@@ -21,16 +24,25 @@ const rehypePlugins = [
   // KaTeX: render $…$ / $$…$$; show broken math in red instead of throwing
   [rehypeKatex, { errorColor: '#ef4444', strict: false, throwOnError: false }],
   rehypeCodeBlocks,
+  rehypeMediaImages,
   [rehypeHighlight, { detect: true, ignoreMissing: true }],
   rehypeSlug,
   [rehypeAutolinkHeadings, { behavior: 'wrap' }]
 ] as const
 
-function markdownComponents(codeTools: boolean): Components {
+function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): Components {
   return {
+    img({ node, ...props }) {
+      return onPreview && node?.data?.markyPreviewImage ? (
+        <PreviewImage {...props} onPreview={onPreview} />
+      ) : (
+        <img {...props} />
+      )
+    },
     pre({ node, children, ...props }) {
       const block = node?.data?.markyCodeBlock
-      if (block?.language === 'mermaid') return <Mermaid chart={block.text.trim()} />
+      if (block?.language === 'mermaid')
+        return <Mermaid chart={block.text.trim()} onPreview={onPreview} />
       if (!codeTools || !block) return <pre {...props}>{children}</pre>
       return (
         <CodeBlock {...props} {...block}>
@@ -50,6 +62,7 @@ interface Props {
   lineSpacing: LineSpacing
   baseUrl?: string
   codeTools?: boolean
+  onPreview?: OpenMediaPreview
 }
 
 export default function MarkdownView({
@@ -60,9 +73,10 @@ export default function MarkdownView({
   readingWidth,
   lineSpacing,
   baseUrl,
-  codeTools = true
+  codeTools = true,
+  onPreview
 }: Props): JSX.Element {
-  const components = useMemo(() => markdownComponents(codeTools), [codeTools])
+  const components = useMemo(() => markdownComponents(codeTools, onPreview), [codeTools, onPreview])
   const tree = useMemo(
     () => (
       <Markdown

@@ -160,5 +160,13 @@
     "sidebarHint": "For Markdown documents with headings.",
     "autoSave": "Changes are saved automatically.",
     "saveFailed": "Could not save settings. Please try again."
+  },
+  "media": {
+    "title": "Preview: {{name}}",
+    "open": "Enlarge {{name}}",
+    "image": "image",
+    "diagram": "diagram",
+    "fit": "Fit to window",
+    "close": "Close preview"
   }
 }

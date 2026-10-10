@@ -260,6 +260,7 @@ async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
     win.webContents.send('file:opened', {
       path: filePath,
       content,
+      baseUrl: pathToFileURL(filePath).href,
       position: readingPositions.get(filePath) ?? {
         zoom: settings.defaultZoom,
         scrollTop: 0,

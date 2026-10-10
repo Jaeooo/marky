@@ -1,4 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { diagramPreview, type OpenMediaPreview } from '../media/media-preview'
 
 let mermaidMod: Promise<typeof import('mermaid').default> | null = null
 const loadMermaid = (): Promise<typeof import('mermaid').default> =>
@@ -56,7 +58,15 @@ function useIsDark(): boolean {
   return dark
 }
 
-export default function Mermaid({ chart }: { chart: string }): JSX.Element {
+export default function Mermaid({
+  chart,
+  onPreview
+}: {
+  chart: string
+  onPreview?: OpenMediaPreview
+}): JSX.Element {
+  const { t } = useTranslation()
+  const containerRef = useRef<HTMLDivElement>(null)
   const dark = useIsDark()
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [svg, setSvg] = useState('')
@@ -96,10 +106,34 @@ export default function Mermaid({ chart }: { chart: string }): JSX.Element {
   if (error) {
     return <pre className="text-sm text-red-500">{error}</pre>
   }
+  const ready = Boolean(onPreview && svg && !pending)
+  const open = (): void => {
+    const container = containerRef.current
+    const diagram = container?.querySelector('svg')
+    if (!container || !diagram || !ready) return
+    const media = diagramPreview(diagram, t('media.diagram'))
+    if (media) onPreview?.(media, container)
+  }
   return (
     <div
+      ref={containerRef}
       data-render-pending={pending}
-      className="my-4 flex justify-center"
+      className={`my-4 flex justify-center ${ready ? 'media-preview-trigger' : ''}`}
+      role={ready ? 'button' : undefined}
+      tabIndex={ready ? 0 : undefined}
+      aria-label={ready ? t('media.open', { name: t('media.diagram') }) : undefined}
+      title={ready ? t('media.open', { name: t('media.diagram') }) : undefined}
+      onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest('a')) return
+        open()
+      }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (ready && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault()
+          open()
+        }
+      }}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   )
