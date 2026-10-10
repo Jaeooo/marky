@@ -26,6 +26,10 @@ export default function ReadingSettings({
   const { t } = useTranslation()
   return (
     <>
+      <div className="mb-8">
+        <ReadingPreview settings={settings} />
+      </div>
+
       <SettingsRow
         label={t('settings.readingWidth')}
         description={t('settings.readingLayoutHint')}
@@ -84,8 +88,6 @@ export default function ReadingSettings({
           </Select>
         </SettingsRow>
       </div>
-
-      <ReadingPreview settings={settings} />
 
       <div className="mt-8 border-t border-line pt-6">
         <SettingsRow

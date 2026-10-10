@@ -9,7 +9,7 @@ export default function ReadingPreview({ settings }: Props): JSX.Element {
   const { t } = useTranslation()
 
   return (
-    <figure className="mt-6 overflow-hidden rounded-card border border-control-line/40 bg-panel/40">
+    <figure className="overflow-hidden rounded-card border border-control-line/40 bg-panel/40">
       <figcaption className="flex items-center justify-between px-5 pt-4 text-ui-caption text-muted">
         <span>{t('settings.preview.title')}</span>
         <span className="tabular-nums">{Math.round(settings.defaultZoom * 100)}%</span>
