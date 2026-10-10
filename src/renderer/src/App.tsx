@@ -228,6 +228,49 @@ export default function App(): JSX.Element {
     })
   }, [zoom, file, headings.length, sidebarOpen, settingsOpen])
 
+  useEffect(() => {
+    const offSelectAll = window.marky.onDocumentSelectAll(() => {
+      const article = scrollRef.current?.querySelector('article')
+      if (!article) return
+      const range = document.createRange()
+      range.selectNodeContents(article)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+    })
+    const offOpenAnchor = window.marky.onDocumentOpenAnchor((hash) => {
+      try {
+        scrollToHeading(decodeURIComponent(hash.slice(1)))
+      } catch {
+        // An invalid fragment cannot identify a heading.
+      }
+    })
+    return () => {
+      offSelectAll()
+      offOpenAnchor()
+    }
+  }, [scrollToHeading])
+
+  const onDocumentContextMenu = (e: React.MouseEvent<HTMLDivElement>): void => {
+    if (!file && !pdf) return // HTML uses the guest's native context-menu event.
+    e.preventDefault()
+    const article = e.currentTarget.querySelector('article')
+    const selection = window.getSelection()
+    const selectionText =
+      article &&
+      selection &&
+      article.contains(selection.anchorNode) &&
+      article.contains(selection.focusNode)
+        ? selection.toString()
+        : ''
+    const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null
+    window.marky.showContextMenu({
+      type: 'document',
+      selectionText,
+      href: anchor?.getAttribute('href') ?? undefined
+    })
+  }
+
   return (
     <div
       className="app-surface relative flex h-screen bg-canvas text-ink"
@@ -274,6 +317,7 @@ export default function App(): JSX.Element {
 
           <div
             ref={scrollRef}
+            onContextMenu={onDocumentContextMenu}
             className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
           >
             {pdf ? (

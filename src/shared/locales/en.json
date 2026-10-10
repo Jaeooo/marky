@@ -92,5 +92,19 @@
     "sidebarHint": "For Markdown documents with headings.",
     "autoSave": "Changes are saved automatically.",
     "saveFailed": "Could not save settings. Please try again."
+  },
+  "context": {
+    "copy": "Copy",
+    "selectAll": "Select All",
+    "openLink": "Open Link",
+    "copyLink": "Copy Link Address",
+    "showInFinder": "Show in Finder",
+    "showInFolder": "Show in Folder",
+    "copyPath": "Copy File Path",
+    "zoom": "Zoom",
+    "tableOfContents": "Table of Contents",
+    "closeDocument": "Close Document",
+    "open": "Open",
+    "removeRecent": "Remove from Recent"
   }
 }

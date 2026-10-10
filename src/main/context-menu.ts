@@ -1,0 +1,115 @@
+import { clipboard, Menu, shell } from 'electron'
+import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
+import type { DocumentViewState } from '../shared/context-menu'
+import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
+
+type Translate = (key: string) => string
+
+interface FileMenuOptions {
+  window: BrowserWindow
+  path: string
+  t: Translate
+}
+
+interface DocumentMenuOptions extends FileMenuOptions {
+  view: DocumentViewState
+  selectionText: string
+  selectAll?: () => void
+  link?: { url: string; open?: () => void }
+  close: () => void
+}
+
+function fileItems({ path, t }: FileMenuOptions): MenuItemConstructorOptions[] {
+  return [
+    {
+      label: t(process.platform === 'darwin' ? 'context.showInFinder' : 'context.showInFolder'),
+      click: () => shell.showItemInFolder(path)
+    },
+    { label: t('context.copyPath'), click: () => clipboard.writeText(path) }
+  ]
+}
+
+export function showDocumentMenu(options: DocumentMenuOptions): void {
+  const { window, t, view, selectionText, selectAll, link, close } = options
+  const items: MenuItemConstructorOptions[] = []
+  if (selectionText) {
+    items.push({
+      label: t('context.copy'),
+      accelerator: 'CmdOrCtrl+C',
+      registerAccelerator: false,
+      click: () => clipboard.writeText(selectionText)
+    })
+  }
+  if (selectAll) {
+    items.push({
+      label: t('context.selectAll'),
+      accelerator: 'CmdOrCtrl+A',
+      registerAccelerator: false,
+      click: selectAll
+    })
+  }
+  if (items.length) items.push({ type: 'separator' })
+  if (link) {
+    items.push(
+      { label: t('context.openLink'), enabled: Boolean(link.open), click: link.open },
+      { label: t('context.copyLink'), click: () => clipboard.writeText(link.url) },
+      { type: 'separator' }
+    )
+  }
+  const zoomItem = (
+    key: string,
+    action: ZoomAction,
+    accelerator: string,
+    enabled: boolean
+  ): MenuItemConstructorOptions => ({
+    label: t(key),
+    accelerator,
+    registerAccelerator: false,
+    enabled,
+    click: () => window.webContents.send('document:zoom', action)
+  })
+  items.push(
+    ...fileItems(options),
+    { type: 'separator' },
+    {
+      label: t('context.zoom'),
+      submenu: [
+        zoomItem('viewer.zoomIn', 'in', 'CmdOrCtrl+Plus', view.zoom < DOCUMENT_ZOOM_STEPS.at(-1)!),
+        zoomItem('viewer.zoomOut', 'out', 'CmdOrCtrl+-', view.zoom > DOCUMENT_ZOOM_STEPS[0]),
+        zoomItem('viewer.zoomReset', 'reset', 'CmdOrCtrl+0', view.zoom !== 1)
+      ]
+    }
+  )
+  if (view.hasHeadings) {
+    items.push({
+      label: t('context.tableOfContents'),
+      type: 'checkbox',
+      checked: view.sidebarOpen,
+      accelerator: 'CmdOrCtrl+B',
+      registerAccelerator: false,
+      click: () => window.webContents.send('sidebar:toggle')
+    })
+  }
+  items.push(
+    { type: 'separator' },
+    {
+      label: t('context.closeDocument'),
+      accelerator: 'CmdOrCtrl+W',
+      registerAccelerator: false,
+      click: close
+    }
+  )
+  Menu.buildFromTemplate(items).popup({ window })
+}
+
+export function showRecentMenu(
+  options: FileMenuOptions & { open: () => void; remove: () => void }
+): void {
+  Menu.buildFromTemplate([
+    { label: options.t('context.open'), click: options.open },
+    { type: 'separator' },
+    ...fileItems(options),
+    { type: 'separator' },
+    { label: options.t('context.removeRecent'), click: options.remove }
+  ]).popup({ window: options.window })
+}

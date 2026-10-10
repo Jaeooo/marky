@@ -89,5 +89,19 @@
     "sidebarHint": "제목이 있는 마크다운 문서에 표시해요.",
     "autoSave": "변경사항은 자동으로 저장돼요.",
     "saveFailed": "설정을 저장하지 못했어요. 다시 시도해 주세요."
+  },
+  "context": {
+    "copy": "복사",
+    "selectAll": "모두 선택",
+    "openLink": "링크 열기",
+    "copyLink": "링크 주소 복사",
+    "showInFinder": "Finder에서 보기",
+    "showInFolder": "폴더에서 보기",
+    "copyPath": "파일 경로 복사",
+    "zoom": "확대·축소",
+    "tableOfContents": "목차",
+    "closeDocument": "문서 닫기",
+    "open": "열기",
+    "removeRecent": "최근 목록에서 제거"
   }
 }

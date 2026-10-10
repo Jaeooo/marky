@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ZoomAction } from '../shared/zoom'
-import type { DocumentViewState } from '../shared/context-menu'
+import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 
@@ -64,8 +64,21 @@ const api = {
   /** Open the native file picker for this window (same dialog as File → Open). */
   openDialog: (): Promise<void> => ipcRenderer.invoke('dialog:open'),
 
+  showContextMenu: (request: ContextMenuRequest): void =>
+    ipcRenderer.send('context-menu:show', request),
   updateDocumentView: (state: DocumentViewState): void =>
     ipcRenderer.send('document:view-state', state),
+  onDocumentSelectAll: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('document:select-all', listener)
+    return () => ipcRenderer.removeListener('document:select-all', listener)
+  },
+  onDocumentOpenAnchor: (cb: (hash: string) => void): Unsubscribe => {
+    const listener = (_e: unknown, hash: string): void => cb(hash)
+    ipcRenderer.on('document:open-anchor', listener)
+    return () => ipcRenderer.removeListener('document:open-anchor', listener)
+  },
+
   listRecent: (): Promise<RecentEntry[]> => ipcRenderer.invoke('recent:list'),
   openRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:open', path),
   removeRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:remove', path),

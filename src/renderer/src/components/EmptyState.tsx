@@ -112,6 +112,11 @@ export default function EmptyState(): JSX.Element {
                 <li
                   key={e.path}
                   className="group relative shrink-0"
+                  onContextMenu={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    window.marky.showContextMenu({ type: 'recent', path: e.path })
+                  }}
                 >
                   <Button
                     variant="row"

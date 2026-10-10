@@ -9,15 +9,16 @@ import {
   screen,
   session
 } from 'electron'
-import type { MenuItemConstructorOptions } from 'electron'
+import type { MenuItemConstructorOptions, WebContents } from 'electron'
 import { basename, join } from 'path'
 import { readFile } from 'fs/promises'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
-import { pathToFileURL } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
 import { createI18n } from '../shared/i18n'
-import type { DocumentViewState } from '../shared/context-menu'
+import { showDocumentMenu, showRecentMenu } from './context-menu'
+import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
 import {
   DEFAULT_SETTINGS,
@@ -326,6 +327,74 @@ function openSettings(): void {
   win.webContents.send('settings:open')
 }
 
+/** Resolve Markdown's relative links against the document, not the app's URL. */
+function documentLink(
+  win: BrowserWindow,
+  path: string,
+  href?: string,
+  guest?: WebContents
+): { url: string; open?: () => void } | undefined {
+  if (!href) return undefined
+  try {
+    const base = pathToFileURL(path)
+    const url = new URL(href, base)
+    if (['http:', 'https:', 'mailto:'].includes(url.protocol)) {
+      return { url: url.href, open: () => void shell.openExternal(url.href) }
+    }
+    if (url.protocol === 'file:') {
+      const target = fileURLToPath(url)
+      if (target === fileURLToPath(base) && url.hash) {
+        return {
+          url: url.href,
+          open: () => {
+            if (guest) void guest.loadURL(url.href)
+            else win.webContents.send('document:open-anchor', url.hash)
+          }
+        }
+      }
+      return {
+        url: url.href,
+        open: OPEN_EXT.test(target) ? () => openInWindow(win, target) : undefined
+      }
+    }
+    return { url: url.href }
+  } catch {
+    return undefined
+  }
+}
+
+function showDocumentContextMenu(
+  win: BrowserWindow,
+  selectionText: string,
+  href?: string,
+  guest?: WebContents
+): void {
+  const path = openDocs.get(win.id)
+  if (!path || win.isDestroyed()) return
+  const view = documentViews.get(win.id) ?? {
+    zoom: 1,
+    hasHeadings: false,
+    sidebarOpen: false,
+    settingsOpen: false
+  }
+  if (view.settingsOpen) return
+  showDocumentMenu({
+    window: win,
+    path,
+    t,
+    view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
+    selectionText,
+    selectAll: PDF_EXT.test(path)
+      ? undefined
+      : () => {
+          if (guest) guest.selectAll()
+          else win.webContents.send('document:select-all')
+        },
+    link: documentLink(win, path, href, guest),
+    close: () => closeOrHome(win)
+  })
+}
+
 function createWindow(filePath?: string): BrowserWindow {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize
   const win = new BrowserWindow({
@@ -391,6 +460,14 @@ function createWindow(filePath?: string): BrowserWindow {
     webPreferences.contextIsolation = true
     webPreferences.sandbox = true
     delete webPreferences.preload
+  })
+
+  win.webContents.on('did-attach-webview', (_event, guest) => {
+    guest.on('context-menu', (_e, params) => {
+      const path = openDocs.get(win.id)
+      if (!path || !HTML_EXT.test(path)) return
+      showDocumentContextMenu(win, params.selectionText, params.linkURL, guest)
+    })
   })
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -688,6 +765,27 @@ app.whenReady().then(() => {
       return
     }
     documentViews.set(win.id, state)
+  })
+
+  ipcMain.on('context-menu:show', (e, request: ContextMenuRequest) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (!win || e.sender !== win.webContents || !request) return
+    if (
+      request.type === 'document' &&
+      typeof request.selectionText === 'string' &&
+      (request.href === undefined || typeof request.href === 'string')
+    ) {
+      showDocumentContextMenu(win, request.selectionText, request.href)
+    } else if (request.type === 'recent' && recent.some((entry) => entry.path === request.path)) {
+      const path = request.path
+      showRecentMenu({
+        window: win,
+        path,
+        t,
+        open: () => openInWindow(win, path),
+        remove: () => removeRecent(path)
+      })
+    }
   })
 
   ipcMain.handle('recent:list', () => listRecent())
