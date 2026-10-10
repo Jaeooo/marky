@@ -24,7 +24,7 @@
     "test:reading": "node --test tests/reading-position.test.cjs",
     "test:pdf": "node --test tests/pdf-page.test.cjs",
     "test:recent": "node --test tests/recent-files.test.cjs",
-    "test:settings": "node --test tests/settings.test.cjs",
+    "test:settings": "node --test tests/settings.test.cjs tests/settings-reset.test.cjs",
     "test:output": "node --test tests/document-output.test.cjs tests/output-preparation.test.cjs",
     "test:code": "node --test tests/code-blocks.test.cjs",
     "test:media": "node --test tests/media-preview.test.cjs"

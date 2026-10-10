@@ -24,6 +24,7 @@ import { SHORTCUTS } from '../shared/shortcuts'
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
 import { RecentFiles } from './recent-files'
+import { registerSettingsResetHandler } from './settings-reset'
 import {
   isDocumentOutputBusy,
   isDocumentOutputWindow,
@@ -827,6 +828,7 @@ app.whenReady().then(() => {
     settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system'
   Menu.setApplicationMenu(buildMenu())
   registerDocumentOutputHandlers()
+  registerSettingsResetHandler({ updateSettings, broadcast, t })
 
   initUpdater(t)
 

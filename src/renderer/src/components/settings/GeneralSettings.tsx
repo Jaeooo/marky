@@ -1,15 +1,19 @@
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LANGUAGE_MODES, type AppSettings, type LanguageMode } from '../../../../shared/settings'
-import { Select, SettingsRow } from '../ui'
+import { Button, Select, SettingsRow } from '../ui'
 import ShortcutGuide from './ShortcutGuide'
 
 interface Props {
   settings: AppSettings
   onChange: (patch: Partial<AppSettings>) => void
+  onReset: () => Promise<void>
 }
 
-export default function GeneralSettings({ settings, onChange }: Props): JSX.Element {
+export default function GeneralSettings({ settings, onChange, onReset }: Props): JSX.Element {
   const { t } = useTranslation()
+  const [resetting, setResetting] = useState(false)
+  const resetRef = useRef<HTMLButtonElement>(null)
   return (
     <>
       <SettingsRow label={t('settings.language')} controlId="app-language">
@@ -31,6 +35,33 @@ export default function GeneralSettings({ settings, onChange }: Props): JSX.Elem
         </Select>
       </SettingsRow>
       <ShortcutGuide />
+      <div className="mt-8 border-t border-line pt-6">
+        <SettingsRow
+          label={t('settings.reset.label')}
+          description={t('settings.reset.hint')}
+          controlId="reset-settings"
+        >
+          <Button
+            ref={resetRef}
+            id="reset-settings"
+            variant="secondary"
+            size="sm"
+            disabled={resetting}
+            aria-busy={resetting}
+            aria-label={t('settings.reset.action')}
+            aria-describedby="reset-settings-hint"
+            onClick={() => {
+              setResetting(true)
+              void onReset().finally(() => {
+                setResetting(false)
+                requestAnimationFrame(() => resetRef.current?.focus({ preventScroll: true }))
+              })
+            }}
+          >
+            {t('settings.reset.action')}
+          </Button>
+        </SettingsRow>
+      </div>
     </>
   )
 }

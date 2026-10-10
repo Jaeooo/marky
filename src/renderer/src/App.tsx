@@ -227,6 +227,15 @@ export default function App(): JSX.Element {
     return () => window.removeEventListener('storage', syncSidebar)
   }, [])
 
+  useEffect(
+    () =>
+      window.marky.onSettingsReset(() => {
+        setSidebarOpen(true)
+        setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)
+      }),
+    []
+  )
+
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth))
   }, [sidebarWidth])
@@ -461,6 +470,10 @@ export default function App(): JSX.Element {
             settings={settings}
             sidebarOpen={sidebarOpen}
             onChange={async (patch) => applySettings(await window.marky.updateSettings(patch))}
+            onReset={async () => {
+              const restored = await window.marky.resetSettings()
+              if (restored) applySettings(restored)
+            }}
             onSidebarChange={setSidebarOpen}
             onClose={() => setSettingsOpen(false)}
           />

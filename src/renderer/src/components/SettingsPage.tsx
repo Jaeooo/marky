@@ -10,6 +10,7 @@ interface Props {
   settings: AppSettings
   sidebarOpen: boolean
   onChange: (patch: Partial<AppSettings>) => Promise<void>
+  onReset: () => Promise<void>
   onSidebarChange: (open: boolean) => void
   onClose: () => void
 }
@@ -18,6 +19,7 @@ export default function SettingsPage({
   settings,
   sidebarOpen,
   onChange,
+  onReset,
   onSidebarChange,
   onClose
 }: Props): JSX.Element {
@@ -35,6 +37,15 @@ export default function SettingsPage({
   const update = (patch: Partial<AppSettings>): void => {
     setError(false)
     void onChange(patch).catch(() => setError(true))
+  }
+
+  const reset = async (): Promise<void> => {
+    setError(false)
+    try {
+      await onReset()
+    } catch {
+      setError(true)
+    }
   }
 
   return (
@@ -73,7 +84,7 @@ export default function SettingsPage({
             </h1>
 
             {page === 'general' ? (
-              <GeneralSettings settings={settings} onChange={update} />
+              <GeneralSettings settings={settings} onChange={update} onReset={reset} />
             ) : page === 'appearance' ? (
               <AppearanceSettings settings={settings} onChange={update} />
             ) : (

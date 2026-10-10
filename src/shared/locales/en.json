@@ -125,6 +125,14 @@
     "navigation": "Settings categories",
     "general": "General",
     "language": "Language",
+    "reset": {
+      "label": "Default settings",
+      "hint": "Keep recent files, pins and reading positions.",
+      "action": "Restore defaults",
+      "confirm": "Restore default settings?",
+      "detail": "Language, appearance, reading and sidebar settings will be restored. Recent files, pins and reading positions will be kept.",
+      "cancel": "Cancel"
+    },
     "shortcuts": {
       "title": "Keyboard shortcuts",
       "hint": "Find and print are available for Markdown and text. Transparency controls require Clear.",

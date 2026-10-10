@@ -54,6 +54,12 @@ const api = {
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch: Partial<AppSettings>): Promise<AppSettings> =>
     ipcRenderer.invoke('settings:update', patch),
+  resetSettings: (): Promise<AppSettings | null> => ipcRenderer.invoke('settings:reset'),
+  onSettingsReset: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('settings:reset', listener)
+    return () => ipcRenderer.removeListener('settings:reset', listener)
+  },
   onSettingsUpdated: (cb: (settings: AppSettings) => void): Unsubscribe => {
     const listener = (_e: unknown, settings: AppSettings): void => cb(settings)
     ipcRenderer.on('settings:updated', listener)
