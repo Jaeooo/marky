@@ -1,0 +1,23 @@
+Generated with the built-in image_gen tool.
+Purpose: first-round concept exploration, not an installed app asset.
+
+Reference sites:
+https://aside.com/
+https://claude.com/
+https://linear.app/brand
+https://zen-browser.app/
+https://openai.com/brand/
+
+Final prompt:
+Use case: logo-brand.
+Asset type: ONE cohesive logo exploration contact sheet for Marky, a minimal desktop reading app. This is a first-round concept board, not finished app icons.
+Primary request: Redesign the logo from scratch. Extremely abstract, soft geometry, not overly angular. Use the sophisticated minimal spirit of Aside browser, Claude, Linear, Zen Browser, and ChatGPT as broad reference points: circular rhythm, organic precision, balanced repetition and clever negative space. Invent original Marky symbols with their own silhouettes; do not reproduce the actual reference logos.
+Composition: a beautifully restrained, square presentation board with a precise 2 by 2 grid of FOUR DISTINCT symbol ideas. Uniform very pale warm ivory background across the entire canvas. No grid lines, cards or frames. Each symbol has equal optical size and generous breathing room. Each occupies about 42 percent of its cell width. Place a tiny quiet dark-gray number underneath each symbol, exactly "01", "02", "03", "04", ordered left to right, top to bottom. No other text.
+Visual language: flat near-black ink shapes, crisp vector-like boundaries, sophisticated designed curvature, softened ends and transitions, memorable even at 24 pixels. Medium-bold shapes, purposeful negative spaces. Calm, intelligent, slightly organic, timeless. Mathematical control without looking mechanical, friendly without looking childish. Restrained and beautifully balanced, suitable for an independent premium Mac app.
+Explore four genuinely different construction principles:
+01: an airy off-center orbital construction made from two or three flowing curved bands with soft terminals, compact and abstract, no literal globe or letter.
+02: a more solid, sculptural continuous silhouette with one or two elegant curved negative-space cuts. Rounded and gently asymmetric. A memorable compact mark, not a knot or a flower.
+03: a rhythmic arrangement of three softly bowed rounded strokes that suggest quiet motion. Strong overall silhouette; open and spacious, not diagonal stripes inside a disk.
+04: a single organic loop with a subtle unexpected fold or interruption, balanced positive and negative space, gently asymmetrical and minimal. No infinity sign.
+These are open creative directions, not diagrams: refine each into a convincing, professionally resolved distinctive logo. Vary the construction and silhouette clearly so the four options are easy to distinguish. Prefer subtraction, graceful curvature and optical balance over adding elements.
+Avoid: liquid glass, gradients, transparency, bevels, 3D rendering, lighting effects, shadows, pastel blobs, app icon rounded-square containers, literal leaves, feather/quill shapes, books, documents, Markdown marks, letter M or other letters, chat bubbles, generic AI sparkle, starburst, flower rosette, exact ChatGPT sixfold knot, exact Linear striped circle, exact Zen concentric rings. No mockups, no stationery, no watermark. Only four flat abstract monochrome symbols and their small numbers on the quiet background.

@@ -1,0 +1,8 @@
+{
+  "selected": "logo-01.png",
+  "alternatives": ["logo-02.png", "logo-03.png", "logo-04.png"],
+  "contact_sheet": "abstract-symbols-v1.png",
+  "background": "transparent",
+  "generation_method": "built-in image_gen",
+  "prompts": "individual-logos.prompts.txt"
+}

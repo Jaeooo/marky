@@ -1,0 +1,38 @@
+Method: built-in image_gen
+Reference: abstract-symbols-v1.png
+
+LOGO 01
+Use case: background-extraction.
+Asset type: standalone transparent PNG logo asset, isolated from an existing design sheet.
+Input image 1 is the exact edit target, a 2 by 2 sheet of four approved logo studies.
+Isolate ONLY the symbol labeled "01" in the TOP LEFT cell. Exactly three flowing near-black pieces creating a compact circular wave emblem: a broad upper curved cap, a central thick undulating S-like band, and a smaller lower curved piece. Preserve the exact shapes, tapering, curves, spacing and orientation of the selected symbol.
+This is a faithful extraction, NOT a redesign or variation. Match this symbol to the reference as closely as possible. Keep the silhouette, internal empty spaces, topology, black color, stroke weight, orientation and proportions unchanged. Do not blend in other symbols from the sheet.
+Output a single square high-resolution image with the extracted symbol optically centered and uniformly scaled to occupy approximately 72 percent of the canvas width, with balanced transparent margins. It should be a clean solid near-black #202020 shape, crisp and smooth at the edges. Preserve the reference geometry without adding details.
+Remove the ivory paper background and the number entirely. All background and negative spaces must be truly transparent. No text, numbers, labels, app-icon tile, other logos, texture, gradient, shading, glow, shadows or decorative elements. Preserve the original selected design, just make it a separate usable PNG with alpha.
+
+LOGO 02
+Use case: background-extraction.
+Asset type: standalone transparent PNG logo asset, isolated from an existing design sheet.
+Input image 1 is the exact edit target, a 2 by 2 sheet of four approved logo studies.
+Isolate ONLY the symbol labeled "02" in the TOP RIGHT cell. A softly triangular, rounded asymmetric continuous near-black silhouette, a bulbous upper stroke sweeping into a broad bottom shape, with an off-center curving teardrop negative space. Preserve the exact outline, opening, curves and orientation.
+This is a faithful extraction, NOT a redesign or variation. Match this symbol to the reference as closely as possible. Keep the silhouette, internal empty spaces, topology, black color, stroke weight, orientation and proportions unchanged. Do not blend in other symbols from the sheet.
+Output a single square high-resolution image with the extracted symbol optically centered and uniformly scaled to occupy approximately 72 percent of the canvas width, with balanced transparent margins. It should be a clean solid near-black #202020 shape, crisp and smooth at the edges. Preserve the reference geometry without adding details.
+Remove the ivory paper background and the number entirely. All background and negative spaces must be truly transparent. No text, numbers, labels, app-icon tile, other logos, texture, gradient, shading, glow, shadows or decorative elements. Preserve the original selected design, just make it a separate usable PNG with alpha.
+
+LOGO 03
+Use case: background-extraction.
+Asset type: standalone transparent PNG logo asset, isolated from an existing design sheet.
+Input image 1 is the exact edit target, a 2 by 2 sheet of four approved logo studies.
+Isolate ONLY the symbol labeled "03" in the BOTTOM LEFT cell. Exactly three separate soft near-black curved forms stacked diagonally: two broad bowed strokes and a small lower rounded wedge. Preserve the exact shapes, relative lengths, weights, spacing and orientation.
+This is a faithful extraction, NOT a redesign or variation. Match this symbol to the reference as closely as possible. Keep the silhouette, internal empty spaces, topology, black color, stroke weight, orientation and proportions unchanged. Do not blend in other symbols from the sheet.
+Output a single square high-resolution image with the extracted symbol optically centered and uniformly scaled to occupy approximately 72 percent of the canvas width, with balanced transparent margins. It should be a clean solid near-black #202020 shape, crisp and smooth at the edges. Preserve the reference geometry without adding details.
+Remove the ivory paper background and the number entirely. All background and negative spaces must be truly transparent. No text, numbers, labels, app-icon tile, other logos, texture, gradient, shading, glow, shadows or decorative elements. Preserve the original selected design, just make it a separate usable PNG with alpha.
+
+LOGO 04
+Use case: background-extraction.
+Asset type: standalone transparent PNG logo asset, isolated from an existing design sheet.
+Input image 1 is the exact edit target, a 2 by 2 sheet of four approved logo studies.
+Isolate ONLY the symbol labeled "04" in the BOTTOM RIGHT cell. One softly triangular organic near-black open loop with a large off-center rounded negative-space opening and a narrow interruption near its upper left. Preserve the exact outer contour, inner contour, opening and orientation.
+This is a faithful extraction, NOT a redesign or variation. Match this symbol to the reference as closely as possible. Keep the silhouette, internal empty spaces, topology, black color, stroke weight, orientation and proportions unchanged. Do not blend in other symbols from the sheet.
+Output a single square high-resolution image with the extracted symbol optically centered and uniformly scaled to occupy approximately 72 percent of the canvas width, with balanced transparent margins. It should be a clean solid near-black #202020 shape, crisp and smooth at the edges. Preserve the reference geometry without adding details.
+Remove the ivory paper background and the number entirely. All background and negative spaces must be truly transparent. No text, numbers, labels, app-icon tile, other logos, texture, gradient, shading, glow, shadows or decorative elements. Preserve the original selected design, just make it a separate usable PNG with alpha.

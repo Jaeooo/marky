@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><mask id="mc1">
+    <rect width="1024" height="1024" fill="black"/>
+    <circle cx="512" cy="512" r="232" fill="white"/>
+    <circle cx="512" cy="512" r="126" fill="black"/>
+    <rect x="500" y="468" width="330" height="88" rx="44" fill="black" transform="rotate(-34 512 512)"/>
+  </mask></defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#F2EEE4"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#232323" mask="url(#mc1)"/>
+</svg>

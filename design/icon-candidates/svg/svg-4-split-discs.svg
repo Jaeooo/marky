@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <mask id="top"><rect width="1024" height="1024" fill="black"/><rect x="0" y="0" width="1024" height="512" fill="white"/></mask>
+    <mask id="bot"><rect width="1024" height="1024" fill="black"/><rect x="0" y="512" width="1024" height="512" fill="white"/></mask>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#F2EEE4"/>
+  <circle cx="452" cy="512" r="212" fill="#232323" mask="url(#top)"/>
+  <circle cx="572" cy="512" r="212" fill="#8A857C" mask="url(#bot)"/>
+</svg>

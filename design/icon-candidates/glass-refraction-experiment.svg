@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#FCF9F2"/>
+    <stop offset="100%" stop-color="#F2EEE4"/>
+  </linearGradient>
+  <radialGradient id="blobBlue" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#7FB8E8" stop-opacity="0.85"/>
+    <stop offset="100%" stop-color="#7FB8E8" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="blobPink" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#E9A9D0" stop-opacity="0.8"/>
+    <stop offset="100%" stop-color="#E9A9D0" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="blobYellow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#F3CE7B" stop-opacity="0.85"/>
+    <stop offset="100%" stop-color="#F3CE7B" stop-opacity="0"/>
+  </radialGradient>
+
+  <filter id="blobBlur" x="-80%" y="-80%" width="260%" height="260%">
+    <feGaussianBlur stdDeviation="70"/>
+  </filter>
+  <filter id="ringBlur" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="10"/>
+  </filter>
+  <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="20"/>
+  </filter>
+
+  <!-- the whole backdrop, reused magnified inside the glass -->
+  <g id="backdrop">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+    <g filter="url(#blobBlur)">
+      <ellipse cx="330" cy="330" rx="280" ry="260" fill="url(#blobBlue)"/>
+      <ellipse cx="560" cy="470" rx="260" ry="240" fill="url(#blobPink)"/>
+      <ellipse cx="620" cy="700" rx="280" ry="260" fill="url(#blobYellow)"/>
+    </g>
+  </g>
+
+  <path id="leaf" fill-rule="evenodd"
+    d="M 353 742 A 335 335 0 0 1 671 282 A 335 335 0 0 1 353 742 Z
+       M 353 742 A 545 545 0 0 1 671 282 A 545 545 0 0 1 353 742 Z"/>
+
+  <clipPath id="squareClip">
+    <rect x="100" y="100" width="824" height="824" rx="185"/>
+  </clipPath>
+  <clipPath id="leafClip" clipPathUnits="userSpaceOnUse">
+    <use href="#leaf" clip-rule="evenodd"/>
+  </clipPath>
+
+  <!-- edge band: the shape minus a shrunken copy of itself -->
+  <mask id="edgeRing" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+    <use href="#leaf" fill="#fff"/>
+    <use href="#leaf" fill="#000" transform="translate(512,512) scale(0.80) translate(-512,-512)"/>
+  </mask>
+</defs>
+
+<!-- backdrop -->
+<g clip-path="url(#squareClip)">
+  <use href="#backdrop"/>
+</g>
+
+<!-- contact shadow so the glass reads as sitting above the surface -->
+<ellipse cx="532" cy="574" rx="220" ry="215" fill="#5a4a30" opacity="0.18" filter="url(#soft)"/>
+
+<!-- glass body -->
+<g clip-path="url(#leafClip)">
+  <!-- refracted interior: the backdrop magnified -->
+  <g transform="translate(512,512) scale(1.22) translate(-512,-512)">
+    <use href="#backdrop"/>
+  </g>
+
+  <!-- edge lensing: backdrop compressed hard near the rim -->
+  <g mask="url(#edgeRing)">
+    <g transform="translate(512,512) scale(1.9) translate(-512,-512)" filter="url(#ringBlur)">
+      <use href="#backdrop"/>
+    </g>
+  </g>
+
+  <!-- glass tint -->
+  <rect x="0" y="0" width="1024" height="1024" fill="#ffffff" opacity="0.14"/>
+</g>
+
+<!-- Rim light. The mark is two crescent slivers; each has its own pair of
+     boundary arcs, so all four get lit or one sliver reads flat. -->
+<g clip-path="url(#leafClip)" fill="none" stroke="#ffffff">
+  <!-- upper-left sliver -->
+  <path d="M 353 742 A 335 335 0 0 1 671 282" stroke-opacity="0.35" stroke-width="26"/>
+  <path d="M 353 742 A 545 545 0 0 1 671 282" stroke-opacity="0.3" stroke-width="26"/>
+  <path d="M 353 742 A 335 335 0 0 1 671 282" stroke-opacity="0.85" stroke-width="9"/>
+  <path d="M 353 742 A 545 545 0 0 1 671 282" stroke-opacity="0.7" stroke-width="9"/>
+  <!-- lower-right sliver -->
+  <path d="M 671 282 A 335 335 0 0 1 353 742" stroke-opacity="0.3" stroke-width="26"/>
+  <path d="M 671 282 A 545 545 0 0 1 353 742" stroke-opacity="0.32" stroke-width="26"/>
+  <path d="M 671 282 A 335 335 0 0 1 353 742" stroke-opacity="0.7" stroke-width="9"/>
+  <path d="M 671 282 A 545 545 0 0 1 353 742" stroke-opacity="0.75" stroke-width="9"/>
+</g>
+
+<!-- thin outer contour keeps the silhouette readable at small sizes -->
+<g clip-path="url(#leafClip)" fill="none" stroke="#6b6558" stroke-opacity="0.45" stroke-width="3">
+  <path d="M 353 742 A 335 335 0 0 1 671 282"/>
+  <path d="M 353 742 A 545 545 0 0 1 671 282"/>
+  <path d="M 671 282 A 335 335 0 0 1 353 742"/>
+  <path d="M 671 282 A 545 545 0 0 1 353 742"/>
+</g>
+</svg>

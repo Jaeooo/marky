@@ -5,6 +5,8 @@ copyright: Copyright © 2026 jaewookim
 directories:
   buildResources: build
 
+afterPack: scripts/compile-mac-icon.cjs
+
 files:
   - out/**
   - resources/**
@@ -45,6 +47,7 @@ mac:
     - target: zip
       arch: [arm64, x64]
   extendInfo:
+    CFBundleIconName: icon
     CFBundleDocumentTypes:
       - CFBundleTypeName: Markdown Document
         CFBundleTypeRole: Viewer

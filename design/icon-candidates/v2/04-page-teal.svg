@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Marky page mark">
+  <rect width="1024" height="1024" fill="#0B4A47"/>
+  <path d="M304 260 A24 24 0 0 1 328 236 H620 L720 336 V788 A24 24 0 0 1 696 812 H328 A24 24 0 0 1 304 788 Z" fill="#F7F4EC"/>
+  <path d="M620 236 L720 336 H620 Z" fill="#C9C2B2"/>
+  <rect x="368" y="392" width="212" height="52" rx="10" fill="#0B4A47"/>
+  <rect x="368" y="500" width="288" height="34" rx="10" fill="#0B4A47"/>
+  <rect x="368" y="574" width="288" height="34" rx="10" fill="#0B4A47"/>
+  <rect x="368" y="648" width="196" height="34" rx="10" fill="#0B4A47"/>
+</svg>
