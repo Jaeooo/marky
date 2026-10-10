@@ -1,0 +1,102 @@
+# Marky 개발과 배포
+
+개발 환경, 프로젝트 구조, 패키징과 자동 업데이트 배포 절차를 정리한다.
+
+## 스택
+
+| 영역      | 사용                                                                                    |
+| --------- | --------------------------------------------------------------------------------------- |
+| 셸        | Electron 33                                                                             |
+| 빌드      | electron-vite (main / preload / renderer)                                               |
+| 패키징    | electron-builder — mac `dmg`+`zip` (arm64·x64), win `nsis` (x64)                        |
+| UI        | React 18 + TypeScript + Vite                                                            |
+| 앱 크롬   | 공통 React 위젯 + Tailwind CSS 3                                                        |
+| 본문 렌더 | react-markdown + `@tailwindcss/typography` (`prose`)                                    |
+| 확장      | remark-gfm, remark-math + rehype-katex, rehype-highlight, rehype-slug/autolink, mermaid |
+| 파일 감시 | chokidar (저장 시 자동 새로고침)                                                        |
+
+## 개발
+
+```bash
+npm install
+npm run dev          # 핫 리로드로 앱 실행
+```
+
+`SAMPLE.md`를 창에 끌어다 놓으면 렌더 결과를 바로 확인할 수 있다.
+
+## 디자인 시스템
+
+[디자인 시스템](../design/design-system.md)에 색·타이포그래피·간격·상호작용 규칙과
+컴포넌트 사용법을 정의한다. 공통 위젯은 `src/renderer/src/components/ui/`,
+색·폰트·모서리 토큰은 `src/renderer/src/styles/tokens.css`, 공통 위젯 스타일은
+`src/renderer/src/styles/ui.css`에서 관리한다.
+
+## 구조
+
+```
+src/
+  main/       Electron 메인 — 창, 파일 열기 다이얼로그, 파일 감시, 파일 연결
+  preload/    contextBridge 로 노출하는 안전한 API (window.marky)
+  shared/     main·renderer 공용 i18n 리소스와 초기화
+  renderer/   React 뷰어 UI
+    src/components/  Toolbar, EmptyState, MarkdownView, Mermaid
+    src/styles/      Tailwind + KaTeX + highlight.js
+```
+
+## 품질
+
+```bash
+npm run typecheck
+npm run lint
+npm run test:search  # 한글·특수문자·검색 위치·결과 순환 회귀 검사
+npm run test:headings # 목차 위치·마지막 절·확대 배율 회귀 검사
+npm run test:reading # 저장·재시작·스크롤 복원 회귀 검사
+npm run test:pdf # PDF 배율·회전·취소·텍스트 레이어 회귀 검사
+npm run format
+```
+
+## 빌드
+
+```bash
+npm run build:mac    # dist/ 에 dmg + zip
+npm run build:win    # dist/ 에 nsis 설치 파일
+```
+
+Windows 아이콘은 `build/icon.ico`를 사용하며, 없으면 `build/icon.png` (1024²)를
+electron-builder가 변환한다.
+
+macOS 빌드는 Xcode 26 이상의 `actool`이 필요하다. `build/icon.icon`의 여백 없는
+원본을 패키징 후 서명 전에 컴파일해 `Assets.car`와 구형 macOS용 `icon.icns`를
+함께 넣는다. 배경의 둥근 모서리와 바깥 여백은 시스템이 적용한다.
+
+## 릴리스 (자동 업데이트)
+
+자동 업데이트는 GitHub Releases 피드를 쓴다. 공개 저장소여야 앱에 토큰 없이
+업데이트를 내려받을 수 있다.
+
+```bash
+# package.json 의 version 을 올린 뒤
+GH_TOKEN=$(gh auth token) npm run release:mac
+GH_TOKEN=$(gh auth token) npm run release:win
+```
+
+`dmg`/`zip`/`nsis` 산출물과 `latest-mac.yml`·`latest.yml` 피드가 해당 버전의
+릴리스에 올라간다. 앱은 실행 4초 뒤 조용히 확인하고, 새 버전이 있으면
+백그라운드로 받은 다음 "지금 다시 시작" 여부를 묻는다. 메뉴의
+`Marky → 업데이트 확인…`(Windows 는 `Help`)으로 직접 확인할 수도 있다.
+개발 빌드(`npm run dev`)에서는 확인하지 않는다.
+
+macOS 자동 업데이트는 코드 서명이 필요하다. 현재는 Apple Development
+인증서로 서명하므로 서명 주체가 같은 내 기기에서는 교체가 되지만, 다른 사람에게
+배포하려면 Developer ID Application 인증서와 공증(notarization)이 필요하다.
+
+## 변경 기록 관리
+
+기능이나 수정 작업을 완료할 때 [변경 기록](../CHANGELOG.md)의 **미출시** 항목에
+사용자가 체감할 변경을 기록한다. 사용법은 [사용 가이드](usage.md), 예정 작업은
+[기능 백로그](../BACKLOG.md)에 반영한다.
+
+배포할 때 미출시 내용을 새 버전 항목으로 옮기고 실제 배포일을 적는다.
+`package.json`의 버전과 릴리스 태그를 맞추며, 새 작업을 위한 미출시 항목은 남겨둔다.
+
+[프로젝트 소개](../README.md) · [변경 기록](../CHANGELOG.md)
