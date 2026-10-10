@@ -73,6 +73,11 @@ const api = {
     ipcRenderer.on('document:select-all', listener)
     return () => ipcRenderer.removeListener('document:select-all', listener)
   },
+  onDocumentFind: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('document:find', listener)
+    return () => ipcRenderer.removeListener('document:find', listener)
+  },
   onDocumentOpenAnchor: (cb: (hash: string) => void): Unsubscribe => {
     const listener = (_e: unknown, hash: string): void => cb(hash)
     ipcRenderer.on('document:open-anchor', listener)

@@ -51,6 +51,16 @@ body {
   font-family: var(--font-ui);
 }
 
+::highlight(marky-search-match) {
+  background-color: rgb(var(--color-search-match));
+  color: rgb(var(--color-search-ink));
+}
+
+::highlight(marky-search-active) {
+  background-color: rgb(var(--color-search-active));
+  color: rgb(var(--color-search-ink));
+}
+
 /* keep body text colourful in dark mode — prose-invert desaturates accents */
 .dark .prose {
   --tw-prose-invert-links: #7aa2f7;

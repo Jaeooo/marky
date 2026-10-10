@@ -6,6 +6,8 @@ import MarkdownView from './components/MarkdownView'
 import PdfView from './components/PdfView'
 import HtmlView from './components/HtmlView'
 import SettingsPage from './components/SettingsPage'
+import DocumentSearchBar from './components/DocumentSearchBar'
+import { useDocumentSearch } from './search/useDocumentSearch'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
 import type { ThemeState } from '../../preload'
 import {
@@ -63,6 +65,16 @@ export default function App(): JSX.Element {
     return saved >= MIN_SIDEBAR_WIDTH && saved <= MAX_SIDEBAR_WIDTH ? saved : DEFAULT_SIDEBAR_WIDTH
   })
   const scrollRef = useRef<HTMLDivElement>(null)
+  const articleRef = useRef<HTMLElement>(null)
+  const search = useDocumentSearch({
+    articleRef,
+    scrollRef,
+    documentKey: file?.path ?? null,
+    suspended: settingsOpen
+  })
+
+  useEffect(() => window.marky.onDocumentFind(search.openSearch), [search.openSearch])
+
   const applyTheme = useCallback((state: ThemeState) => {
     setTheme(state)
     const root = document.documentElement
@@ -311,9 +323,25 @@ export default function App(): JSX.Element {
             canZoomOut={zoomIndex > 0}
             canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
             onZoom={changeZoom}
+            onFind={file ? search.openSearch : undefined}
+            findOpen={search.isOpen}
             settingsOpen={false}
             onToggleSettings={() => setSettingsOpen((open) => !open)}
           />
+
+          {file && search.isOpen && (
+            <div className="absolute right-3 top-12 z-20 w-80 max-w-[calc(100%-24px)]">
+              <DocumentSearchBar
+                query={search.query}
+                activeIndex={search.activeIndex}
+                total={search.total}
+                focusRequest={search.focusRequest}
+                onQueryChange={search.updateQuery}
+                onMove={search.move}
+                onClose={search.closeSearch}
+              />
+            </div>
+          )}
 
           <div
             ref={scrollRef}
@@ -328,6 +356,7 @@ export default function App(): JSX.Element {
               <MarkdownView
                 key={file.path}
                 source={file.content}
+                articleRef={articleRef}
                 onHeadings={handleHeadings}
                 zoom={zoom}
               />

@@ -52,6 +52,10 @@
   "viewer": {
     "dropHere": "여기에 파일을 놓으세요",
     "pdfFailed": "PDF를 열 수 없습니다: {{error}}",
+    "zoomIn": "확대",
+    "zoomOut": "축소",
+    "zoomReset": "100%로 되돌리기",
+    "zoomLevel": "배율 {{percent}}%, 100%로 되돌리기",
     "openSidebar": "사이드바 열기",
     "openSidebarHint": "사이드바 열기 ({{shortcut}})",
     "closeSidebar": "사이드바 닫기",
@@ -60,11 +64,33 @@
     "darkMode": "다크 모드로 전환",
     "lightModeHint": "라이트 모드 ({{shortcut}})",
     "darkModeHint": "다크 모드 ({{shortcut}})",
-    "untitledHeading": "(제목 없음)",
-    "zoomIn": "확대",
-    "zoomOut": "축소",
-    "zoomReset": "100%로 되돌리기",
-    "zoomLevel": "배율 {{percent}}%, 100%로 되돌리기"
+    "untitledHeading": "(제목 없음)"
+  },
+  "search": {
+    "title": "문서에서 찾기",
+    "placeholder": "문서에서 찾기",
+    "openHint": "문서에서 찾기 ({{shortcut}})",
+    "noResults": "결과 없음",
+    "previous": "이전 검색 결과",
+    "previousHint": "이전 검색 결과 (Shift+Enter)",
+    "next": "다음 검색 결과",
+    "nextHint": "다음 검색 결과 (Enter)",
+    "close": "검색 닫기",
+    "closeHint": "검색 닫기 (Esc)"
+  },
+  "context": {
+    "copy": "복사",
+    "selectAll": "모두 선택",
+    "openLink": "링크 열기",
+    "copyLink": "링크 주소 복사",
+    "showInFinder": "Finder에서 보기",
+    "showInFolder": "폴더에서 보기",
+    "copyPath": "파일 경로 복사",
+    "zoom": "확대·축소",
+    "tableOfContents": "목차",
+    "closeDocument": "문서 닫기",
+    "open": "열기",
+    "removeRecent": "최근 목록에서 제거"
   },
   "settings": {
     "title": "설정",
@@ -89,19 +115,5 @@
     "sidebarHint": "제목이 있는 마크다운 문서에 표시해요.",
     "autoSave": "변경사항은 자동으로 저장돼요.",
     "saveFailed": "설정을 저장하지 못했어요. 다시 시도해 주세요."
-  },
-  "context": {
-    "copy": "복사",
-    "selectAll": "모두 선택",
-    "openLink": "링크 열기",
-    "copyLink": "링크 주소 복사",
-    "showInFinder": "Finder에서 보기",
-    "showInFolder": "폴더에서 보기",
-    "copyPath": "파일 경로 복사",
-    "zoom": "확대·축소",
-    "tableOfContents": "목차",
-    "closeDocument": "문서 닫기",
-    "open": "열기",
-    "removeRecent": "최근 목록에서 제거"
   }
 }

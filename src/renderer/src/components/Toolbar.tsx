@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ZoomAction } from '../../../shared/zoom'
-import { Button, IconButton, SettingsIcon, SidebarIcon } from './ui'
+import { Button, IconButton, SearchIcon, SettingsIcon, SidebarIcon } from './ui'
 import './Toolbar.css'
 
 interface Props {
@@ -19,6 +19,8 @@ interface Props {
   settingsOpen: boolean
   onToggleSettings: () => void
   showDivider?: boolean
+  onFind?: () => void
+  findOpen?: boolean
 }
 
 /**
@@ -40,6 +42,8 @@ export default function Toolbar({
   onZoom,
   settingsOpen,
   onToggleSettings,
+  onFind,
+  findOpen = false,
   showDivider = true
 }: Props): JSX.Element {
   const { t } = useTranslation()
@@ -137,6 +141,16 @@ export default function Toolbar({
               +
             </IconButton>
           </div>
+        )}
+        {onFind && (
+          <IconButton
+            onClick={onFind}
+            label={t('search.title')}
+            aria-pressed={findOpen}
+            title={t('search.openHint', { shortcut: isMac ? '⌘F' : 'Ctrl+F' })}
+          >
+            <SearchIcon />
+          </IconButton>
         )}
         <IconButton
           onClick={onToggleTheme}

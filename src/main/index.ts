@@ -315,6 +315,19 @@ function focusedOrNewWindow(): BrowserWindow {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? createWindow()
 }
 
+function canFindDocument(win: BrowserWindow | null): boolean {
+  if (!win) return false
+  const path = openDocs.get(win.id)
+  return Boolean(
+    path && !PDF_EXT.test(path) && !HTML_EXT.test(path) && !documentViews.get(win.id)?.settingsOpen
+  )
+}
+
+function syncFindMenu(): void {
+  const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
+  if (item) item.enabled = canFindDocument(BrowserWindow.getFocusedWindow())
+}
+
 function openSettings(): void {
   const win = focusedOrNewWindow()
   if (!readyWindows.has(win.id)) {
@@ -427,6 +440,7 @@ function createWindow(filePath?: string): BrowserWindow {
   applyWindowMaterial(win)
 
   win.once('ready-to-show', () => win.show())
+  win.on('focus', syncFindMenu)
 
   win.on('closed', () => {
     void watchers.get(win.id)?.close()
@@ -606,7 +620,18 @@ function buildMenu(): Menu {
         { role: 'cut' },
         { role: 'copy' },
         { role: 'paste' },
-        { role: 'selectAll' }
+        { role: 'selectAll' },
+        { type: 'separator' },
+        {
+          id: 'find-document',
+          label: t('search.title'),
+          accelerator: 'CmdOrCtrl+F',
+          enabled: canFindDocument(BrowserWindow.getFocusedWindow()),
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow()
+            if (win && canFindDocument(win)) win.webContents.send('document:find')
+          }
+        }
       ]
     },
     {
@@ -765,6 +790,7 @@ app.whenReady().then(() => {
       return
     }
     documentViews.set(win.id, state)
+    syncFindMenu()
   })
 
   ipcMain.on('context-menu:show', (e, request: ContextMenuRequest) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, type RefObject } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -38,13 +38,12 @@ const components: Components = {
 
 interface Props {
   source: string
+  articleRef: RefObject<HTMLElement>
   onHeadings?: (headings: Heading[]) => void
   zoom: number
 }
 
-export default function MarkdownView({ source, onHeadings, zoom }: Props): JSX.Element {
-  const articleRef = useRef<HTMLElement>(null)
-
+export default function MarkdownView({ source, articleRef, onHeadings, zoom }: Props): JSX.Element {
   const tree = useMemo(
     () => (
       <Markdown
@@ -74,13 +73,14 @@ export default function MarkdownView({ source, onHeadings, zoom }: Props): JSX.E
       })
     )
     onHeadings(headings)
-  }, [tree, onHeadings])
+  }, [tree, onHeadings, articleRef])
 
   return (
     <article
       ref={articleRef}
+      tabIndex={-1}
       style={{ zoom }}
-      className="prose prose-zinc mx-auto max-w-5xl px-8 py-10 dark:prose-invert prose-h1:text-[2rem] prose-h1:font-bold prose-h1:leading-[1.3] prose-pre:bg-zinc-100 dark:prose-pre:bg-zinc-800/60"
+      className="prose prose-zinc mx-auto max-w-5xl px-8 py-10 outline-none dark:prose-invert prose-h1:text-[2rem] prose-h1:font-bold prose-h1:leading-[1.3] prose-pre:bg-zinc-100 dark:prose-pre:bg-zinc-800/60"
     >
       {tree}
     </article>

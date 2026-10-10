@@ -1,0 +1,14 @@
+.document-search .document-search-input {
+  height: 28px;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.document-search-status {
+  min-width: 42px;
+}
