@@ -122,6 +122,14 @@
     "navigation": "설정 분류",
     "general": "일반",
     "language": "언어",
+    "shortcuts": {
+      "title": "키보드 단축키",
+      "hint": "검색·인쇄는 마크다운과 텍스트에서, 투명도 조절은 클리어 테마에서 사용할 수 있어요.",
+      "files": "파일과 설정",
+      "document": "문서와 화면",
+      "search": "검색 중",
+      "preview": "이미지·다이어그램 확대 보기 중"
+    },
     "appearance": "화면",
     "theme": "테마",
     "themes": {

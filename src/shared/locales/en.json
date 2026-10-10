@@ -125,6 +125,14 @@
     "navigation": "Settings categories",
     "general": "General",
     "language": "Language",
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "hint": "Find and print are available for Markdown and text. Transparency controls require Clear.",
+      "files": "Files and settings",
+      "document": "Document and appearance",
+      "search": "While searching",
+      "preview": "While viewing an image or diagram"
+    },
     "appearance": "Appearance",
     "theme": "Theme",
     "themes": {

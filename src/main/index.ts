@@ -20,6 +20,7 @@ import { createI18n, resolveAppLanguage } from '../shared/i18n'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
+import { SHORTCUTS } from '../shared/shortcuts'
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
 import { RecentFiles } from './recent-files'
@@ -622,7 +623,7 @@ function buildMenu(): Menu {
               { role: 'about' as const },
               {
                 label: t('settings.menu'),
-                accelerator: 'CmdOrCtrl+,',
+                accelerator: SHORTCUTS.settings,
                 click: openSettings
               },
               { type: 'separator' as const },
@@ -647,7 +648,7 @@ function buildMenu(): Menu {
           ? [
               {
                 label: t('settings.menu'),
-                accelerator: 'CmdOrCtrl+,',
+                accelerator: SHORTCUTS.settings,
                 click: openSettings
               },
               { type: 'separator' as const }
@@ -655,19 +656,19 @@ function buildMenu(): Menu {
           : []),
         {
           label: t('menu.newWindow'),
-          accelerator: 'CmdOrCtrl+N',
+          accelerator: SHORTCUTS.newWindow,
           click: () => createWindow()
         },
         {
           label: t('menu.open'),
-          accelerator: 'CmdOrCtrl+O',
+          accelerator: SHORTCUTS.open,
           click: () => openFileDialog(focusedOrNewWindow())
         },
         { type: 'separator' },
         {
           id: 'print-document',
           label: t('output.print'),
-          accelerator: 'CmdOrCtrl+P',
+          accelerator: SHORTCUTS.print,
           enabled: canOutputDocument(BrowserWindow.getFocusedWindow()),
           click: () => {
             const win = BrowserWindow.getFocusedWindow()
@@ -686,7 +687,7 @@ function buildMenu(): Menu {
         { type: 'separator' },
         {
           label: t('menu.close'),
-          accelerator: 'CmdOrCtrl+W',
+          accelerator: SHORTCUTS.close,
           click: () => {
             const win = BrowserWindow.getFocusedWindow()
             if (win) closeOrHome(win)
@@ -708,7 +709,7 @@ function buildMenu(): Menu {
         {
           id: 'find-document',
           label: t('search.title'),
-          accelerator: 'CmdOrCtrl+F',
+          accelerator: SHORTCUTS.find,
           enabled: canFindDocument(BrowserWindow.getFocusedWindow()),
           click: () => {
             const win = BrowserWindow.getFocusedWindow()
@@ -722,12 +723,12 @@ function buildMenu(): Menu {
       submenu: [
         {
           label: t('menu.toggleSidebar'),
-          accelerator: 'CmdOrCtrl+B',
+          accelerator: SHORTCUTS.sidebar,
           click: () => BrowserWindow.getFocusedWindow()?.webContents.send('sidebar:toggle')
         },
         {
           label: t('menu.toggleTheme'),
-          accelerator: 'CmdOrCtrl+Shift+L',
+          accelerator: SHORTCUTS.theme,
           click: () => toggleTheme()
         },
         {
@@ -751,30 +752,30 @@ function buildMenu(): Menu {
         },
         {
           label: t('menu.moreTransparent'),
-          accelerator: 'CmdOrCtrl+Alt+-',
+          accelerator: SHORTCUTS.moreTransparent,
           enabled: settings.theme === 'clear',
           click: () => adjustOpacity(-OPACITY_STEP)
         },
         {
           label: t('menu.lessTransparent'),
-          accelerator: 'CmdOrCtrl+Alt+=',
+          accelerator: SHORTCUTS.lessTransparent,
           enabled: settings.theme === 'clear',
           click: () => adjustOpacity(OPACITY_STEP)
         },
         { type: 'separator' },
         {
           label: t('viewer.zoomReset'),
-          accelerator: 'CmdOrCtrl+0',
+          accelerator: SHORTCUTS.zoomReset,
           click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'reset')
         },
         {
           label: t('viewer.zoomIn'),
-          accelerator: 'CmdOrCtrl+Plus',
+          accelerator: SHORTCUTS.zoomIn,
           click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'in')
         },
         {
           label: t('viewer.zoomOut'),
-          accelerator: 'CmdOrCtrl+-',
+          accelerator: SHORTCUTS.zoomOut,
           click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'out')
         },
         { type: 'separator' },

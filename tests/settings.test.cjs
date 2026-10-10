@@ -6,6 +6,18 @@ const { DEFAULT_SETTINGS, normalizeSettings, isSettingsPatch } = loadTs(
   resolve('src/shared/settings.ts')
 )
 const plain = (value) => JSON.parse(JSON.stringify(value))
+const { formatShortcut, SHORTCUTS } = loadTs(resolve('src/shared/shortcuts.ts'))
+
+test('shortcut guide preserves plus and punctuation keys with platform-specific modifiers', () => {
+  assert.equal(formatShortcut(SHORTCUTS.zoomIn, true), '⌘+')
+  assert.equal(formatShortcut(SHORTCUTS.zoomIn, false), 'Ctrl++')
+  assert.equal(formatShortcut(SHORTCUTS.theme, true), '⌘⇧L')
+  assert.equal(formatShortcut(SHORTCUTS.theme, false), 'Ctrl+Shift+L')
+  assert.equal(formatShortcut(SHORTCUTS.settings, true), '⌘,')
+  assert.equal(formatShortcut(SHORTCUTS.moreTransparent, false), 'Ctrl+Alt+-')
+  assert.equal(formatShortcut('Shift+Enter', true), '⇧Enter')
+  assert.equal(formatShortcut('Plus', false), '+')
+})
 
 test('existing settings gain reading defaults without losing theme, opacity or zoom', () => {
   const previous = { theme: 'clear', clearAppearance: 'dark', opacity: 0.6, defaultZoom: 1.25 }

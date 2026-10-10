@@ -1,0 +1,27 @@
+/** Native menu accelerators and the settings guide share one source. */
+export const SHORTCUTS = {
+  settings: 'CmdOrCtrl+,',
+  newWindow: 'CmdOrCtrl+N',
+  open: 'CmdOrCtrl+O',
+  print: 'CmdOrCtrl+P',
+  close: 'CmdOrCtrl+W',
+  find: 'CmdOrCtrl+F',
+  sidebar: 'CmdOrCtrl+B',
+  theme: 'CmdOrCtrl+Shift+L',
+  moreTransparent: 'CmdOrCtrl+Alt+-',
+  lessTransparent: 'CmdOrCtrl+Alt+=',
+  zoomReset: 'CmdOrCtrl+0',
+  zoomIn: 'CmdOrCtrl+Plus',
+  zoomOut: 'CmdOrCtrl+-'
+} as const
+
+export function formatShortcut(accelerator: string, isMac: boolean): string {
+  const keys = accelerator.split('+').map((key) => {
+    if (key === 'CmdOrCtrl') return isMac ? '⌘' : 'Ctrl'
+    if (key === 'Shift') return isMac ? '⇧' : 'Shift'
+    if (key === 'Alt') return isMac ? '⌥' : 'Alt'
+    if (key === 'Plus') return '+'
+    return key
+  })
+  return keys.join(isMac ? '' : '+')
+}
