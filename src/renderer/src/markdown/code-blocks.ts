@@ -17,7 +17,7 @@ function textContent(node: ElementContent): string {
   return ''
 }
 
-/** Capture parser text and the declared language before highlighting adds spans or guesses. */
+/** Capture parser text and the declared language before highlighting adds spans. */
 export function rehypeCodeBlocks() {
   return (tree: Root): void => {
     const visit = (node: Root | Element): void => {
@@ -28,16 +28,18 @@ export function rehypeCodeBlocks() {
         if (code) {
           const classes = code.properties.className
           const language = (Array.isArray(classes) ? classes : []).find(
-            (name) => typeof name === 'string' && name.startsWith('language-')
+            (name) =>
+              typeof name === 'string' && (name.startsWith('language-') || name.startsWith('lang-'))
           )
           node.data = {
             ...node.data,
             markyCodeBlock: {
               text: code.children.map(textContent).join(''),
               language:
-                typeof language === 'string' ? language.slice('language-'.length) : undefined
+                typeof language === 'string' ? language.slice(language.indexOf('-') + 1) : undefined
             } satisfies CodeBlockData
           }
+          code.data = { ...code.data, markyCodeBlock: node.data.markyCodeBlock }
         }
       }
       for (const child of node.children) {

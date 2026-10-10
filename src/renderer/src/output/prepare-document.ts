@@ -1,4 +1,4 @@
-/** Mermaid is asynchronous; fonts and images must also settle before pagination. */
+/** Diagrams, syntax highlighting, fonts and images must settle before pagination. */
 export async function prepareOutputDocument(
   article: HTMLElement,
   signal: AbortSignal

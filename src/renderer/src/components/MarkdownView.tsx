@@ -4,11 +4,11 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeRaw from 'rehype-raw'
 import rehypeKatex from 'rehype-katex'
-import rehypeHighlight from 'rehype-highlight'
 import rehypeSlug from 'rehype-slug'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import Mermaid from './Mermaid'
 import CodeBlock from './CodeBlock'
+import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
@@ -25,13 +25,22 @@ const rehypePlugins = [
   [rehypeKatex, { errorColor: '#ef4444', strict: false, throwOnError: false }],
   rehypeCodeBlocks,
   rehypeMediaImages,
-  [rehypeHighlight, { detect: true, ignoreMissing: true }],
   rehypeSlug,
   [rehypeAutolinkHeadings, { behavior: 'wrap' }]
 ] as const
 
 function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): Components {
   return {
+    code({ node, children, ...props }) {
+      const block = node?.data?.markyCodeBlock
+      return block ? (
+        <HighlightedCode {...props} {...block}>
+          {children}
+        </HighlightedCode>
+      ) : (
+        <code {...props}>{children}</code>
+      )
+    },
     img({ node, ...props }) {
       return onPreview && node?.data?.markyPreviewImage ? (
         <PreviewImage {...props} onPreview={onPreview} />

@@ -12,7 +12,7 @@
 | UI        | React 18 + TypeScript + Vite                                                            |
 | 앱 크롬   | 공통 React 위젯 + Tailwind CSS 3                                                        |
 | 본문 렌더 | react-markdown + `@tailwindcss/typography` (`prose`)                                    |
-| 확장      | remark-gfm, remark-math + rehype-katex, rehype-highlight, rehype-slug/autolink, mermaid |
+| 확장      | remark-gfm, remark-math + rehype-katex, Shiki, rehype-slug/autolink, mermaid |
 | 파일 감시 | chokidar (저장 시 자동 새로고침)                                                        |
 
 ## 개발
@@ -40,7 +40,7 @@ src/
   shared/     main·renderer 공용 i18n 리소스와 초기화
   renderer/   React 뷰어 UI
     src/components/  Toolbar, EmptyState, MarkdownView, Mermaid
-    src/styles/      Tailwind + KaTeX + highlight.js
+    src/styles/      Tailwind + KaTeX + 디자인 토큰
 ```
 
 ## 품질
@@ -55,7 +55,7 @@ npm run test:pdf # PDF 배율·회전·텍스트 레이어·검색 정규화·�
 npm run test:recent # 고정·해제·목록 정리·재시작 회귀 검사
 npm run test:settings # 기존 설정 호환·언어·단축키·복원 확인/취소/실패·IPC 입력 검사
 npm run test:output # 인쇄·PDF 준비·취소·실패·IPC·임시 창 정리 검사
-npm run test:code # Markdown 코드 구분·하이라이트 전 원문·언어 보존 검사
+npm run test:code # 코드 구분·Shiki 양 테마·별칭·원문·큰 블록·일반 텍스트 검사
 npm run test:media # 이미지 진입점·링크 유지·다이어그램 화면 맞춤 검사
 npm run format
 ```
@@ -63,6 +63,14 @@ npm run format
 HTML 검색은 격리된 webview의 `findInPage` / `found-in-page`를 사용하며 문서 스크립트를 실행하지 않는다.
 Electron의 `findNext`는 새 검색에서 `true`, 결과 이동에서 `false`다.
 `tests/fixtures/html-search.html`로 실제 앱에서 결과 3개·앞뒤 순환·자동 스크롤, 한글·특수문자·숨겨진 글자 제외와 스크립트 차단을 확인한다.
+
+코드 블록은 파서 원문을 `pre`와 `code`에 보존한 뒤 `HighlightedCode`에서 Shiki 토큰을 React 요소로 표시한다.
+[Shiki의 양 테마 방식](https://shiki.style/guide/dual-themes)으로 Light+·Dark+의 CSS 변수를 함께 생성하고 앱의 `.dark`를 따른다.
+내장 언어 문법은 개별 청크로 포함하며 필요한 언어만 지연 로딩한다. 테마는 두 개만 포함하고 JavaScript 정규식 엔진을 사용한다.
+문법을 오프라인용으로 포함하면서 기존 하이라이트보다 renderer 산출물 크기는 약 8MB 증가했다.
+언어를 추측하지 않으며 20만 UTF-16 코드 단위가 넘는 블록, 1만 자가 넘는 줄은 토큰화를 생략한다. 로딩 실패 시 원문으로 돌아간다.
+출력은 기존 `data-render-pending` 준비 대기로 하이라이트 완료를 기다린다.
+`tests/fixtures/code-highlighting.md`로 양 테마, 코드 복사·검색, 파일 저장 후 갱신, Mermaid와 밝은 PDF 출력을 확인한다.
 
 ## 빌드
 

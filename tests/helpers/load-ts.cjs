@@ -6,7 +6,11 @@ const ts = require('typescript')
 module.exports = function loadTs(path, overrides = {}, globals = {}) {
   const exported = {}
   const output = ts.transpileModule(readFileSync(path, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX
+    }
   }).outputText
   vm.runInNewContext(
     output,
