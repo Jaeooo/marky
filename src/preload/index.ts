@@ -4,6 +4,7 @@ import type { ContextMenuRequest, DocumentViewState } from '../shared/context-me
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
+import type { OutputDocument } from '../shared/document-output'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 export type { RecentEntry } from '../shared/recent-files'
 
@@ -33,6 +34,9 @@ const locale =
 const api = {
   /** UI language ('en' | 'ko'), already resolved from the OS locale. */
   locale,
+  isOutputWindow: process.argv.includes('--document-output'),
+  getOutputDocument: (): Promise<OutputDocument> => ipcRenderer.invoke('output:document'),
+  outputReady: (error?: string): void => ipcRenderer.send('output:ready', error),
 
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),

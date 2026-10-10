@@ -88,6 +88,13 @@
     "close": "Close search",
     "closeHint": "Close search (Esc)"
   },
+  "output": {
+    "print": "Print…",
+    "exportPdf": "Export as PDF…",
+    "failedTitle": "Could not output the document",
+    "prepareFailed": "Could not prepare the document for printing.",
+    "prepareTimedOut": "The document took too long to prepare. Please try again."
+  },
   "context": {
     "copy": "Copy",
     "selectAll": "Select All",

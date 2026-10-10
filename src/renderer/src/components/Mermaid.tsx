@@ -61,9 +61,11 @@ export default function Mermaid({ chart }: { chart: string }): JSX.Element {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(true)
 
   useEffect(() => {
     let cancelled = false
+    setPending(true)
     loadMermaid()
       .then((mermaid) => {
         mermaid.initialize({
@@ -78,11 +80,13 @@ export default function Mermaid({ chart }: { chart: string }): JSX.Element {
         if (cancelled) return
         setSvg(svg)
         setError('')
+        setPending(false)
       })
       .catch((e) => {
         if (cancelled) return
         setSvg('')
         setError(String(e))
+        setPending(false)
       })
     return () => {
       cancelled = true
@@ -92,5 +96,11 @@ export default function Mermaid({ chart }: { chart: string }): JSX.Element {
   if (error) {
     return <pre className="text-sm text-red-500">{error}</pre>
   }
-  return <div className="my-4 flex justify-center" dangerouslySetInnerHTML={{ __html: svg }} />
+  return (
+    <div
+      data-render-pending={pending}
+      className="my-4 flex justify-center"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  )
 }

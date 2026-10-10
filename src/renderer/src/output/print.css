@@ -1,0 +1,83 @@
+html.document-output {
+  color-scheme: light;
+  background: white;
+}
+
+.document-output,
+.document-output body,
+.document-output #root {
+  height: auto;
+  overflow: visible;
+}
+
+.document-output body {
+  width: 178mm;
+  margin: 0 auto;
+  background: white;
+}
+
+.document-output .prose {
+  max-width: none !important;
+  padding: 0;
+  font-size: 11pt;
+  color: #18181b;
+  print-color-adjust: exact;
+}
+
+.document-output .prose pre {
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+.document-output .prose pre code {
+  white-space: inherit;
+}
+
+.document-output .prose :is(h1, h2, h3, h4, h5, h6) {
+  break-after: avoid;
+}
+
+.document-output .prose :is(img, svg) {
+  max-width: 100% !important;
+  max-height: 240mm;
+  object-fit: contain;
+}
+
+.document-output .prose :is(img, svg, .katex-display, [data-render-pending]) {
+  break-inside: avoid;
+}
+
+.document-output .prose :is(table, pre) {
+  break-inside: auto;
+}
+
+.document-output .prose table {
+  overflow-wrap: anywhere;
+}
+
+.document-output .prose thead {
+  display: table-header-group;
+}
+
+.document-output .prose tr {
+  break-inside: avoid;
+}
+
+.document-output .prose p {
+  orphans: 3;
+  widows: 3;
+}
+
+@page {
+  margin: 16mm;
+}
+
+@media print {
+  .document-output body {
+    width: auto;
+    margin: 0;
+  }
+}

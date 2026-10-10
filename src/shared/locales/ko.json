@@ -85,6 +85,13 @@
     "close": "검색 닫기",
     "closeHint": "검색 닫기 (Esc)"
   },
+  "output": {
+    "print": "인쇄…",
+    "exportPdf": "PDF로 내보내기…",
+    "failedTitle": "문서를 출력하지 못했어요",
+    "prepareFailed": "인쇄할 문서를 준비하지 못했어요.",
+    "prepareTimedOut": "문서를 준비하는 데 시간이 너무 오래 걸려요. 다시 시도해 주세요."
+  },
   "context": {
     "copy": "복사",
     "selectAll": "모두 선택",

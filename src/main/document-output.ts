@@ -1,0 +1,147 @@
+import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { readFile, writeFile } from 'fs/promises'
+import { basename, dirname, extname, join } from 'path'
+import { pathToFileURL } from 'url'
+import type { DocumentOutputAction, OutputDocument } from '../shared/document-output'
+import type { LineSpacing } from '../shared/settings'
+
+interface OutputJob {
+  document: OutputDocument
+  finish: (error?: string) => void
+}
+
+const jobs = new Map<number, OutputJob>()
+const busyOwners = new Set<number>()
+
+export function isDocumentOutputWindow(win: BrowserWindow): boolean {
+  return jobs.has(win.webContents.id)
+}
+
+export function isDocumentOutputBusy(win: BrowserWindow): boolean {
+  return busyOwners.has(win.id)
+}
+
+export function registerDocumentOutputHandlers(): void {
+  ipcMain.handle('output:document', (event) => {
+    const job = jobs.get(event.sender.id)
+    if (!job || event.senderFrame !== event.sender.mainFrame)
+      throw new Error('Invalid output document sender')
+    return job.document
+  })
+  ipcMain.on('output:ready', (event, error?: unknown) => {
+    const job = jobs.get(event.sender.id)
+    if (!job || event.senderFrame !== event.sender.mainFrame) return
+    if (error !== undefined && typeof error !== 'string') return
+    job.finish(error)
+  })
+}
+
+interface Options {
+  owner: BrowserWindow
+  path: string
+  action: DocumentOutputAction
+  lineSpacing: LineSpacing
+  locale: string
+  t: (key: string) => string
+  onBusyChange: () => void
+}
+
+/** A job owns its renderer, readiness deadline and cleanup, never the reading window. */
+export async function outputDocument({
+  owner,
+  path,
+  action,
+  lineSpacing,
+  locale,
+  t,
+  onBusyChange
+}: Options): Promise<void> {
+  if (owner.isDestroyed() || busyOwners.has(owner.id)) return
+  busyOwners.add(owner.id)
+  onBusyChange()
+  let output: BrowserWindow | undefined
+  let outputId: number | undefined
+  let deadline: ReturnType<typeof setTimeout> | undefined
+  try {
+    let destination: string | undefined
+    if (action === 'pdf') {
+      const result = await dialog.showSaveDialog(owner, {
+        title: t('output.exportPdf'),
+        defaultPath: join(dirname(path), `${basename(path, extname(path))}.pdf`),
+        filters: [{ name: 'PDF', extensions: ['pdf'] }]
+      })
+      if (result.canceled || !result.filePath || owner.isDestroyed()) return
+      destination = /\.pdf$/i.test(result.filePath) ? result.filePath : `${result.filePath}.pdf`
+    }
+
+    const source = await readFile(path, 'utf-8')
+    if (owner.isDestroyed()) return
+    output = new BrowserWindow({
+      parent: owner,
+      show: false,
+      width: 794,
+      height: 1123,
+      backgroundColor: '#ffffff',
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'),
+        sandbox: false,
+        contextIsolation: true,
+        nodeIntegration: false,
+        backgroundThrottling: false,
+        additionalArguments: [`--app-locale=${locale}`, '--document-output']
+      }
+    })
+    output.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    outputId = output.webContents.id
+    output.webContents.on('will-navigate', (event) => event.preventDefault())
+    const ready = new Promise<void>((resolve, reject) => {
+      const finish = (error?: string): void => {
+        clearTimeout(deadline)
+        if (error) reject(new Error(error))
+        else resolve()
+      }
+      jobs.set(outputId!, {
+        document: { source, title: basename(path), baseUrl: pathToFileURL(path).href, lineSpacing },
+        finish
+      })
+      deadline = setTimeout(() => finish(t('output.prepareTimedOut')), 30_000)
+      output!.once('closed', () => finish(t('output.prepareFailed')))
+      output!.webContents.once('render-process-gone', () => finish(t('output.prepareFailed')))
+    })
+    const loaded = process.env.ELECTRON_RENDERER_URL
+      ? output.loadURL(process.env.ELECTRON_RENDERER_URL)
+      : output.loadFile(join(__dirname, '../renderer/index.html'))
+    await Promise.all([ready, loaded])
+
+    if (destination) {
+      const pdf = await output.webContents.printToPDF({
+        pageSize: 'A4',
+        printBackground: true,
+        displayHeaderFooter: false,
+        scale: 1
+      })
+      await writeFile(destination, pdf)
+    } else {
+      await new Promise<void>((resolve, reject) => {
+        output!.webContents.print(
+          { silent: false, printBackground: true, pageSize: 'A4' },
+          (ok, reason) => {
+            if (ok || /cancel(?:ed|led)/i.test(reason)) resolve()
+            else reject(new Error(reason))
+          }
+        )
+      })
+    }
+  } catch (error) {
+    if (!owner.isDestroyed()) dialog.showErrorBox(t('output.failedTitle'), String(error))
+  } finally {
+    clearTimeout(deadline)
+    if (output) {
+      if (outputId !== undefined) jobs.delete(outputId)
+      if (!output.isDestroyed()) output.destroy()
+    }
+    busyOwners.delete(owner.id)
+    onBusyChange()
+  }
+}

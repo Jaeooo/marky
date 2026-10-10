@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type RefObject } from 'react'
-import Markdown, { type Components } from 'react-markdown'
+import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeRaw from 'rehype-raw'
@@ -44,6 +44,7 @@ interface Props {
   zoom: number
   readingWidth: ReadingWidth
   lineSpacing: LineSpacing
+  baseUrl?: string
 }
 
 export default function MarkdownView({
@@ -52,7 +53,8 @@ export default function MarkdownView({
   onHeadings,
   zoom,
   readingWidth,
-  lineSpacing
+  lineSpacing,
+  baseUrl
 }: Props): JSX.Element {
   const tree = useMemo(
     () => (
@@ -61,11 +63,21 @@ export default function MarkdownView({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         rehypePlugins={rehypePlugins as any}
         components={components}
+        urlTransform={(url, key) => {
+          if (baseUrl && key === 'src') {
+            try {
+              return new URL(url, baseUrl).href
+            } catch {
+              return ''
+            }
+          }
+          return defaultUrlTransform(url)
+        }}
       >
         {source}
       </Markdown>
     ),
-    [source]
+    [source, baseUrl]
   )
 
   // rehype-slug assigns ids to h1–h6 as they render; read them back off the

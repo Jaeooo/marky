@@ -2,6 +2,7 @@ import { clipboard, Menu, shell } from 'electron'
 import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
 import type { DocumentViewState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
+import type { DocumentOutputAction } from '../shared/document-output'
 
 type Translate = (key: string) => string
 
@@ -17,6 +18,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
   selectAll?: () => void
   link?: { url: string; open?: () => void }
   close: () => void
+  output?: (action: DocumentOutputAction) => void
+  outputEnabled?: boolean
 }
 
 function fileItems({ path, t }: FileMenuOptions): MenuItemConstructorOptions[] {
@@ -30,7 +33,7 @@ function fileItems({ path, t }: FileMenuOptions): MenuItemConstructorOptions[] {
 }
 
 export function showDocumentMenu(options: DocumentMenuOptions): void {
-  const { window, t, view, selectionText, selectAll, link, close } = options
+  const { window, t, view, selectionText, selectAll, link, close, output, outputEnabled } = options
   const items: MenuItemConstructorOptions[] = []
   if (selectionText) {
     items.push({
@@ -89,6 +92,19 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       registerAccelerator: false,
       click: () => window.webContents.send('sidebar:toggle')
     })
+  }
+  if (output) {
+    items.push(
+      { type: 'separator' },
+      {
+        label: t('output.print'),
+        accelerator: 'CmdOrCtrl+P',
+        registerAccelerator: false,
+        enabled: outputEnabled,
+        click: () => output('print')
+      },
+      { label: t('output.exportPdf'), enabled: outputEnabled, click: () => output('pdf') }
+    )
   }
   items.push(
     { type: 'separator' },

@@ -23,6 +23,13 @@ import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
 import { RecentFiles } from './recent-files'
+import {
+  isDocumentOutputBusy,
+  isDocumentOutputWindow,
+  outputDocument,
+  registerDocumentOutputHandlers
+} from './document-output'
+import type { DocumentOutputAction } from '../shared/document-output'
 import type { RecentEntry } from '../shared/recent-files'
 import {
   DEFAULT_SETTINGS,
@@ -98,6 +105,7 @@ function themeState(): ThemeState {
  * the renderer's alpha is all there is.
  */
 function applyWindowMaterial(win: BrowserWindow): void {
+  if (isDocumentOutputWindow(win)) return
   const clear = settings.theme === 'clear'
   if (process.platform === 'darwin') {
     win.setVibrancy(clear ? 'under-window' : null)
@@ -177,7 +185,9 @@ function setRecentPinned(filePath: string, pinned: boolean): void {
 }
 
 function broadcast(channel: string, payload: unknown): void {
-  for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!isDocumentOutputWindow(win)) win.webContents.send(channel, payload)
+  }
 }
 
 function watchFile(win: BrowserWindow, filePath: string): void {
@@ -303,7 +313,12 @@ function toggleTheme(): void {
 }
 
 function focusedOrNewWindow(): BrowserWindow {
-  return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? createWindow()
+  const focused = BrowserWindow.getFocusedWindow()
+  return (
+    (focused && !isDocumentOutputWindow(focused) ? focused : undefined) ??
+    BrowserWindow.getAllWindows().find((win) => !isDocumentOutputWindow(win)) ??
+    createWindow()
+  )
 }
 
 function canFindDocument(win: BrowserWindow | null): boolean {
@@ -314,9 +329,31 @@ function canFindDocument(win: BrowserWindow | null): boolean {
   )
 }
 
-function syncFindMenu(): void {
+function canOutputDocument(win: BrowserWindow | null): boolean {
+  return Boolean(win && canFindDocument(win) && !isDocumentOutputBusy(win))
+}
+
+function requestDocumentOutput(win: BrowserWindow, action: DocumentOutputAction): void {
+  const path = openDocs.get(win.id)
+  if (!path || !canOutputDocument(win)) return
+  void outputDocument({
+    owner: win,
+    path,
+    action,
+    lineSpacing: settings.lineSpacing,
+    locale: i18n.language,
+    t,
+    onBusyChange: syncDocumentMenu
+  })
+}
+
+function syncDocumentMenu(): void {
   const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
   if (item) item.enabled = canFindDocument(BrowserWindow.getFocusedWindow())
+  for (const id of ['print-document', 'export-document-pdf']) {
+    const outputItem = Menu.getApplicationMenu()?.getMenuItemById(id)
+    if (outputItem) outputItem.enabled = canOutputDocument(BrowserWindow.getFocusedWindow())
+  }
 }
 
 function openSettings(): void {
@@ -393,6 +430,11 @@ function showDocumentContextMenu(
       else win.webContents.send('document:select-all')
     },
     link: documentLink(win, path, href, guest),
+    output:
+      !PDF_EXT.test(path) && !HTML_EXT.test(path)
+        ? (action) => requestDocumentOutput(win, action)
+        : undefined,
+    outputEnabled: canOutputDocument(win),
     close: () => closeOrHome(win)
   })
 }
@@ -429,7 +471,7 @@ function createWindow(filePath?: string): BrowserWindow {
   applyWindowMaterial(win)
 
   win.once('ready-to-show', () => win.show())
-  win.on('focus', syncFindMenu)
+  win.on('focus', syncDocumentMenu)
 
   // Intercept only keys sent to this PDF renderer. Native dialogs and
   // editable fields elsewhere retain Electron's standard Select All role.
@@ -502,7 +544,8 @@ function createWindow(filePath?: string): BrowserWindow {
 
 /** A window showing the home screen with no document on the way to it. */
 function emptyWindow(): BrowserWindow | undefined {
-  const isEmpty = (w: BrowserWindow): boolean => !openDocs.has(w.id) && !pendingFiles.has(w.id)
+  const isEmpty = (w: BrowserWindow): boolean =>
+    !isDocumentOutputWindow(w) && !openDocs.has(w.id) && !pendingFiles.has(w.id)
   const focused = BrowserWindow.getFocusedWindow()
   if (focused && isEmpty(focused)) return focused
   // On a cold start nothing is focused yet, so also take the window that
@@ -545,7 +588,7 @@ if (!app.requestSingleInstanceLock()) {
     if (p) {
       openExternalFile(p)
     } else {
-      const win = BrowserWindow.getAllWindows()[0]
+      const win = BrowserWindow.getAllWindows().find((win) => !isDocumentOutputWindow(win))
       if (win) {
         if (win.isMinimized()) win.restore()
         win.focus()
@@ -606,6 +649,26 @@ function buildMenu(): Menu {
           label: t('menu.open'),
           accelerator: 'CmdOrCtrl+O',
           click: () => openFileDialog(focusedOrNewWindow())
+        },
+        { type: 'separator' },
+        {
+          id: 'print-document',
+          label: t('output.print'),
+          accelerator: 'CmdOrCtrl+P',
+          enabled: canOutputDocument(BrowserWindow.getFocusedWindow()),
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow()
+            if (win) requestDocumentOutput(win, 'print')
+          }
+        },
+        {
+          id: 'export-document-pdf',
+          label: t('output.exportPdf'),
+          enabled: canOutputDocument(BrowserWindow.getFocusedWindow()),
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow()
+            if (win) requestDocumentOutput(win, 'pdf')
+          }
         },
         { type: 'separator' },
         {
@@ -749,6 +812,7 @@ app.whenReady().then(() => {
   nativeTheme.themeSource =
     settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system'
   Menu.setApplicationMenu(buildMenu())
+  registerDocumentOutputHandlers()
 
   initUpdater(t)
 
@@ -798,7 +862,7 @@ app.whenReady().then(() => {
       return
     }
     documentViews.set(win.id, state)
-    syncFindMenu()
+    syncDocumentMenu()
   })
 
   ipcMain.on('reading:save', (e, path: string, value: unknown) => {
@@ -885,7 +949,7 @@ app.whenReady().then(() => {
   nativeTheme.on('updated', () => broadcast('theme:updated', themeState()))
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (!BrowserWindow.getAllWindows().some((win) => !isDocumentOutputWindow(win))) createWindow()
   })
 })
 
