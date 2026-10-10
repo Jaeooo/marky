@@ -115,13 +115,13 @@ export default function EmptyState(): JSX.Element {
 
         {recent.length > 0 && (
           <div className="home-recent">
-            <div ref={listRef} className="home-recent-list flex flex-col gap-5">
+            <div ref={listRef} className="home-recent-list flex flex-col gap-8">
               {groups.map((group) => {
                 const entries = recent.filter((entry) => entry.pinned === group.pinned)
                 if (entries.length === 0) return null
                 return (
                   <section key={group.id} aria-labelledby={group.id}>
-                    <div className="mb-2 flex min-h-6 items-center gap-4 pl-3">
+                    <div className="mb-2 flex min-h-6 items-center justify-between gap-4 pl-3 pr-10">
                       <h2 id={group.id} className="text-ui-caption font-medium text-muted">
                         {group.label}
                       </h2>
