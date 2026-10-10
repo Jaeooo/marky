@@ -48,6 +48,7 @@ export default function PrintDocument(): JSX.Element {
       readingWidth="standard"
       lineSpacing={payload.lineSpacing}
       baseUrl={payload.baseUrl}
+      codeTools={false}
     />
   ) : (
     <></>

@@ -8,6 +8,8 @@ import rehypeHighlight from 'rehype-highlight'
 import rehypeSlug from 'rehype-slug'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import Mermaid from './Mermaid'
+import CodeBlock from './CodeBlock'
+import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import type { Heading } from './Sidebar'
 import type { LineSpacing, ReadingWidth } from '../../../shared/settings'
 
@@ -18,22 +20,24 @@ const rehypePlugins = [
   rehypeRaw,
   // KaTeX: render $…$ / $$…$$; show broken math in red instead of throwing
   [rehypeKatex, { errorColor: '#ef4444', strict: false, throwOnError: false }],
+  rehypeCodeBlocks,
   [rehypeHighlight, { detect: true, ignoreMissing: true }],
   rehypeSlug,
   [rehypeAutolinkHeadings, { behavior: 'wrap' }]
 ] as const
 
-const components: Components = {
-  code({ className, children, ...props }) {
-    const lang = /language-(\w+)/.exec(className ?? '')?.[1]
-    if (lang === 'mermaid') {
-      return <Mermaid chart={String(children).trim()} />
+function markdownComponents(codeTools: boolean): Components {
+  return {
+    pre({ node, children, ...props }) {
+      const block = node?.data?.markyCodeBlock
+      if (block?.language === 'mermaid') return <Mermaid chart={block.text.trim()} />
+      if (!codeTools || !block) return <pre {...props}>{children}</pre>
+      return (
+        <CodeBlock {...props} {...block}>
+          {children}
+        </CodeBlock>
+      )
     }
-    return (
-      <code className={className} {...props}>
-        {children}
-      </code>
-    )
   }
 }
 
@@ -45,6 +49,7 @@ interface Props {
   readingWidth: ReadingWidth
   lineSpacing: LineSpacing
   baseUrl?: string
+  codeTools?: boolean
 }
 
 export default function MarkdownView({
@@ -54,8 +59,10 @@ export default function MarkdownView({
   zoom,
   readingWidth,
   lineSpacing,
-  baseUrl
+  baseUrl,
+  codeTools = true
 }: Props): JSX.Element {
+  const components = useMemo(() => markdownComponents(codeTools), [codeTools])
   const tree = useMemo(
     () => (
       <Markdown
@@ -77,7 +84,7 @@ export default function MarkdownView({
         {source}
       </Markdown>
     ),
-    [source, baseUrl]
+    [source, baseUrl, components]
   )
 
   // rehype-slug assigns ids to h1–h6 as they render; read them back off the

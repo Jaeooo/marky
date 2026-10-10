@@ -88,6 +88,12 @@
     "close": "Close search",
     "closeHint": "Close search (Esc)"
   },
+  "code": {
+    "copy": "Copy code",
+    "copied": "Code copied",
+    "failed": "Could not copy. Try again.",
+    "plainText": "Text"
+  },
   "output": {
     "print": "Print…",
     "exportPdf": "Export as PDF…",

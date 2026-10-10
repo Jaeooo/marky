@@ -85,6 +85,12 @@
     "close": "검색 닫기",
     "closeHint": "검색 닫기 (Esc)"
   },
+  "code": {
+    "copy": "코드 복사",
+    "copied": "코드를 복사했어요",
+    "failed": "복사하지 못했어요. 다시 시도해 주세요.",
+    "plainText": "텍스트"
+  },
   "output": {
     "print": "인쇄…",
     "exportPdf": "PDF로 내보내기…",

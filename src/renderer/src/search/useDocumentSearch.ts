@@ -4,7 +4,7 @@ import { findTextMatches, nextMatchIndex } from './find-matches'
 const ALL_HIGHLIGHTS = 'marky-search-match'
 const ACTIVE_HIGHLIGHT = 'marky-search-active'
 const SKIPPED_ELEMENTS =
-  'script, style, noscript, template, input, textarea, select, title, desc, .katex-mathml'
+  'script, style, noscript, template, input, textarea, select, title, desc, .katex-mathml, [data-document-ui]'
 
 interface TextPart {
   node: Text
