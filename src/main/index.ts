@@ -339,7 +339,7 @@ function focusedOrNewWindow(): BrowserWindow {
 function canFindDocument(win: BrowserWindow | null): boolean {
   if (!win) return false
   const path = openDocs.get(win.id)
-  return Boolean(path && !HTML_EXT.test(path) && !documentViews.get(win.id)?.settingsOpen)
+  return Boolean(path && !documentViews.get(win.id)?.settingsOpen)
 }
 
 function canOutputDocument(win: BrowserWindow | null): boolean {
@@ -347,6 +347,7 @@ function canOutputDocument(win: BrowserWindow | null): boolean {
     win &&
     canFindDocument(win) &&
     !PDF_EXT.test(openDocs.get(win.id) ?? '') &&
+    !HTML_EXT.test(openDocs.get(win.id) ?? '') &&
     !isDocumentOutputBusy(win)
   )
 }
@@ -545,6 +546,19 @@ function createWindow(filePath?: string): BrowserWindow {
   })
 
   win.webContents.on('did-attach-webview', (_event, guest) => {
+    // Guest key events do not bubble into App, where the floating panel lives.
+    guest.on('before-input-event', (_e, input) => {
+      if (
+        input.type === 'keyDown' &&
+        input.key === 'Escape' &&
+        !input.meta &&
+        !input.control &&
+        !input.alt &&
+        canFindDocument(win) &&
+        HTML_EXT.test(openDocs.get(win.id) ?? '')
+      )
+        win.webContents.send('document:find-close')
+    })
     guest.on('context-menu', (_e, params) => {
       const path = openDocs.get(win.id)
       if (!path || !HTML_EXT.test(path)) return

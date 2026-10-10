@@ -48,7 +48,7 @@ src/
 ```bash
 npm run typecheck
 npm run lint
-npm run test:search  # 한글·특수문자·검색 위치·결과 순환 회귀 검사
+npm run test:search  # 본문 검색·HTML 준비 대기·요청 취소·결과 순환 회귀 검사
 npm run test:headings # 목차 위치·마지막 절·확대 배율 회귀 검사
 npm run test:reading # 저장·재시작·스크롤 복원 회귀 검사
 npm run test:pdf # PDF 배율·회전·텍스트 레이어·검색 정규화·결과 순환·취소 회귀 검사
@@ -59,6 +59,10 @@ npm run test:code # Markdown 코드 구분·하이라이트 전 원문·언어 �
 npm run test:media # 이미지 진입점·링크 유지·다이어그램 화면 맞춤 검사
 npm run format
 ```
+
+HTML 검색은 격리된 webview의 `findInPage` / `found-in-page`를 사용하며 문서 스크립트를 실행하지 않는다.
+Electron의 `findNext`는 새 검색에서 `true`, 결과 이동에서 `false`다.
+`tests/fixtures/html-search.html`로 실제 앱에서 결과 3개·앞뒤 순환·자동 스크롤, 한글·특수문자·숨겨진 글자 제외와 스크립트 차단을 확인한다.
 
 ## 빌드
 

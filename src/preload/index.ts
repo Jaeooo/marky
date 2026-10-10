@@ -96,6 +96,11 @@ const api = {
     ipcRenderer.on('document:find', listener)
     return () => ipcRenderer.removeListener('document:find', listener)
   },
+  onDocumentFindClose: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('document:find-close', listener)
+    return () => ipcRenderer.removeListener('document:find-close', listener)
+  },
   onDocumentOpenAnchor: (cb: (hash: string) => void): Unsubscribe => {
     const listener = (_e: unknown, hash: string): void => cb(hash)
     ipcRenderer.on('document:open-anchor', listener)

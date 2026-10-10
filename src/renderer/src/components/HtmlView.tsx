@@ -1,8 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useHtmlSearch } from '../html/useHtmlSearch'
+import type { DocumentSearchController } from '../search/search-controller'
 
 interface Props {
   url: string
+  path: string
   zoom: number
+  suspended: boolean
+  onSearchChange: (path: string, search: DocumentSearchController) => void
 }
 
 /**
@@ -21,10 +26,19 @@ interface Props {
  * guest ever attaches) — see src/main/index.ts (HTML_VIEW_PARTITION) for
  * the enforcement side.
  */
-export default function HtmlView({ url, zoom }: Props): JSX.Element {
+export default function HtmlView({
+  url,
+  path,
+  zoom,
+  suspended,
+  onSearchChange
+}: Props): JSX.Element {
   const ref = useRef<Electron.WebviewTag | null>(null)
   const zoomRef = useRef(zoom)
   const readyRef = useRef(false)
+  const search = useHtmlSearch(ref, url, suspended)
+  // Publish synchronously so the parent's controlled search input keeps fast keystrokes.
+  useLayoutEffect(() => onSearchChange(path, search), [onSearchChange, path, search])
 
   useEffect(() => {
     zoomRef.current = zoom

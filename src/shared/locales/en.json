@@ -137,7 +137,7 @@
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
-      "hint": "Find is available for Markdown, text and PDF; print for Markdown and text. Transparency controls require Clear.",
+      "hint": "Find is available for Markdown, text, PDF and HTML; print for Markdown and text. Transparency controls require Clear.",
       "files": "Files and settings",
       "document": "Document and appearance",
       "search": "While searching",

@@ -91,25 +91,36 @@ export default function App(): JSX.Element {
     documentKey: file?.path ?? null,
     suspended: settingsOpen
   })
-  const [pdfSearch, setPdfSearch] = useState<{
+  const [embeddedSearch, setEmbeddedSearch] = useState<{
     path: string
     controller: DocumentSearchController
   } | null>(null)
-  const handlePdfSearchChange = useCallback(
+  const handleEmbeddedSearchChange = useCallback(
     (path: string, controller: DocumentSearchController) => {
-      setPdfSearch({ path, controller })
+      setEmbeddedSearch({ path, controller })
     },
     []
   )
-  const search = pdf && pdfSearch?.path === pdf.path ? pdfSearch.controller : markdownSearch
+  const embeddedPath = pdf?.path ?? html?.path
+  const search =
+    embeddedPath && embeddedSearch?.path === embeddedPath
+      ? embeddedSearch.controller
+      : markdownSearch
 
-  const openSearch = search.openSearch
+  const { openSearch, closeSearch, isOpen: searchOpen } = search
   useEffect(
     () =>
       window.marky.onDocumentFind(() => {
         if (!mediaPreview) openSearch()
       }),
     [openSearch, mediaPreview]
+  )
+  useEffect(
+    () =>
+      window.marky.onDocumentFindClose(() => {
+        if (searchOpen && !settingsOpen) closeSearch()
+      }),
+    [searchOpen, closeSearch, settingsOpen]
   )
 
   const applyTheme = useCallback((state: ThemeState) => {
@@ -406,13 +417,13 @@ export default function App(): JSX.Element {
             canZoomOut={zoomIndex > 0}
             canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
             onZoom={changeZoom}
-            onFind={file || pdf ? search.openSearch : undefined}
+            onFind={hasDocument ? search.openSearch : undefined}
             findOpen={search.isOpen}
             settingsOpen={false}
             onToggleSettings={() => setSettingsOpen((open) => !open)}
           />
 
-          {(file || pdf) && search.isOpen && (
+          {hasDocument && search.isOpen && (
             <div className="absolute right-3 top-12 z-20 w-80 max-w-[calc(100%-24px)]">
               <DocumentSearchBar
                 query={search.query}
@@ -441,10 +452,17 @@ export default function App(): JSX.Element {
                 initialPosition={pdf.position}
                 zoom={zoom}
                 suspended={settingsOpen}
-                onSearchChange={handlePdfSearchChange}
+                onSearchChange={handleEmbeddedSearchChange}
               />
             ) : html ? (
-              <HtmlView url={html.url} zoom={zoom} />
+              <HtmlView
+                key={html.path}
+                url={html.url}
+                path={html.path}
+                zoom={zoom}
+                suspended={settingsOpen}
+                onSearchChange={handleEmbeddedSearchChange}
+              />
             ) : file ? (
               <MarkdownView
                 key={file.path}

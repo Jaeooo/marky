@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>HTML search QA</title>
+    <style>
+      body {
+        margin: 0 auto;
+        padding: 48px 32px;
+        max-width: 720px;
+        font: 18px/1.7 system-ui;
+        color: #202124;
+        background: #faf9f6;
+      }
+      section {
+        min-height: 70vh;
+        padding: 24px 0;
+        border-bottom: 1px solid #deddd8;
+      }
+      h1,
+      h2 {
+        line-height: 1.3;
+      }
+      .muted {
+        color: #777;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>HTML search QA</h1>
+    <p id="script-state" class="muted">Scripts disabled</p>
+    <section>
+      <h2>First result</h2>
+      <p>Needle at the beginning. 한글 문서 검색 😀</p>
+      <p>Literal punctuation: a+b[0].*</p>
+      <p hidden>Needle hidden text must not count.</p>
+    </section>
+    <section>
+      <h2>Middle result</h2>
+      <p>NEEDLE further down the document. 한글 문서 검색 😀</p>
+    </section>
+    <section>
+      <h2>Last result</h2>
+      <p>Need<span>le</span> across inline formatting.</p>
+      <p>Literal punctuation again: a+b[0].*</p>
+    </section>
+    <script>
+      document.getElementById('script-state').textContent = 'Scripts ran'
+    </script>
+  </body>
+</html>
