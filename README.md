@@ -31,6 +31,7 @@ npm run test:headings
 npm run test:reading
 npm run test:pdf
 npm run test:recent
+npm run test:settings
 ```
 
 macOS 아이콘 빌드에는 Xcode 26 이상의 `actool`이 필요하다.

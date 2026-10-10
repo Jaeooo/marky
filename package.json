@@ -23,7 +23,8 @@
     "release:win": "npm run build && electron-builder --win --publish always",
     "test:reading": "node --test tests/reading-position.test.cjs",
     "test:pdf": "node --test tests/pdf-page.test.cjs",
-    "test:recent": "node --test tests/recent-files.test.cjs"
+    "test:recent": "node --test tests/recent-files.test.cjs",
+    "test:settings": "node --test tests/settings.test.cjs"
   },
   "dependencies": {
     "chokidar": "^4.0.3",

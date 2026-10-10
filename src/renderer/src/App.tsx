@@ -403,6 +403,8 @@ export default function App(): JSX.Element {
                 articleRef={articleRef}
                 onHeadings={handleHeadings}
                 zoom={zoom}
+                readingWidth={settings.readingWidth}
+                lineSpacing={settings.lineSpacing}
               />
             ) : (
               <EmptyState />

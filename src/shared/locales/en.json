@@ -121,6 +121,19 @@
     "clearAppearance": "Clear appearance",
     "opacityHint": "Available with the Clear theme.",
     "reading": "Reading",
+    "readingWidth": "Text width",
+    "readingLayoutHint": "For Markdown and text documents.",
+    "readingWidths": {
+      "narrow": "Narrow",
+      "standard": "Default",
+      "wide": "Wide"
+    },
+    "lineSpacing": "Line spacing",
+    "lineSpacings": {
+      "compact": "Compact",
+      "standard": "Default",
+      "relaxed": "Relaxed"
+    },
     "defaultZoom": "Default zoom",
     "zoomHint": "Used when opening a document.",
     "sidebar": "Show table of contents",

@@ -25,6 +25,13 @@
   --radius-field: 0.5rem;
   --radius-card: 0.75rem;
   --duration-ui: 150ms;
+
+  --document-width-narrow: 48rem;
+  --document-width-standard: 64rem;
+  --document-width-wide: 80rem;
+  --document-line-height-compact: 1.5;
+  --document-line-height-standard: 1.75;
+  --document-line-height-relaxed: 2;
 }
 
 .dark {

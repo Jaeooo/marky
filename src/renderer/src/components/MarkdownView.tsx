@@ -9,6 +9,7 @@ import rehypeSlug from 'rehype-slug'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import Mermaid from './Mermaid'
 import type { Heading } from './Sidebar'
+import type { LineSpacing, ReadingWidth } from '../../../shared/settings'
 
 // NOTE: rehype-raw passes author HTML straight through. Fine for local, trusted
 // files. If Marky ever opens remote/untrusted content, add rehype-sanitize here.
@@ -41,9 +42,18 @@ interface Props {
   articleRef: RefObject<HTMLElement>
   onHeadings?: (headings: Heading[]) => void
   zoom: number
+  readingWidth: ReadingWidth
+  lineSpacing: LineSpacing
 }
 
-export default function MarkdownView({ source, articleRef, onHeadings, zoom }: Props): JSX.Element {
+export default function MarkdownView({
+  source,
+  articleRef,
+  onHeadings,
+  zoom,
+  readingWidth,
+  lineSpacing
+}: Props): JSX.Element {
   const tree = useMemo(
     () => (
       <Markdown
@@ -79,8 +89,12 @@ export default function MarkdownView({ source, articleRef, onHeadings, zoom }: P
     <article
       ref={articleRef}
       tabIndex={-1}
-      style={{ zoom }}
-      className="prose prose-zinc mx-auto max-w-5xl px-8 py-10 outline-none dark:prose-invert prose-h1:text-[2rem] prose-h1:font-bold prose-h1:leading-[1.3] prose-pre:bg-zinc-100 dark:prose-pre:bg-zinc-800/60"
+      style={{
+        zoom,
+        maxWidth: `var(--document-width-${readingWidth})`,
+        lineHeight: `var(--document-line-height-${lineSpacing})`
+      }}
+      className="prose prose-zinc mx-auto px-8 py-10 outline-none dark:prose-invert prose-h1:text-[2rem] prose-h1:font-bold prose-h1:leading-[1.3] prose-pre:bg-zinc-100 dark:prose-pre:bg-zinc-800/60"
     >
       {tree}
     </article>

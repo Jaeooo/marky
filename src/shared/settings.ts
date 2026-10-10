@@ -4,6 +4,10 @@ export const THEME_MODES = ['system', 'light', 'dark', 'clear'] as const
 export type ThemeMode = (typeof THEME_MODES)[number]
 export const CLEAR_APPEARANCES = ['system', 'light', 'dark'] as const
 export type ClearAppearance = (typeof CLEAR_APPEARANCES)[number]
+export const READING_WIDTHS = ['narrow', 'standard', 'wide'] as const
+export type ReadingWidth = (typeof READING_WIDTHS)[number]
+export const LINE_SPACINGS = ['compact', 'standard', 'relaxed'] as const
+export type LineSpacing = (typeof LINE_SPACINGS)[number]
 export interface ThemeState {
   dark: boolean
   mode: ThemeMode
@@ -15,6 +19,8 @@ export interface AppSettings {
   opacity: number
   defaultZoom: number
   clearAppearance: ClearAppearance
+  readingWidth: ReadingWidth
+  lineSpacing: LineSpacing
 }
 
 export const MIN_OPACITY = 0.2
@@ -24,7 +30,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
   opacity: 0.8,
   defaultZoom: 1,
-  clearAppearance: 'system'
+  clearAppearance: 'system',
+  readingWidth: 'standard',
+  lineSpacing: 'standard'
 }
 
 export function normalizeSettings(value: unknown): AppSettings {
@@ -40,7 +48,13 @@ export function normalizeSettings(value: unknown): AppSettings {
       : DEFAULT_SETTINGS.defaultZoom,
     clearAppearance: CLEAR_APPEARANCES.includes(saved.clearAppearance!)
       ? saved.clearAppearance!
-      : DEFAULT_SETTINGS.clearAppearance
+      : DEFAULT_SETTINGS.clearAppearance,
+    readingWidth: READING_WIDTHS.includes(saved.readingWidth!)
+      ? saved.readingWidth!
+      : DEFAULT_SETTINGS.readingWidth,
+    lineSpacing: LINE_SPACINGS.includes(saved.lineSpacing!)
+      ? saved.lineSpacing!
+      : DEFAULT_SETTINGS.lineSpacing
   }
 }
 
@@ -51,6 +65,8 @@ export function isSettingsPatch(value: unknown): value is Partial<AppSettings> {
     if (key === 'opacity') return typeof setting === 'number' && Number.isFinite(setting)
     if (key === 'defaultZoom') return DOCUMENT_ZOOM_STEPS.includes(setting)
     if (key === 'clearAppearance') return CLEAR_APPEARANCES.includes(setting)
+    if (key === 'readingWidth') return READING_WIDTHS.includes(setting)
+    if (key === 'lineSpacing') return LINE_SPACINGS.includes(setting)
     return false
   })
 }
