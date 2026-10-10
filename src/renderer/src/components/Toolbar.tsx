@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ZoomAction } from '../../../shared/zoom'
-import { Button, IconButton, SidebarIcon } from './ui'
+import { Button, IconButton, SettingsIcon, SidebarIcon } from './ui'
 import './Toolbar.css'
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   canZoomOut: boolean
   canZoomIn: boolean
   onZoom: (action: ZoomAction) => void
+  settingsOpen: boolean
+  onToggleSettings: () => void
   showDivider?: boolean
 }
 
@@ -36,6 +38,8 @@ export default function Toolbar({
   canZoomOut,
   canZoomIn,
   onZoom,
+  settingsOpen,
+  onToggleSettings,
   showDivider = true
 }: Props): JSX.Element {
   const { t } = useTranslation()
@@ -145,6 +149,15 @@ export default function Toolbar({
           }
         >
           {dark ? '☀' : '☾'}
+        </IconButton>
+        <IconButton
+          onClick={onToggleSettings}
+          className="document-toolbar-secondary"
+          label={t('settings.title')}
+          aria-pressed={settingsOpen}
+          title={t('settings.openHint', { shortcut: isMac ? '⌘,' : 'Ctrl+,' })}
+        >
+          <SettingsIcon />
         </IconButton>
       </div>
     </header>

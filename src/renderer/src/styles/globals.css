@@ -22,6 +22,30 @@ body,
   height: 100%;
 }
 
+/* ── clear theme ───────────────────────────────────────────────────────────
+   The app paints its own opaque background. The clear theme swaps that background for
+   a translucent one and lets the desktop — blurred by macOS vibrancy — show
+   through. --app-opacity is controlled by Settings and the View menu. */
+:root {
+  --app-opacity: 1;
+}
+
+html[data-clear='true'],
+html[data-clear='true'] body {
+  background: transparent;
+}
+
+html[data-clear='true'] .app-surface {
+  background-color: rgb(var(--color-canvas) / var(--app-opacity));
+}
+
+/* Chrome around the document (toolbar strip, sidebar) rides on the same
+   translucent surface instead of its own solid fill. */
+html[data-clear='true'] .app-surface header,
+html[data-clear='true'] .app-surface nav {
+  background-color: transparent;
+}
+
 body {
   margin: 0;
   font-family: var(--font-ui);

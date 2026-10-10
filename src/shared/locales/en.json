@@ -11,7 +11,16 @@
     "toggleTheme": "Toggle Theme",
     "window": "Window",
     "help": "Help",
-    "checkForUpdates": "Check for Updates…"
+    "checkForUpdates": "Check for Updates…",
+    "theme": "Theme",
+    "moreTransparent": "More Transparent",
+    "lessTransparent": "Less Transparent",
+    "themeMode": {
+      "system": "Match System",
+      "light": "Light",
+      "dark": "Dark",
+      "clear": "Clear (see-through)"
+    }
   },
   "dialog": {
     "openFailedTitle": "Could not open the file"
@@ -59,5 +68,29 @@
     "zoomOut": "Zoom out",
     "zoomReset": "Reset to 100%",
     "zoomLevel": "Zoom {{percent}}%; reset to 100%"
+  },
+  "settings": {
+    "title": "Settings",
+    "menu": "Settings…",
+    "openHint": "Settings ({{shortcut}})",
+    "back": "Back",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "clear": "Clear"
+    },
+    "opacity": "Window opacity",
+    "clearAppearance": "Clear appearance",
+    "opacityHint": "Available with the Clear theme.",
+    "reading": "Reading",
+    "defaultZoom": "Default zoom",
+    "zoomHint": "Used when opening a document.",
+    "sidebar": "Show table of contents",
+    "sidebarHint": "For Markdown documents with headings.",
+    "autoSave": "Changes are saved automatically.",
+    "saveFailed": "Could not save settings. Please try again."
   }
 }

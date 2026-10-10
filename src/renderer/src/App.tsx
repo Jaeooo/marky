@@ -5,16 +5,15 @@ import EmptyState from './components/EmptyState'
 import MarkdownView from './components/MarkdownView'
 import PdfView from './components/PdfView'
 import HtmlView from './components/HtmlView'
+import SettingsPage from './components/SettingsPage'
+import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
+import type { ThemeState } from '../../preload'
 import {
   DEFAULT_DOCUMENT_ZOOM_INDEX,
   DOCUMENT_ZOOM_STEPS,
   type ZoomAction
 } from '../../shared/zoom'
-import Sidebar, {
-  type Heading,
-  MIN_SIDEBAR_WIDTH,
-  MAX_SIDEBAR_WIDTH
-} from './components/Sidebar'
+import Sidebar, { type Heading, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH } from './components/Sidebar'
 
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
 const SIDEBAR_WIDTH_KEY = 'marky.sidebarWidth'
@@ -48,20 +47,30 @@ export default function App(): JSX.Element {
   const [file, setFile] = useState<OpenFile | null>(null)
   const [pdf, setPdf] = useState<OpenPdf | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
-  const [dark, setDark] = useState(false)
+  const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const defaultZoomRef = useRef(DEFAULT_SETTINGS.defaultZoom)
+  const settingsLoadedRef = useRef(false)
   const [dragging, setDragging] = useState(false)
   const [headings, setHeadings] = useState<Heading[]>([])
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_DOCUMENT_ZOOM_INDEX)
-  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem(SIDEBAR_PREF_KEY) !== '0')
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => localStorage.getItem(SIDEBAR_PREF_KEY) !== '0'
+  )
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY))
     return saved >= MIN_SIDEBAR_WIDTH && saved <= MAX_SIDEBAR_WIDTH ? saved : DEFAULT_SIDEBAR_WIDTH
   })
   const scrollRef = useRef<HTMLDivElement>(null)
-
-  const applyTheme = useCallback((isDark: boolean) => {
-    setDark(isDark)
-    document.documentElement.classList.toggle('dark', isDark)
+  const applyTheme = useCallback((state: ThemeState) => {
+    setTheme(state)
+    const root = document.documentElement
+    root.classList.toggle('dark', state.dark)
+    // The clear theme is styled in globals.css off this attribute; the alpha
+    // rides along as a custom property so stepping it repaints nothing else.
+    root.dataset.clear = state.mode === 'clear' ? 'true' : 'false'
+    root.style.setProperty('--app-opacity', String(state.mode === 'clear' ? state.opacity : 1))
   }, [])
 
   useEffect(() => {
@@ -69,9 +78,42 @@ export default function App(): JSX.Element {
     return window.marky.onThemeUpdated(applyTheme)
   }, [applyTheme])
 
+  const applySettings = useCallback((next: AppSettings) => {
+    if (!settingsLoadedRef.current) {
+      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(next.defaultZoom))
+      settingsLoadedRef.current = true
+    }
+    defaultZoomRef.current = next.defaultZoom
+    setSettings(next)
+  }, [])
+
+  useEffect(() => {
+    void window.marky.getSettings().then(applySettings)
+    return window.marky.onSettingsUpdated(applySettings)
+  }, [applySettings])
+
+  useEffect(() => {
+    const offOpen = window.marky.onSettingsOpen(() => setSettingsOpen(true))
+    const offClose = window.marky.onSettingsClose(() => setSettingsOpen(false))
+    return () => {
+      offOpen()
+      offClose()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!settingsOpen) return
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setSettingsOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [settingsOpen])
+
   useEffect(() => {
     const offOpened = window.marky.onFileOpened((data) => {
-      setZoomIndex(DEFAULT_DOCUMENT_ZOOM_INDEX)
+      setSettingsOpen(false)
+      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current))
       setFile(data)
       setPdf(null)
       setHtml(null)
@@ -85,14 +127,16 @@ export default function App(): JSX.Element {
       setHeadings([])
     })
     const offPdf = window.marky.onPdfOpened((data) => {
-      setZoomIndex(DEFAULT_DOCUMENT_ZOOM_INDEX)
+      setSettingsOpen(false)
+      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current))
       setPdf(data)
       setFile(null)
       setHtml(null)
       setHeadings([])
     })
     const offHtml = window.marky.onHtmlOpened((data) => {
-      setZoomIndex(DEFAULT_DOCUMENT_ZOOM_INDEX)
+      setSettingsOpen(false)
+      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current))
       setHtml(data)
       setFile(null)
       setPdf(null)
@@ -123,12 +167,20 @@ export default function App(): JSX.Element {
         : 'Marky'
 
   useEffect(() => {
-    document.title = title
-  }, [title])
+    document.title = settingsOpen ? t('settings.title') : title
+  }, [title, settingsOpen, t])
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_PREF_KEY, sidebarOpen ? '1' : '0')
   }, [sidebarOpen])
+
+  useEffect(() => {
+    const syncSidebar = (event: StorageEvent): void => {
+      if (event.key === SIDEBAR_PREF_KEY) setSidebarOpen(event.newValue !== '0')
+    }
+    window.addEventListener('storage', syncSidebar)
+    return () => window.removeEventListener('storage', syncSidebar)
+  }, [])
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth))
@@ -163,14 +215,22 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     return window.marky.onDocumentZoom((action) => {
-      if (hasDocument) changeZoom(action)
+      if (hasDocument && !settingsOpen) changeZoom(action)
     })
-  }, [hasDocument, changeZoom])
+  }, [hasDocument, settingsOpen, changeZoom])
 
+  useEffect(() => {
+    window.marky.updateDocumentView({
+      zoom,
+      hasHeadings: Boolean(file && headings.length),
+      sidebarOpen,
+      settingsOpen
+    })
+  }, [zoom, file, headings.length, sidebarOpen, settingsOpen])
 
   return (
     <div
-      className="flex h-screen bg-canvas text-ink"
+      className="app-surface relative flex h-screen bg-canvas text-ink"
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -178,54 +238,94 @@ export default function App(): JSX.Element {
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
     >
-      {showSidebar && (
-        <Sidebar
-          headings={headings}
-          onSelect={scrollToHeading}
-          onToggle={toggleSidebar}
-          isMac={isMac}
-          width={sidebarWidth}
-          onWidthChange={setSidebarWidth}
-        />
-      )}
+      <div
+        className="flex h-full min-w-0 flex-1"
+        style={{ visibility: settingsOpen ? 'hidden' : undefined }}
+        aria-hidden={settingsOpen}
+      >
+        {showSidebar && (
+          <Sidebar
+            headings={headings}
+            onSelect={scrollToHeading}
+            onToggle={toggleSidebar}
+            isMac={isMac}
+            width={sidebarWidth}
+            onWidthChange={setSidebarWidth}
+          />
+        )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Toolbar
-          title={file || pdf || html ? title : ''}
-          showDivider={Boolean(file || pdf || html)}
-          dark={dark}
-          isMac={isMac}
-          onToggleTheme={toggleTheme}
-          showSidebarToggle={!showSidebar && headings.length > 0}
-          reserveLeftInset={!showSidebar}
-          onToggleSidebar={toggleSidebar}
-          zoom={hasDocument ? zoom : undefined}
-          canZoomOut={zoomIndex > 0}
-          canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
-          onZoom={changeZoom}
-        />
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          <Toolbar
+            title={hasDocument ? title : ''}
+            showDivider={hasDocument}
+            dark={theme.dark}
+            isMac={isMac}
+            onToggleTheme={toggleTheme}
+            showSidebarToggle={!showSidebar && headings.length > 0}
+            reserveLeftInset={!showSidebar}
+            onToggleSidebar={toggleSidebar}
+            zoom={hasDocument ? zoom : undefined}
+            canZoomOut={zoomIndex > 0}
+            canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
+            onZoom={changeZoom}
+            settingsOpen={false}
+            onToggleSettings={() => setSettingsOpen((open) => !open)}
+          />
 
-        <div
-          ref={scrollRef}
-          className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
-        >
-          {pdf ? (
-            <PdfView data={pdf.data} zoom={zoom} />
-          ) : html ? (
-            <HtmlView url={html.url} zoom={zoom} />
-          ) : file ? (
-            <MarkdownView source={file.content} onHeadings={handleHeadings} zoom={zoom} />
-          ) : (
-            <EmptyState />
-          )}
+          <div
+            ref={scrollRef}
+            className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
+          >
+            {pdf ? (
+              <PdfView data={pdf.data} zoom={zoom} />
+            ) : html ? (
+              <HtmlView url={html.url} zoom={zoom} />
+            ) : file ? (
+              <MarkdownView
+                key={file.path}
+                source={file.content}
+                onHeadings={handleHeadings}
+                zoom={zoom}
+              />
+            ) : (
+              <EmptyState />
+            )}
 
-          {dragging && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-indigo-400 bg-indigo-50/70 text-lg font-medium text-indigo-600 dark:bg-indigo-950/40">
-              {t('viewer.dropHere')}
-            </div>
-          )}
+            {dragging && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-indigo-400 bg-indigo-50/70 text-lg font-medium text-indigo-600 dark:bg-indigo-950/40">
+                {t('viewer.dropHere')}
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {settingsOpen && (
+        <div className="absolute inset-0 flex flex-col">
+          <Toolbar
+            title={t('settings.title')}
+            showDivider={false}
+            dark={theme.dark}
+            isMac={isMac}
+            onToggleTheme={toggleTheme}
+            showSidebarToggle={false}
+            reserveLeftInset
+            onToggleSidebar={toggleSidebar}
+            canZoomOut={false}
+            canZoomIn={false}
+            onZoom={changeZoom}
+            settingsOpen
+            onToggleSettings={() => setSettingsOpen(false)}
+          />
+          <SettingsPage
+            settings={settings}
+            sidebarOpen={sidebarOpen}
+            onChange={async (patch) => applySettings(await window.marky.updateSettings(patch))}
+            onSidebarChange={setSidebarOpen}
+            onClose={() => setSettingsOpen(false)}
+          />
+        </div>
+      )}
     </div>
   )
 }

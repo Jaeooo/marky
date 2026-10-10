@@ -1,4 +1,14 @@
-import { app, shell, BrowserWindow, ipcMain, dialog, nativeTheme, Menu, screen, session } from 'electron'
+import {
+  app,
+  shell,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  nativeTheme,
+  Menu,
+  screen,
+  session
+} from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 import { basename, join } from 'path'
 import { readFile } from 'fs/promises'
@@ -7,6 +17,20 @@ import { pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
 import { createI18n } from '../shared/i18n'
+import type { DocumentViewState } from '../shared/context-menu'
+import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
+import {
+  DEFAULT_SETTINGS,
+  CLEAR_APPEARANCES,
+  OPACITY_STEP,
+  THEME_MODES,
+  isSettingsPatch,
+  normalizeSettings,
+  type AppSettings,
+  type ClearAppearance,
+  type ThemeMode,
+  type ThemeState
+} from '../shared/settings'
 
 /**
  * UI language for this run (see src/shared/i18n.ts). app.getLocale() is only
@@ -34,10 +58,93 @@ const HTML_VIEW_PARTITION = 'html-viewer'
 
 /** One markdown/text file watcher per window, keyed by BrowserWindow id. */
 const watchers = new Map<number, FSWatcher>()
-/** Windows that currently have any document open (markdown or PDF). */
-const openDocs = new Set<number>()
+/** The open document path, owned by main, for each window. */
+const openDocs = new Map<number, string>()
+const documentViews = new Map<number, DocumentViewState>()
 /** Files handed to us (Finder "open with", CLI args) before the app is ready. */
 const pendingOpenPaths: string[] = []
+
+// ─── settings (theme, transparency) ─────────────────────────────────────────
+
+let settingsFilePath = ''
+let settings: AppSettings = { ...DEFAULT_SETTINGS }
+
+function loadSettings(): void {
+  settingsFilePath = join(app.getPath('userData'), 'settings.json')
+  try {
+    settings = normalizeSettings(JSON.parse(readFileSync(settingsFilePath, 'utf-8')))
+  } catch {
+    /* first run, or unreadable — keep the defaults */
+  }
+}
+
+function themeState(): ThemeState {
+  return {
+    dark: nativeTheme.shouldUseDarkColors,
+    mode: settings.theme,
+    opacity: settings.opacity
+  }
+}
+
+/**
+ * macOS draws the blur behind the window (vibrancy); Windows 11 has an
+ * equivalent in acrylic. Elsewhere the window simply stays see-through and
+ * the renderer's alpha is all there is.
+ */
+function applyWindowMaterial(win: BrowserWindow): void {
+  const clear = settings.theme === 'clear'
+  if (process.platform === 'darwin') {
+    win.setVibrancy(clear ? 'under-window' : null)
+  } else if (process.platform === 'win32') {
+    win.setBackgroundMaterial(clear ? 'acrylic' : 'none')
+  }
+}
+
+/** Push the current theme to the OS, every window's chrome, and the menu. */
+function applyTheme(): void {
+  nativeTheme.themeSource = settings.theme === 'clear' ? settings.clearAppearance : settings.theme
+  for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
+  broadcast('theme:updated', themeState())
+  Menu.setApplicationMenu(buildMenu())
+}
+
+function updateSettings(patch: Partial<AppSettings>): AppSettings {
+  const next = normalizeSettings({ ...settings, ...patch })
+  // Commit only after saving succeeds, so the page can report a save failure.
+  writeFileSync(settingsFilePath, JSON.stringify(next, null, 2))
+  const previous = settings
+  settings = next
+  if (next.theme !== previous.theme || next.clearAppearance !== previous.clearAppearance)
+    applyTheme()
+  else if (next.opacity !== previous.opacity) broadcast('theme:updated', themeState())
+  broadcast('settings:updated', settings)
+  return settings
+}
+
+function setTheme(mode: ThemeMode): void {
+  try {
+    updateSettings({ theme: mode })
+  } catch (err) {
+    dialog.showErrorBox(t('settings.saveFailed'), String(err))
+  }
+}
+
+function setClearAppearance(appearance: ClearAppearance): void {
+  try {
+    updateSettings({ clearAppearance: appearance })
+  } catch (err) {
+    dialog.showErrorBox(t('settings.saveFailed'), String(err))
+  }
+}
+
+/** Step the clear theme's background alpha. Only meaningful while it's on. */
+function adjustOpacity(delta: number): void {
+  try {
+    updateSettings({ opacity: settings.opacity + delta })
+  } catch (err) {
+    dialog.showErrorBox(t('settings.saveFailed'), String(err))
+  }
+}
 
 // ─── recent files ────────────────────────────────────────────────────────────
 
@@ -122,6 +229,7 @@ function watchFile(win: BrowserWindow, filePath: string): void {
  */
 const readyWindows = new Set<number>()
 const pendingFiles = new Map<number, string>()
+const pendingSettings = new Set<number>()
 
 /** Open a file in a window now, or as soon as its renderer is listening. */
 function openInWindow(win: BrowserWindow, filePath: string): void {
@@ -136,7 +244,7 @@ async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
       watchers.delete(win.id)
       const data = await readFile(filePath)
       win.webContents.send('file:opened-pdf', { path: filePath, data })
-      openDocs.add(win.id)
+      openDocs.set(win.id, filePath)
       addRecent(filePath)
       return
     }
@@ -148,7 +256,7 @@ async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
         path: filePath,
         url: pathToFileURL(filePath).href
       })
-      openDocs.add(win.id)
+      openDocs.set(win.id, filePath)
       addRecent(filePath)
       return
     }
@@ -156,7 +264,7 @@ async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
     const content = await readFile(filePath, 'utf-8')
     win.webContents.send('file:opened', { path: filePath, content })
     watchFile(win, filePath)
-    openDocs.add(win.id)
+    openDocs.set(win.id, filePath)
     addRecent(filePath)
   } catch (err) {
     dialog.showErrorBox(t('dialog.openFailedTitle'), String(err))
@@ -182,6 +290,10 @@ async function openFileDialog(win: BrowserWindow): Promise<void> {
  * Only close the actual OS window once it's already at the home screen.
  */
 function closeOrHome(win: BrowserWindow): void {
+  if (documentViews.get(win.id)?.settingsOpen) {
+    win.webContents.send('settings:close')
+    return
+  }
   if (openDocs.has(win.id)) {
     void watchers.get(win.id)?.close()
     watchers.delete(win.id)
@@ -193,11 +305,25 @@ function closeOrHome(win: BrowserWindow): void {
 }
 
 function toggleTheme(): void {
-  nativeTheme.themeSource = nativeTheme.shouldUseDarkColors ? 'light' : 'dark'
+  const appearance = nativeTheme.shouldUseDarkColors ? 'light' : 'dark'
+  if (settings.theme === 'clear') setClearAppearance(appearance)
+  else setTheme(appearance)
 }
 
 function focusedOrNewWindow(): BrowserWindow {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? createWindow()
+}
+
+function openSettings(): void {
+  const win = focusedOrNewWindow()
+  if (!readyWindows.has(win.id)) {
+    pendingSettings.add(win.id)
+    return
+  }
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  win.webContents.send('settings:open')
 }
 
 function createWindow(filePath?: string): BrowserWindow {
@@ -210,7 +336,13 @@ function createWindow(filePath?: string): BrowserWindow {
     show: false,
     autoHideMenuBar: false,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#18181b' : '#ffffff',
+    // No `transparent: true` — it cancels out vibrancy on macOS. The window
+    // stays a normal one; the clear theme swaps its content view for a
+    // blurred material and the renderer paints over it with alpha.
+    backgroundColor: '#00000000',
+    vibrancy:
+      settings.theme === 'clear' && process.platform === 'darwin' ? 'under-window' : undefined,
+    visualEffectState: 'followWindow',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
@@ -223,14 +355,18 @@ function createWindow(filePath?: string): BrowserWindow {
 
   if (filePath) pendingFiles.set(win.id, filePath)
 
+  applyWindowMaterial(win)
+
   win.once('ready-to-show', () => win.show())
 
   win.on('closed', () => {
     void watchers.get(win.id)?.close()
     watchers.delete(win.id)
     openDocs.delete(win.id)
+    documentViews.delete(win.id)
     readyWindows.delete(win.id)
     pendingFiles.delete(win.id)
+    pendingSettings.delete(win.id)
   })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -268,8 +404,7 @@ function createWindow(filePath?: string): BrowserWindow {
 
 /** A window showing the home screen with no document on the way to it. */
 function emptyWindow(): BrowserWindow | undefined {
-  const isEmpty = (w: BrowserWindow): boolean =>
-    !openDocs.has(w.id) && !pendingFiles.has(w.id)
+  const isEmpty = (w: BrowserWindow): boolean => !openDocs.has(w.id) && !pendingFiles.has(w.id)
   const focused = BrowserWindow.getFocusedWindow()
   if (focused && isEmpty(focused)) return focused
   // On a cold start nothing is focused yet, so also take the window that
@@ -332,6 +467,12 @@ function buildMenu(): Menu {
             submenu: [
               { role: 'about' as const },
               {
+                label: t('settings.menu'),
+                accelerator: 'CmdOrCtrl+,',
+                click: openSettings
+              },
+              { type: 'separator' as const },
+              {
                 label: t('menu.checkForUpdates'),
                 click: () => void checkForUpdates(true)
               },
@@ -348,6 +489,16 @@ function buildMenu(): Menu {
     {
       label: t('menu.file'),
       submenu: [
+        ...(!isMac
+          ? [
+              {
+                label: t('settings.menu'),
+                accelerator: 'CmdOrCtrl+,',
+                click: openSettings
+              },
+              { type: 'separator' as const }
+            ]
+          : []),
         {
           label: t('menu.newWindow'),
           accelerator: 'CmdOrCtrl+N',
@@ -367,12 +518,19 @@ function buildMenu(): Menu {
             if (win) closeOrHome(win)
           }
         },
-        ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const, label: t('menu.exit') }])
+        ...(isMac
+          ? []
+          : [{ type: 'separator' as const }, { role: 'quit' as const, label: t('menu.exit') }])
       ]
     },
     {
       label: t('menu.edit'),
-      submenu: [{ role: 'copy' }, { role: 'selectAll' }]
+      submenu: [
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' }
+      ]
     },
     {
       label: t('menu.view'),
@@ -386,6 +544,37 @@ function buildMenu(): Menu {
           label: t('menu.toggleTheme'),
           accelerator: 'CmdOrCtrl+Shift+L',
           click: () => toggleTheme()
+        },
+        {
+          label: t('menu.theme'),
+          submenu: THEME_MODES.map((mode) => ({
+            label: t(`menu.themeMode.${mode}`),
+            type: 'radio' as const,
+            checked: settings.theme === mode,
+            click: () => setTheme(mode)
+          }))
+        },
+        {
+          label: t('settings.clearAppearance'),
+          enabled: settings.theme === 'clear',
+          submenu: CLEAR_APPEARANCES.map((appearance) => ({
+            label: t(`settings.themes.${appearance}`),
+            type: 'radio' as const,
+            checked: settings.clearAppearance === appearance,
+            click: () => setClearAppearance(appearance)
+          }))
+        },
+        {
+          label: t('menu.moreTransparent'),
+          accelerator: 'CmdOrCtrl+Alt+-',
+          enabled: settings.theme === 'clear',
+          click: () => adjustOpacity(-OPACITY_STEP)
+        },
+        {
+          label: t('menu.lessTransparent'),
+          accelerator: 'CmdOrCtrl+Alt+=',
+          enabled: settings.theme === 'clear',
+          click: () => adjustOpacity(OPACITY_STEP)
         },
         { type: 'separator' },
         {
@@ -444,9 +633,11 @@ app.on('web-contents-created', (_event, contents) => {
 })
 
 app.whenReady().then(() => {
-  nativeTheme.themeSource = 'system'
+  loadSettings()
   loadRecent()
   initI18n()
+  nativeTheme.themeSource =
+    settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system'
   Menu.setApplicationMenu(buildMenu())
 
   initUpdater(t)
@@ -472,6 +663,7 @@ app.whenReady().then(() => {
       pendingFiles.delete(win.id)
       void loadFile(win, queued)
     }
+    if (pendingSettings.delete(win.id)) win.webContents.send('settings:open')
   })
 
   ipcMain.handle('file:open', async (e, p: string) => {
@@ -482,6 +674,20 @@ app.whenReady().then(() => {
   ipcMain.handle('dialog:open', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     if (win) await openFileDialog(win)
+  })
+
+  ipcMain.on('document:view-state', (e, state: DocumentViewState) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (!win || e.sender !== win.webContents || !state) return
+    if (
+      !DOCUMENT_ZOOM_STEPS.includes(state.zoom) ||
+      typeof state.hasHeadings !== 'boolean' ||
+      typeof state.sidebarOpen !== 'boolean' ||
+      typeof state.settingsOpen !== 'boolean'
+    ) {
+      return
+    }
+    documentViews.set(win.id, state)
   })
 
   ipcMain.handle('recent:list', () => listRecent())
@@ -496,17 +702,25 @@ app.whenReady().then(() => {
     broadcast('recent:updated', recent)
   })
 
-  ipcMain.handle('theme:get', () => nativeTheme.shouldUseDarkColors)
+  ipcMain.handle('theme:get', () => themeState())
+  ipcMain.handle('settings:get', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (!win || e.sender !== win.webContents) throw new Error('Invalid settings sender')
+    return settings
+  })
+  ipcMain.handle('settings:update', (e, patch: unknown) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (!win || e.sender !== win.webContents || !isSettingsPatch(patch)) {
+      throw new Error('Invalid settings update')
+    }
+    return updateSettings(patch)
+  })
   ipcMain.handle('theme:toggle', () => {
     toggleTheme()
-    return nativeTheme.shouldUseDarkColors
+    return themeState()
   })
 
-  nativeTheme.on('updated', () => {
-    for (const win of BrowserWindow.getAllWindows()) {
-      win.webContents.send('theme:updated', nativeTheme.shouldUseDarkColors)
-    }
-  })
+  nativeTheme.on('updated', () => broadcast('theme:updated', themeState()))
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -517,5 +731,6 @@ app.on('window-all-closed', () => {
   for (const w of watchers.values()) void w.close()
   watchers.clear()
   openDocs.clear()
+  documentViews.clear()
   if (process.platform !== 'darwin') app.quit()
 })

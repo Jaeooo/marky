@@ -11,7 +11,16 @@
     "toggleTheme": "테마 전환",
     "window": "윈도우",
     "help": "도움말",
-    "checkForUpdates": "업데이트 확인…"
+    "checkForUpdates": "업데이트 확인…",
+    "theme": "테마",
+    "moreTransparent": "더 투명하게",
+    "lessTransparent": "덜 투명하게",
+    "themeMode": {
+      "system": "시스템 설정 따르기",
+      "light": "라이트",
+      "dark": "다크",
+      "clear": "클리어 (투명)"
+    }
   },
   "dialog": {
     "openFailedTitle": "열기 실패"
@@ -56,5 +65,29 @@
     "zoomOut": "축소",
     "zoomReset": "100%로 되돌리기",
     "zoomLevel": "배율 {{percent}}%, 100%로 되돌리기"
+  },
+  "settings": {
+    "title": "설정",
+    "menu": "설정…",
+    "openHint": "설정 ({{shortcut}})",
+    "back": "돌아가기",
+    "appearance": "화면",
+    "theme": "테마",
+    "themes": {
+      "system": "시스템",
+      "light": "라이트",
+      "dark": "다크",
+      "clear": "클리어"
+    },
+    "opacity": "창 불투명도",
+    "clearAppearance": "클리어 색상",
+    "opacityHint": "클리어 테마에서 조절할 수 있어요.",
+    "reading": "문서 보기",
+    "defaultZoom": "기본 확대 배율",
+    "zoomHint": "문서를 열 때 적용해요.",
+    "sidebar": "목차 표시",
+    "sidebarHint": "제목이 있는 마크다운 문서에 표시해요.",
+    "autoSave": "변경사항은 자동으로 저장돼요.",
+    "saveFailed": "설정을 저장하지 못했어요. 다시 시도해 주세요."
   }
 }

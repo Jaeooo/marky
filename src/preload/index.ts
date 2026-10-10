@@ -1,5 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ZoomAction } from '../shared/zoom'
+import type { DocumentViewState } from '../shared/context-menu'
+import type { AppSettings, ThemeState } from '../shared/settings'
+export type { ThemeMode, ThemeState } from '../shared/settings'
 
 export interface FilePayload {
   path: string
@@ -34,8 +37,26 @@ const api = {
 
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),
-  getTheme: (): Promise<boolean> => ipcRenderer.invoke('theme:get'),
-  toggleTheme: (): Promise<boolean> => ipcRenderer.invoke('theme:toggle'),
+  getTheme: (): Promise<ThemeState> => ipcRenderer.invoke('theme:get'),
+  toggleTheme: (): Promise<ThemeState> => ipcRenderer.invoke('theme:toggle'),
+  getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
+  updateSettings: (patch: Partial<AppSettings>): Promise<AppSettings> =>
+    ipcRenderer.invoke('settings:update', patch),
+  onSettingsUpdated: (cb: (settings: AppSettings) => void): Unsubscribe => {
+    const listener = (_e: unknown, settings: AppSettings): void => cb(settings)
+    ipcRenderer.on('settings:updated', listener)
+    return () => ipcRenderer.removeListener('settings:updated', listener)
+  },
+  onSettingsOpen: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('settings:open', listener)
+    return () => ipcRenderer.removeListener('settings:open', listener)
+  },
+  onSettingsClose: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('settings:close', listener)
+    return () => ipcRenderer.removeListener('settings:close', listener)
+  },
 
   /** Tell main this window's IPC listeners are attached (see renderer:ready). */
   notifyReady: (): Promise<void> => ipcRenderer.invoke('renderer:ready'),
@@ -43,6 +64,8 @@ const api = {
   /** Open the native file picker for this window (same dialog as File → Open). */
   openDialog: (): Promise<void> => ipcRenderer.invoke('dialog:open'),
 
+  updateDocumentView: (state: DocumentViewState): void =>
+    ipcRenderer.send('document:view-state', state),
   listRecent: (): Promise<RecentEntry[]> => ipcRenderer.invoke('recent:list'),
   openRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:open', path),
   removeRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:remove', path),
@@ -78,8 +101,8 @@ const api = {
     ipcRenderer.on('file:opened-html', listener)
     return () => ipcRenderer.removeListener('file:opened-html', listener)
   },
-  onThemeUpdated: (cb: (dark: boolean) => void): Unsubscribe => {
-    const listener = (_e: unknown, dark: boolean): void => cb(dark)
+  onThemeUpdated: (cb: (state: ThemeState) => void): Unsubscribe => {
+    const listener = (_e: unknown, state: ThemeState): void => cb(state)
     ipcRenderer.on('theme:updated', listener)
     return () => ipcRenderer.removeListener('theme:updated', listener)
   },
