@@ -54,6 +54,10 @@
     "darkMode": "Switch to dark mode",
     "lightModeHint": "Light mode ({{shortcut}})",
     "darkModeHint": "Dark mode ({{shortcut}})",
-    "untitledHeading": "(untitled)"
+    "untitledHeading": "(untitled)",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset to 100%",
+    "zoomLevel": "Zoom {{percent}}%; reset to 100%"
   }
 }

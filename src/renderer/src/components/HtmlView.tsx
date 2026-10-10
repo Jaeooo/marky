@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 
 interface Props {
   url: string
+  zoom: number
 }
 
 /**
@@ -20,15 +21,32 @@ interface Props {
  * guest ever attaches) — see src/main/index.ts (HTML_VIEW_PARTITION) for
  * the enforcement side.
  */
-export default function HtmlView({ url }: Props): JSX.Element {
+export default function HtmlView({ url, zoom }: Props): JSX.Element {
   const ref = useRef<Electron.WebviewTag | null>(null)
+  const zoomRef = useRef(zoom)
+  const readyRef = useRef(false)
+
+  useEffect(() => {
+    zoomRef.current = zoom
+    if (readyRef.current) ref.current?.setZoomFactor(zoom)
+  }, [zoom])
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    readyRef.current = false
+    const onReady = (): void => {
+      readyRef.current = true
+      el.setZoomFactor(zoomRef.current)
+    }
+    el.addEventListener('dom-ready', onReady)
     el.setAttribute('partition', 'html-viewer')
     el.setAttribute('webpreferences', 'javascript=no,plugins=no,images=yes')
     el.setAttribute('src', url)
+    return () => {
+      readyRef.current = false
+      el.removeEventListener('dom-ready', onReady)
+    }
   }, [url])
 
   return <webview key={url} ref={ref} className="h-full w-full bg-white" />

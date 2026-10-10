@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ZoomAction } from '../shared/zoom'
 
 export interface FilePayload {
   path: string
@@ -86,6 +87,11 @@ const api = {
     const listener = (): void => cb()
     ipcRenderer.on('sidebar:toggle', listener)
     return () => ipcRenderer.removeListener('sidebar:toggle', listener)
+  },
+  onDocumentZoom: (cb: (action: ZoomAction) => void): Unsubscribe => {
+    const listener = (_e: unknown, action: ZoomAction): void => cb(action)
+    ipcRenderer.on('document:zoom', listener)
+    return () => ipcRenderer.removeListener('document:zoom', listener)
   }
 }
 

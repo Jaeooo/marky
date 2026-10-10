@@ -5,6 +5,11 @@ import EmptyState from './components/EmptyState'
 import MarkdownView from './components/MarkdownView'
 import PdfView from './components/PdfView'
 import HtmlView from './components/HtmlView'
+import {
+  DEFAULT_DOCUMENT_ZOOM_INDEX,
+  DOCUMENT_ZOOM_STEPS,
+  type ZoomAction
+} from '../../shared/zoom'
 import Sidebar, {
   type Heading,
   MIN_SIDEBAR_WIDTH,
@@ -46,6 +51,7 @@ export default function App(): JSX.Element {
   const [dark, setDark] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [headings, setHeadings] = useState<Heading[]>([])
+  const [zoomIndex, setZoomIndex] = useState(DEFAULT_DOCUMENT_ZOOM_INDEX)
   const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem(SIDEBAR_PREF_KEY) !== '0')
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY))
@@ -65,6 +71,7 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     const offOpened = window.marky.onFileOpened((data) => {
+      setZoomIndex(DEFAULT_DOCUMENT_ZOOM_INDEX)
       setFile(data)
       setPdf(null)
       setHtml(null)
@@ -78,12 +85,14 @@ export default function App(): JSX.Element {
       setHeadings([])
     })
     const offPdf = window.marky.onPdfOpened((data) => {
+      setZoomIndex(DEFAULT_DOCUMENT_ZOOM_INDEX)
       setPdf(data)
       setFile(null)
       setHtml(null)
       setHeadings([])
     })
     const offHtml = window.marky.onHtmlOpened((data) => {
+      setZoomIndex(DEFAULT_DOCUMENT_ZOOM_INDEX)
       setHtml(data)
       setFile(null)
       setPdf(null)
@@ -140,6 +149,24 @@ export default function App(): JSX.Element {
   }, [])
 
   const showSidebar = sidebarOpen && headings.length > 0
+  const hasDocument = Boolean(file || pdf || html)
+  const zoom = DOCUMENT_ZOOM_STEPS[zoomIndex]
+  const changeZoom = useCallback((action: ZoomAction) => {
+    setZoomIndex((index) => {
+      if (action === 'reset') return DEFAULT_DOCUMENT_ZOOM_INDEX
+      return Math.min(
+        DOCUMENT_ZOOM_STEPS.length - 1,
+        Math.max(0, index + (action === 'in' ? 1 : -1))
+      )
+    })
+  }, [])
+
+  useEffect(() => {
+    return window.marky.onDocumentZoom((action) => {
+      if (hasDocument) changeZoom(action)
+    })
+  }, [hasDocument, changeZoom])
+
 
   return (
     <div
@@ -172,6 +199,10 @@ export default function App(): JSX.Element {
           showSidebarToggle={!showSidebar && headings.length > 0}
           reserveLeftInset={!showSidebar}
           onToggleSidebar={toggleSidebar}
+          zoom={hasDocument ? zoom : undefined}
+          canZoomOut={zoomIndex > 0}
+          canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
+          onZoom={changeZoom}
         />
 
         <div
@@ -179,11 +210,11 @@ export default function App(): JSX.Element {
           className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
         >
           {pdf ? (
-            <PdfView data={pdf.data} />
+            <PdfView data={pdf.data} zoom={zoom} />
           ) : html ? (
-            <HtmlView url={html.url} />
+            <HtmlView url={html.url} zoom={zoom} />
           ) : file ? (
-            <MarkdownView source={file.content} onHeadings={handleHeadings} />
+            <MarkdownView source={file.content} onHeadings={handleHeadings} zoom={zoom} />
           ) : (
             <EmptyState />
           )}

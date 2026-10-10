@@ -39,9 +39,10 @@ const components: Components = {
 interface Props {
   source: string
   onHeadings?: (headings: Heading[]) => void
+  zoom: number
 }
 
-export default function MarkdownView({ source, onHeadings }: Props): JSX.Element {
+export default function MarkdownView({ source, onHeadings, zoom }: Props): JSX.Element {
   const articleRef = useRef<HTMLElement>(null)
 
   const tree = useMemo(
@@ -65,20 +66,21 @@ export default function MarkdownView({ source, onHeadings }: Props): JSX.Element
     if (!onHeadings) return
     const article = articleRef.current
     if (!article) return
-    const headings: Heading[] = Array.from(
-      article.querySelectorAll('h1, h2, h3, h4, h5, h6')
-    ).map((el) => ({
-      id: el.id,
-      text: el.textContent ?? '',
-      level: Number(el.tagName[1])
-    }))
+    const headings: Heading[] = Array.from(article.querySelectorAll('h1, h2, h3, h4, h5, h6')).map(
+      (el) => ({
+        id: el.id,
+        text: el.textContent ?? '',
+        level: Number(el.tagName[1])
+      })
+    )
     onHeadings(headings)
   }, [tree, onHeadings])
 
   return (
     <article
       ref={articleRef}
-      className="prose prose-zinc mx-auto max-w-3xl px-8 py-10 dark:prose-invert prose-pre:bg-zinc-100 dark:prose-pre:bg-zinc-800/60"
+      style={{ zoom }}
+      className="prose prose-zinc mx-auto max-w-5xl px-8 py-10 dark:prose-invert prose-h1:text-[2rem] prose-h1:font-bold prose-h1:leading-[1.3] prose-pre:bg-zinc-100 dark:prose-pre:bg-zinc-800/60"
     >
       {tree}
     </article>

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconButton, SidebarIcon } from './ui'
+import type { ZoomAction } from '../../../shared/zoom'
+import { Button, IconButton, SidebarIcon } from './ui'
 import './Toolbar.css'
 
 interface Props {
@@ -11,6 +12,10 @@ interface Props {
   showSidebarToggle: boolean
   reserveLeftInset: boolean
   onToggleSidebar: () => void
+  zoom?: number
+  canZoomOut: boolean
+  canZoomIn: boolean
+  onZoom: (action: ZoomAction) => void
   showDivider?: boolean
 }
 
@@ -27,6 +32,10 @@ export default function Toolbar({
   showSidebarToggle,
   reserveLeftInset,
   onToggleSidebar,
+  zoom,
+  canZoomOut,
+  canZoomIn,
+  onZoom,
   showDivider = true
 }: Props): JSX.Element {
   const { t } = useTranslation()
@@ -94,6 +103,37 @@ export default function Toolbar({
         className="document-toolbar-actions ml-auto flex min-w-0 items-center gap-3"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
+        {zoom !== undefined && (
+          <div className="document-toolbar-zoom flex shrink-0 items-center rounded-control border border-control-line px-0.5">
+            <IconButton
+              size="sm"
+              onClick={() => onZoom('out')}
+              disabled={!canZoomOut}
+              label={t('viewer.zoomOut')}
+              title={`${t('viewer.zoomOut')} (${isMac ? '⌘' : 'Ctrl+'}−)`}
+            >
+              −
+            </IconButton>
+            <Button
+              size="none"
+              onClick={() => onZoom('reset')}
+              aria-label={t('viewer.zoomLevel', { percent: Math.round(zoom * 100) })}
+              title={`${t('viewer.zoomReset')} (${isMac ? '⌘' : 'Ctrl+'}0)`}
+              className="h-6 w-12 text-ui-caption tabular-nums"
+            >
+              {Math.round(zoom * 100)}%
+            </Button>
+            <IconButton
+              size="sm"
+              onClick={() => onZoom('in')}
+              disabled={!canZoomIn}
+              label={t('viewer.zoomIn')}
+              title={`${t('viewer.zoomIn')} (${isMac ? '⌘' : 'Ctrl+'}+)`}
+            >
+              +
+            </IconButton>
+          </div>
+        )}
         <IconButton
           onClick={onToggleTheme}
           className="document-toolbar-secondary"

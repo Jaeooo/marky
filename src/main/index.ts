@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog, nativeTheme, Menu, session } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, nativeTheme, Menu, screen, session } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 import { basename, join } from 'path'
 import { readFile } from 'fs/promises'
@@ -201,9 +201,10 @@ function focusedOrNewWindow(): BrowserWindow {
 }
 
 function createWindow(filePath?: string): BrowserWindow {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize
   const win = new BrowserWindow({
-    width: 960,
-    height: 720,
+    width: Math.min(1200, Math.max(480, width - 64)),
+    height: Math.min(820, Math.max(360, height - 64)),
     minWidth: 480,
     minHeight: 360,
     show: false,
@@ -387,9 +388,21 @@ function buildMenu(): Menu {
           click: () => toggleTheme()
         },
         { type: 'separator' },
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
+        {
+          label: t('viewer.zoomReset'),
+          accelerator: 'CmdOrCtrl+0',
+          click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'reset')
+        },
+        {
+          label: t('viewer.zoomIn'),
+          accelerator: 'CmdOrCtrl+Plus',
+          click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'in')
+        },
+        {
+          label: t('viewer.zoomOut'),
+          accelerator: 'CmdOrCtrl+-',
+          click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'out')
+        },
         { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' as const }])

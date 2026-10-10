@@ -51,6 +51,10 @@
     "darkMode": "다크 모드로 전환",
     "lightModeHint": "라이트 모드 ({{shortcut}})",
     "darkModeHint": "다크 모드 ({{shortcut}})",
-    "untitledHeading": "(제목 없음)"
+    "untitledHeading": "(제목 없음)",
+    "zoomIn": "확대",
+    "zoomOut": "축소",
+    "zoomReset": "100%로 되돌리기",
+    "zoomLevel": "배율 {{percent}}%, 100%로 되돌리기"
   }
 }
