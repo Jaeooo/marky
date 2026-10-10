@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import { restoredPage, type ReadingPosition } from '../../../shared/reading-position'
 import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
+import { usePdfSearch, type RenderedPdfPage } from '../pdf/usePdfSearch'
+import type { DocumentSearchController } from '../search/search-controller'
 import { Button } from './ui'
 import './PdfView.css'
 
@@ -12,14 +14,23 @@ interface Props {
   path: string
   zoom: number
   initialPosition?: ReadingPosition
+  suspended: boolean
+  onSearchChange: (path: string, search: DocumentSearchController) => void
 }
 
-export default function PdfView({ data, path, zoom, initialPosition }: Props): JSX.Element {
+export default function PdfView({
+  data,
+  path,
+  zoom,
+  initialPosition,
+  suspended,
+  onSearchChange
+}: Props): JSX.Element {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [pageNum, setPageNum] = useState(1)
   const [pagePosition, setPagePosition] = useState(initialPosition)
-  const [renderedPage, setRenderedPage] = useState<number | null>(null)
+  const [rendered, setRendered] = useState<RenderedPdfPage | null>(null)
   const [error, setError] = useState<string | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
@@ -38,16 +49,39 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
     documentKey: `${path}:${pageNum}`,
     initialPosition: pagePosition,
     zoom,
-    ready: renderedPage === pageNum,
+    ready: rendered?.page === pageNum && rendered.zoom === zoom,
     onChange: savePosition
   })
+
+  const navigate = useCallback(
+    (page: number) => {
+      if (!doc || page === pageNum) return
+      setPagePosition(undefined)
+      setPageNum(restoredPage(page, doc.numPages))
+    },
+    [doc, pageNum]
+  )
+  const search = usePdfSearch({
+    doc,
+    data,
+    page: pageNum,
+    rendered: rendered?.page === pageNum && rendered.zoom === zoom ? rendered : null,
+    suspended,
+    loadFailed: Boolean(error),
+    navigate,
+    pageRef,
+    scrollRef
+  })
+  // The panel is controlled by App: publish before React restores input values,
+  // so fast keystrokes cannot be overwritten by the previous parent's query.
+  useLayoutEffect(() => onSearchChange(path, search), [onSearchChange, path, search])
 
   useEffect(() => {
     let cancelled = false
     let loadingTask: PDFDocumentLoadingTask | undefined
     setDoc(null)
     setError(null)
-    setRenderedPage(null)
+    setRendered(null)
     setPagePosition(initialPosition)
     void (async () => {
       try {
@@ -72,6 +106,7 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
 
   useEffect(() => {
     if (!doc) return
+    setRendered(null)
     let cancelled = false
     let task: ReturnType<typeof renderPdfPage> | undefined
     const clearSelection = (): void => {
@@ -93,8 +128,8 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
         const textContainer = textRef.current
         if (!canvas || !textContainer) return
         task = renderPdfPage(page, canvas, textContainer, zoom)
-        await task.promise
-        if (!cancelled) setRenderedPage(pageNum)
+        const layer = await task.promise
+        if (!cancelled && layer) setRendered({ page: pageNum, zoom, layer })
       } catch (err) {
         if (!cancelled) setError(String(err))
       }
@@ -107,9 +142,7 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
   }, [doc, pageNum, zoom])
 
   const changePage = (delta: number): void => {
-    if (!doc) return
-    setPagePosition(undefined)
-    setPageNum((current) => restoredPage(current + delta, doc.numPages))
+    navigate(pageNum + delta)
   }
 
   if (error)
@@ -146,7 +179,8 @@ export default function PdfView({ data, path, zoom, initialPosition }: Props): J
         <div className="flex min-h-full min-w-fit justify-center p-6">
           <article
             ref={pageRef}
-            className="relative h-fit shrink-0 bg-white shadow-md"
+            className="relative h-fit shrink-0 bg-white shadow-md outline-none"
+            tabIndex={-1}
             aria-label={t('viewer.pdfPage', { page: pageNum })}
           >
             <canvas ref={canvasRef} className="block" aria-hidden="true" />

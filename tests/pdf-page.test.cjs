@@ -62,7 +62,10 @@ function setup({ ratio = 2, rotation = 0, contentPromise } = {}) {
       }
       return calls.viewport
     },
-    getTextContent: () => contentPromise ?? Promise.resolve(content),
+    getTextContent: (options) => {
+      assert.equal(options.disableNormalization, true)
+      return contentPromise ?? Promise.resolve(content)
+    },
     render: (options) => {
       calls.canvas = options
       return {
@@ -84,7 +87,8 @@ function setup({ ratio = 2, rotation = 0, contentPromise } = {}) {
 test('retina canvas and text use the same CSS viewport at reduced and enlarged zoom', async () => {
   for (const zoom of [0.5, 1, 1.25, 3]) {
     const h = setup()
-    await h.renderPdfPage(h.page, h.canvas, h.container, zoom).promise
+    const layer = await h.renderPdfPage(h.page, h.canvas, h.container, zoom).promise
+    assert.equal(layer, h.calls.text[0])
     assert.equal(h.canvas.width, Math.ceil(612 * zoom * 2))
     assert.equal(h.canvas.style.width, `${612 * zoom}px`)
     assert.deepEqual(Array.from(h.calls.canvas.transform), [2, 0, 0, 2, 0, 0])

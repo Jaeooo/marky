@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 import { findTextMatches, nextMatchIndex } from './find-matches'
+import type { DocumentSearchController } from './search-controller'
 
 const ALL_HIGHLIGHTS = 'marky-search-match'
 const ACTIVE_HIGHLIGHT = 'marky-search-active'
@@ -72,7 +73,12 @@ interface Options {
   suspended: boolean
 }
 
-export function useDocumentSearch({ articleRef, scrollRef, documentKey, suspended }: Options) {
+export function useDocumentSearch({
+  articleRef,
+  scrollRef,
+  documentKey,
+  suspended
+}: Options): DocumentSearchController {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [ranges, setRanges] = useState<Range[]>([])

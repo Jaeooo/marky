@@ -339,13 +339,16 @@ function focusedOrNewWindow(): BrowserWindow {
 function canFindDocument(win: BrowserWindow | null): boolean {
   if (!win) return false
   const path = openDocs.get(win.id)
-  return Boolean(
-    path && !PDF_EXT.test(path) && !HTML_EXT.test(path) && !documentViews.get(win.id)?.settingsOpen
-  )
+  return Boolean(path && !HTML_EXT.test(path) && !documentViews.get(win.id)?.settingsOpen)
 }
 
 function canOutputDocument(win: BrowserWindow | null): boolean {
-  return Boolean(win && canFindDocument(win) && !isDocumentOutputBusy(win))
+  return Boolean(
+    win &&
+    canFindDocument(win) &&
+    !PDF_EXT.test(openDocs.get(win.id) ?? '') &&
+    !isDocumentOutputBusy(win)
+  )
 }
 
 function requestDocumentOutput(win: BrowserWindow, action: DocumentOutputAction): void {
@@ -489,7 +492,8 @@ function createWindow(filePath?: string): BrowserWindow {
   win.on('focus', syncDocumentMenu)
 
   // Intercept only keys sent to this PDF renderer. Native dialogs and
-  // editable fields elsewhere retain Electron's standard Select All role.
+  // Renderer dispatch preserves editable fields (including PDF search) and
+  // restricts the document selection to the currently rendered page.
   win.webContents.on('before-input-event', (event, input) => {
     if (
       input.type === 'keyDown' &&

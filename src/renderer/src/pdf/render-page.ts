@@ -6,7 +6,7 @@ export function renderPdfPage(
   canvas: HTMLCanvasElement,
   container: HTMLDivElement,
   zoom: number
-): { promise: Promise<void>; cancel: () => void } {
+): { promise: Promise<TextLayer | undefined>; cancel: () => void } {
   const viewport = page.getViewport({ scale: zoom })
   const pixelRatio = window.devicePixelRatio || 1
   canvas.width = Math.ceil(viewport.width * pixelRatio)
@@ -30,13 +30,18 @@ export function renderPdfPage(
     transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0]
   })
   const textPromise = (async () => {
-    const [pdfjs, content] = await Promise.all([import('pdfjs-dist'), page.getTextContent()])
+    const [pdfjs, content] = await Promise.all([
+      import('pdfjs-dist'),
+      page.getTextContent({ disableNormalization: true })
+    ])
     if (cancelled) return
     textLayer = new pdfjs.TextLayer({ textContentSource: content, container: textRoot, viewport })
     await textLayer.render()
   })()
   return {
-    promise: Promise.all([canvasTask.promise, textPromise]).then(() => undefined),
+    promise: Promise.all([canvasTask.promise, textPromise]).then(() =>
+      cancelled ? undefined : textLayer
+    ),
     cancel: () => {
       cancelled = true
       canvasTask.cancel()

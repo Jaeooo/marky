@@ -103,18 +103,18 @@ Mermaid는 별도 다이어그램으로 렌더링한다. 복사·체크 아이�
 
 ## 위젯
 
-| 컴포넌트                                                                    | 용도 / 주요 속성                                                                  |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `Button`                                                                    | `variant="primary \| secondary \| ghost \| row"`, `size="sm \| md \| lg \| none"` |
-| `IconButton`                                                                | 아이콘 동작. `label` 필수, `size="sm \| md"`                                      |
-| `Select`                                                                    | 네이티브 선택 메뉴. 일반 select 속성과 ref 전달                                   |
-| `TextInput`                                                                 | 네이티브 텍스트 입력. 일반 input 속성과 ref 전달                                  |
-| `Slider`                                                                    | 네이티브 range 입력. min·max·step·value·onChange 전달                             |
-| `Switch`                                                                    | `checked`, `onCheckedChange`; 접근성 이름 전달                                    |
-| `RadioCard`                                                                 | name·value·checked·onChange·label, 선택적인 preview                               |
-| `SettingsSection`                                                           | 제목과 묶음. `divided`로 앞 구분선 표시                                           |
-| `SettingsRow`                                                               | 레이블·설명·컨트롤 정렬. `controlId`로 연결                                       |
-| `Kbd`, `Badge`                                                              | 단축키와 짧은 상태/파일 종류                                                      |
+| 컴포넌트                                                                               | 용도 / 주요 속성                                                                  |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `Button`                                                                               | `variant="primary \| secondary \| ghost \| row"`, `size="sm \| md \| lg \| none"` |
+| `IconButton`                                                                           | 아이콘 동작. `label` 필수, `size="sm \| md"`                                      |
+| `Select`                                                                               | 네이티브 선택 메뉴. 일반 select 속성과 ref 전달                                   |
+| `TextInput`                                                                            | 네이티브 텍스트 입력. 일반 input 속성과 ref 전달                                  |
+| `Slider`                                                                               | 네이티브 range 입력. min·max·step·value·onChange 전달                             |
+| `Switch`                                                                               | `checked`, `onCheckedChange`; 접근성 이름 전달                                    |
+| `RadioCard`                                                                            | name·value·checked·onChange·label, 선택적인 preview                               |
+| `SettingsSection`                                                                      | 제목과 묶음. `divided`로 앞 구분선 표시                                           |
+| `SettingsRow`                                                                          | 레이블·설명·컨트롤 정렬. `controlId`로 연결                                       |
+| `Kbd`, `Badge`                                                                         | 단축키와 짧은 상태/파일 종류                                                      |
 | `SidebarIcon`, `SettingsIcon`, `SearchIcon`, `ChevronLeftIcon`, `CloseIcon`, `PinIcon` | 공통 SVG 아이콘                                                                   |
 
 일반 버튼 높이는 sm 28px, md 36px, lg 44px이다. 앱바 아이콘은 28px,
@@ -181,6 +181,11 @@ import { Button, Kbd, Select, SettingsRow, Switch } from './ui'
 - PDF 페이지 탐색은 기존 `Button`과 `text-ui-meta`를 사용한다. PDF 화면은 불투명한 `panel`, 페이지는 흰색으로 유지한다.
   투명 텍스트 레이어는 글자를 중복해서 그리지 않고, 선택 영역에 `focus/35`만 표시한다.
   모두 선택은 현재 페이지에만 적용하며 페이지·배율 변경 시 선택을 지운다.
+  PDF 검색도 같은 작은 패널을 사용하며, 전체 페이지를 계산하는 동안 결과 개수 자리에 짧은 상태만 표시한다.
+  검색 강조는 텍스트 레이어의 별도 CSS Highlight로 얹는다. 원래 글자를 중복해서 그리지 않고,
+  `search-match/30`·`search-active/45`의 반투명 배경으로 캔버스 글자의 대비를 유지한다.
+  결과 선택 시 페이지를 바꾸고 가로·세로 스크롤을 맞추며, 배율·회전은 텍스트 레이어의 좌표를 따른다.
+  검색 입력에서 모두 선택하면 검색어만 선택하고, 닫을 때 현재 PDF 페이지로 포커스를 복원한다.
 
 - 홈 파일 목록은 `Pinned`와 `Recent`의 작은 제목으로 구분하고 비어 있는 영역은 숨긴다.
   두 영역은 하나의 스크롤 영역을 공유하며 32px 간격으로 구분한다. 별도 카드나 구분선을 추가하지 않는다.

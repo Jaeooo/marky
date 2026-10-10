@@ -10,6 +10,7 @@ import HtmlView from './components/HtmlView'
 import SettingsPage from './components/SettingsPage'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import { useDocumentSearch } from './search/useDocumentSearch'
+import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
 import type { ReadingPosition } from '../../shared/reading-position'
@@ -84,12 +85,23 @@ export default function App(): JSX.Element {
   })
   const scrollRef = useRef<HTMLDivElement>(null)
   const articleRef = useRef<HTMLElement>(null)
-  const search = useDocumentSearch({
+  const markdownSearch = useDocumentSearch({
     articleRef,
     scrollRef,
     documentKey: file?.path ?? null,
     suspended: settingsOpen
   })
+  const [pdfSearch, setPdfSearch] = useState<{
+    path: string
+    controller: DocumentSearchController
+  } | null>(null)
+  const handlePdfSearchChange = useCallback(
+    (path: string, controller: DocumentSearchController) => {
+      setPdfSearch({ path, controller })
+    },
+    []
+  )
+  const search = pdf && pdfSearch?.path === pdf.path ? pdfSearch.controller : markdownSearch
 
   const openSearch = search.openSearch
   useEffect(
@@ -306,6 +318,11 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
+      const editable = document.activeElement
+      if (editable instanceof HTMLInputElement || editable instanceof HTMLTextAreaElement) {
+        editable.select()
+        return
+      }
       const article = scrollRef.current?.querySelector('article')
       if (!article) return
       const content = article.querySelector('.pdf-text-layer') ?? article
@@ -389,19 +406,21 @@ export default function App(): JSX.Element {
             canZoomOut={zoomIndex > 0}
             canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
             onZoom={changeZoom}
-            onFind={file ? search.openSearch : undefined}
+            onFind={file || pdf ? search.openSearch : undefined}
             findOpen={search.isOpen}
             settingsOpen={false}
             onToggleSettings={() => setSettingsOpen((open) => !open)}
           />
 
-          {file && search.isOpen && (
+          {(file || pdf) && search.isOpen && (
             <div className="absolute right-3 top-12 z-20 w-80 max-w-[calc(100%-24px)]">
               <DocumentSearchBar
                 query={search.query}
                 activeIndex={search.activeIndex}
                 total={search.total}
                 focusRequest={search.focusRequest}
+                pending={search.pending}
+                failed={search.failed}
                 onQueryChange={search.updateQuery}
                 onMove={search.move}
                 onClose={search.closeSearch}
@@ -421,6 +440,8 @@ export default function App(): JSX.Element {
                 path={pdf.path}
                 initialPosition={pdf.position}
                 zoom={zoom}
+                suspended={settingsOpen}
+                onSearchChange={handlePdfSearchChange}
               />
             ) : html ? (
               <HtmlView url={html.url} zoom={zoom} />

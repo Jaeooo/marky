@@ -78,6 +78,8 @@
     "placeholder": "문서에서 찾기",
     "openHint": "문서에서 찾기 ({{shortcut}})",
     "noResults": "결과 없음",
+    "pending": "검색 중…",
+    "unavailable": "검색 불가",
     "previous": "이전 검색 결과",
     "previousHint": "이전 검색 결과 (Shift+Enter)",
     "next": "다음 검색 결과",
@@ -132,7 +134,7 @@
     },
     "shortcuts": {
       "title": "키보드 단축키",
-      "hint": "검색·인쇄는 마크다운과 텍스트에서, 투명도 조절은 클리어 테마에서 사용할 수 있어요.",
+      "hint": "검색은 마크다운·텍스트·PDF에서, 인쇄는 마크다운·텍스트에서 사용할 수 있어요. 투명도 조절은 클리어 테마에서 가능해요.",
       "files": "파일과 설정",
       "document": "문서와 화면",
       "search": "검색 중",

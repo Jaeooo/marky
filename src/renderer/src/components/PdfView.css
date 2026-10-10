@@ -54,6 +54,16 @@
   background: transparent;
 }
 
+.pdf-text-layer ::highlight(marky-pdf-search-match) {
+  color: transparent;
+  background: rgb(var(--color-search-match) / 0.3);
+}
+
+.pdf-text-layer ::highlight(marky-pdf-search-active) {
+  color: transparent;
+  background: rgb(var(--color-search-active) / 0.45);
+}
+
 .pdf-text-layer[data-main-rotation='90'] {
   transform: rotate(90deg) translateY(-100%);
 }

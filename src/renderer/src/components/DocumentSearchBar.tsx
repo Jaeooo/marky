@@ -8,6 +8,8 @@ export interface DocumentSearchBarProps {
   activeIndex: number
   total: number
   focusRequest: number
+  pending?: boolean
+  failed?: boolean
   onQueryChange: (query: string) => void
   onMove: (direction: 1 | -1) => void
   onClose: () => void
@@ -18,6 +20,8 @@ export default function DocumentSearchBar({
   activeIndex,
   total,
   focusRequest,
+  pending = false,
+  failed = false,
   onQueryChange,
   onMove,
   onClose
@@ -31,9 +35,13 @@ export default function DocumentSearchBar({
   }, [focusRequest])
 
   const status = query.trim()
-    ? total
-      ? `${activeIndex + 1} / ${total}`
-      : t('search.noResults')
+    ? failed
+      ? t('search.unavailable')
+      : pending
+        ? t('search.pending')
+        : total
+          ? `${activeIndex + 1} / ${total}`
+          : t('search.noResults')
     : ''
 
   return (
@@ -47,7 +55,7 @@ export default function DocumentSearchBar({
           onClose()
         } else if (event.key === 'Enter' && event.target === inputRef.current) {
           event.preventDefault()
-          onMove(event.shiftKey ? -1 : 1)
+          if (total && !pending && !failed) onMove(event.shiftKey ? -1 : 1)
         }
       }}
     >
@@ -75,7 +83,7 @@ export default function DocumentSearchBar({
         <IconButton
           size="sm"
           onClick={() => onMove(-1)}
-          disabled={!total}
+          disabled={!total || pending || failed}
           label={t('search.previous')}
           title={t('search.previousHint')}
         >
@@ -84,7 +92,7 @@ export default function DocumentSearchBar({
         <IconButton
           size="sm"
           onClick={() => onMove(1)}
-          disabled={!total}
+          disabled={!total || pending || failed}
           label={t('search.next')}
           title={t('search.nextHint')}
         >
