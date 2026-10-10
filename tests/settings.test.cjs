@@ -11,9 +11,49 @@ test('existing settings gain reading defaults without losing theme, opacity or z
   const previous = { theme: 'clear', clearAppearance: 'dark', opacity: 0.6, defaultZoom: 1.25 }
   assert.deepEqual(plain(normalizeSettings(previous)), {
     ...previous,
+    language: 'system',
     readingWidth: 'standard',
     lineSpacing: 'standard'
   })
+})
+
+test('language choice survives storage, defaults for old files, and rejects invalid patches', () => {
+  for (const language of ['system', 'en', 'ko']) {
+    const saved = { ...plain(DEFAULT_SETTINGS), language }
+    assert.deepEqual(plain(normalizeSettings(JSON.parse(JSON.stringify(saved)))), saved)
+    assert.equal(isSettingsPatch({ language }), true)
+  }
+  for (const language of ['ja', 'ko-KR', null, 1]) {
+    assert.equal(normalizeSettings({ language, theme: 'dark' }).language, 'system')
+    assert.equal(normalizeSettings({ language, theme: 'dark' }).theme, 'dark')
+    assert.equal(isSettingsPatch({ language, theme: 'dark' }), false)
+  }
+})
+
+const { resolveAppLanguage, createI18n } = loadTs(resolve('src/shared/i18n.ts'), {
+  i18next: { default: require('i18next') },
+  './locales/en.json': { default: require('../src/shared/locales/en.json') },
+  './locales/ko.json': { default: require('../src/shared/locales/ko.json') }
+})
+
+test('explicit language overrides the OS, system narrows locales with an English fallback', () => {
+  assert.equal(resolveAppLanguage('ko', 'en-US'), 'ko')
+  assert.equal(resolveAppLanguage('en', 'ko-KR'), 'en')
+  assert.equal(resolveAppLanguage('system', 'ko_KR'), 'ko')
+  assert.equal(resolveAppLanguage('system', 'en-GB'), 'en')
+  assert.equal(resolveAppLanguage('system', 'ja-JP'), 'en')
+  assert.equal(resolveAppLanguage('system', undefined), 'en')
+})
+
+test('shared resources update UI and menu strings synchronously when the language changes', async () => {
+  const instance = createI18n('en')
+  assert.equal(instance.t('settings.general'), 'General')
+  const changed = instance.changeLanguage('ko')
+  assert.equal(instance.t('settings.general'), '일반')
+  assert.equal(instance.t('menu.file'), '파일')
+  await changed
+  await instance.changeLanguage('en')
+  assert.equal(instance.t('menu.file'), 'File')
 })
 
 test('damaged reading preferences fall back independently while valid values survive JSON storage', () => {

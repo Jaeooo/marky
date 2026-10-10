@@ -8,6 +8,8 @@ export const READING_WIDTHS = ['narrow', 'standard', 'wide'] as const
 export type ReadingWidth = (typeof READING_WIDTHS)[number]
 export const LINE_SPACINGS = ['compact', 'standard', 'relaxed'] as const
 export type LineSpacing = (typeof LINE_SPACINGS)[number]
+export const LANGUAGE_MODES = ['system', 'ko', 'en'] as const
+export type LanguageMode = (typeof LANGUAGE_MODES)[number]
 export interface ThemeState {
   dark: boolean
   mode: ThemeMode
@@ -15,6 +17,7 @@ export interface ThemeState {
 }
 
 export interface AppSettings {
+  language: LanguageMode
   theme: ThemeMode
   opacity: number
   defaultZoom: number
@@ -27,6 +30,7 @@ export const MIN_OPACITY = 0.2
 export const MAX_OPACITY = 1
 export const OPACITY_STEP = 0.05
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'system',
   theme: 'system',
   opacity: 0.8,
   defaultZoom: 1,
@@ -38,6 +42,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export function normalizeSettings(value: unknown): AppSettings {
   const saved = value && typeof value === 'object' ? (value as Partial<AppSettings>) : {}
   return {
+    language: LANGUAGE_MODES.includes(saved.language!)
+      ? saved.language!
+      : DEFAULT_SETTINGS.language,
     theme: THEME_MODES.includes(saved.theme as ThemeMode) ? saved.theme! : DEFAULT_SETTINGS.theme,
     opacity:
       typeof saved.opacity === 'number' && Number.isFinite(saved.opacity)
@@ -61,6 +68,7 @@ export function normalizeSettings(value: unknown): AppSettings {
 export function isSettingsPatch(value: unknown): value is Partial<AppSettings> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   return Object.entries(value).every(([key, setting]) => {
+    if (key === 'language') return LANGUAGE_MODES.includes(setting)
     if (key === 'theme') return THEME_MODES.includes(setting)
     if (key === 'opacity') return typeof setting === 'number' && Number.isFinite(setting)
     if (key === 'defaultZoom') return DOCUMENT_ZOOM_STEPS.includes(setting)

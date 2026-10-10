@@ -5,6 +5,7 @@ import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
+import type { Language } from '../shared/i18n'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 export type { RecentEntry } from '../shared/recent-files'
 
@@ -33,8 +34,13 @@ const locale =
   process.argv.find((a) => a.startsWith('--app-locale='))?.slice('--app-locale='.length) ?? 'en'
 
 const api = {
-  /** UI language ('en' | 'ko'), already resolved from the OS locale. */
+  /** Initial UI language ('en' | 'ko'), resolved from saved settings and the OS locale. */
   locale,
+  onLocaleUpdated: (cb: (locale: Language) => void): Unsubscribe => {
+    const listener = (_e: unknown, locale: Language): void => cb(locale)
+    ipcRenderer.on('locale:updated', listener)
+    return () => ipcRenderer.removeListener('locale:updated', listener)
+  },
   isOutputWindow: process.argv.includes('--document-output'),
   getOutputDocument: (): Promise<OutputDocument> => ipcRenderer.invoke('output:document'),
   outputReady: (error?: string): void => ipcRenderer.send('output:ready', error),

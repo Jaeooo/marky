@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from 'fs'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
-import { createI18n } from '../shared/i18n'
+import { createI18n, resolveAppLanguage } from '../shared/i18n'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
@@ -52,7 +52,14 @@ import {
 let i18n = createI18n(undefined)
 
 function initI18n(): void {
-  i18n = createI18n(app.getLocale() || app.getPreferredSystemLanguages()[0])
+  i18n = createI18n(settingsLanguage())
+}
+
+function settingsLanguage(): string {
+  return resolveAppLanguage(
+    settings.language,
+    app.getLocale() || app.getPreferredSystemLanguages()[0]
+  )
 }
 
 function t(key: string, values?: Record<string, unknown>): string {
@@ -128,6 +135,11 @@ function updateSettings(patch: Partial<AppSettings>): AppSettings {
   writeFileSync(settingsFilePath, JSON.stringify(next, null, 2))
   const previous = settings
   settings = next
+  if (next.language !== previous.language) {
+    void i18n.changeLanguage(settingsLanguage())
+    broadcast('locale:updated', i18n.language)
+    Menu.setApplicationMenu(buildMenu())
+  }
   if (next.theme !== previous.theme || next.clearAppearance !== previous.clearAppearance)
     applyTheme()
   else if (next.opacity !== previous.opacity) broadcast('theme:updated', themeState())
@@ -833,6 +845,8 @@ app.whenReady().then(() => {
     const win = BrowserWindow.fromWebContents(e.sender)
     if (!win) return
     readyWindows.add(win.id)
+    // Also covers a renderer reload or a language change while it was loading.
+    win.webContents.send('locale:updated', i18n.language)
     const queued = pendingFiles.get(win.id)
     if (queued !== undefined) {
       pendingFiles.delete(win.id)

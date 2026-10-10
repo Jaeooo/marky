@@ -4,6 +4,7 @@ import type { AppSettings } from '../../../shared/settings'
 import { Button, ChevronLeftIcon } from './ui'
 import AppearanceSettings from './settings/AppearanceSettings'
 import ReadingSettings from './settings/ReadingSettings'
+import GeneralSettings from './settings/GeneralSettings'
 
 interface Props {
   settings: AppSettings
@@ -21,7 +22,7 @@ export default function SettingsPage({
   onClose
 }: Props): JSX.Element {
   const { t } = useTranslation()
-  const [page, setPage] = useState<'appearance' | 'reading'>('appearance')
+  const [page, setPage] = useState<'general' | 'appearance' | 'reading'>('general')
   const [error, setError] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -46,9 +47,9 @@ export default function SettingsPage({
         <div className="grid gap-8 md:grid-cols-[9rem_minmax(0,1fr)]">
           <nav
             aria-label={t('settings.navigation')}
-            className="flex gap-1 self-start md:sticky md:top-8 md:flex-col"
+            className="flex flex-wrap gap-1 self-start md:sticky md:top-8 md:flex-col"
           >
-            {(['appearance', 'reading'] as const).map((category) => (
+            {(['general', 'appearance', 'reading'] as const).map((category) => (
               <Button
                 key={category}
                 aria-current={page === category ? 'page' : undefined}
@@ -71,7 +72,9 @@ export default function SettingsPage({
               {t(`settings.${page}`)}
             </h1>
 
-            {page === 'appearance' ? (
+            {page === 'general' ? (
+              <GeneralSettings settings={settings} onChange={update} />
+            ) : page === 'appearance' ? (
               <AppearanceSettings settings={settings} onChange={update} />
             ) : (
               <ReadingSettings

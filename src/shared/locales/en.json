@@ -123,6 +123,8 @@
     "openHint": "Settings ({{shortcut}})",
     "back": "Back",
     "navigation": "Settings categories",
+    "general": "General",
+    "language": "Language",
     "appearance": "Appearance",
     "theme": "Theme",
     "themes": {

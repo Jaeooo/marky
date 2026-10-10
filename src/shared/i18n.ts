@@ -1,6 +1,7 @@
 import i18next, { type i18n } from 'i18next'
 import en from './locales/en.json'
 import ko from './locales/ko.json'
+import type { LanguageMode } from './settings'
 
 export const SUPPORTED_LANGUAGES = ['en', 'ko'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
@@ -13,6 +14,13 @@ export const resources = { en: { translation: en }, ko: { translation: ko } }
 export function resolveLanguage(locale: string | undefined): Language {
   const base = (locale ?? '').toLowerCase().split(/[-_]/)[0]
   return SUPPORTED_LANGUAGES.includes(base as Language) ? (base as Language) : FALLBACK_LANGUAGE
+}
+
+export function resolveAppLanguage(
+  preference: LanguageMode,
+  systemLocale: string | undefined
+): Language {
+  return preference === 'system' ? resolveLanguage(systemLocale) : preference
 }
 
 /**
