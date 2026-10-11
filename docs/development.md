@@ -48,7 +48,7 @@ src/
 ```bash
 npm run typecheck
 npm run lint
-npm run test:search  # 본문 검색·HTML 준비 대기·요청 취소·결과 순환 회귀 검사
+npm run test:search  # 본문 인덱스·가시성·갱신·문서 전환·HTML 검색 회귀 검사
 npm run test:headings # 목차 위치·마지막 절·확대 배율 회귀 검사
 npm run test:reading # 저장·재시작·스크롤 복원 회귀 검사
 npm run test:pdf # PDF 배율·회전·텍스트 레이어·검색 정규화·결과 순환·취소 회귀 검사
@@ -59,8 +59,14 @@ npm run test:code # 코드 구분·Shiki 양 테마·별칭·원문·큰 블록�
 npm run test:media # 이미지 진입점·링크 유지·다이어그램 화면 맞춤 검사
 npm run test:navigation # 문서 링크·방문별 복원·분기·실패·취소·창별 기록 검사
 npm run test:quick-open # 파일명·경로·고정 우선순위·한글·Windows 경로 검사
+npm run perf:fixtures # /tmp/marky-performance 에 대용량 재현 문서 생성
 npm run format
 ```
+
+대용량 문서의 재현 순서와 측정 결과는 [성능 기록](performance.md)에 둔다.
+Markdown 검색은 검색창이 열려 있는 동안 본문 인덱스를 재사용하며 DOM·가시성·크기 변경에 무효화한다.
+Shiki 토큰화는 MessageChannel로 블록 사이에 작업을 넘기고 AbortSignal로 이전 문서 작업을 취소한다.
+목차의 DOM 변경 갱신은 100ms 동안 모으며 실제 스크롤과 크기 변경은 즉시 처리한다.
 
 HTML 검색은 격리된 webview의 `findInPage` / `found-in-page`를 사용하며 문서 스크립트를 실행하지 않는다.
 Electron의 `findNext`는 새 검색에서 `true`, 결과 이동에서 `false`다.

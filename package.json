@@ -29,7 +29,8 @@
     "test:code": "node --test tests/code-blocks.test.cjs",
     "test:media": "node --test tests/media-preview.test.cjs",
     "test:navigation": "node --test tests/document-navigation.test.cjs",
-    "test:quick-open": "node --test tests/quick-open.test.cjs"
+    "test:quick-open": "node --test tests/quick-open.test.cjs",
+    "perf:fixtures": "node scripts/generate-performance-fixtures.cjs"
   },
   "dependencies": {
     "chokidar": "^4.0.3",
