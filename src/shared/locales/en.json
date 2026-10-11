@@ -76,6 +76,10 @@
     "nextPage": "Next page",
     "pdfPage": "PDF page {{page}}"
   },
+  "navigation": {
+    "back": "Go back",
+    "forward": "Go forward"
+  },
   "search": {
     "title": "Find in document",
     "placeholder": "Find in document",

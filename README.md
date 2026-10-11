@@ -5,7 +5,7 @@
 ## 주요 기능
 
 - Markdown 표·수식·코드·Mermaid 다이어그램과 저장 시 자동 새로고침
-- 문서 검색, 현재 위치를 표시하는 목차, 확대·축소와 읽던 위치 복원
+- 문서 검색·링크 탐색, 현재 위치를 표시하는 목차, 확대·축소와 읽던 위치 복원
 - PDF 페이지 탐색·텍스트 선택·복사, 읽기 전용 HTML 뷰어
 - 최근 파일 고정, 멀티 윈도우, 라이트·다크·클리어 테마와 설정
 
@@ -32,6 +32,7 @@ npm run test:reading
 npm run test:pdf
 npm run test:recent
 npm run test:settings
+npm run test:navigation
 ```
 
 macOS 아이콘 빌드에는 Xcode 26 이상의 `actool`이 필요하다.

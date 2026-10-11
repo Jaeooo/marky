@@ -57,6 +57,7 @@ npm run test:settings # 기존 설정 호환·언어·단축키·복원 확인/�
 npm run test:output # 인쇄·PDF 준비·취소·실패·IPC·임시 창 정리 검사
 npm run test:code # 코드 구분·Shiki 양 테마·별칭·원문·큰 블록·일반 텍스트 검사
 npm run test:media # 이미지 진입점·링크 유지·다이어그램 화면 맞춤 검사
+npm run test:navigation # 문서 링크·방문별 복원·분기·실패·취소·창별 기록 검사
 npm run format
 ```
 
@@ -71,6 +72,18 @@ Electron의 `findNext`는 새 검색에서 `true`, 결과 이동에서 `false`�
 언어를 추측하지 않으며 20만 UTF-16 코드 단위가 넘는 블록, 1만 자가 넘는 줄은 토큰화를 생략한다. 로딩 실패 시 원문으로 돌아간다.
 출력은 기존 `data-render-pending` 준비 대기로 하이라이트 완료를 기다린다.
 `tests/fixtures/code-highlighting.md`로 양 테마, 코드 복사·검색, 파일 저장 후 갱신, Mermaid와 밝은 PDF 출력을 확인한다.
+
+문서 링크와 우클릭 메뉴는 `main/document-links.ts`의 경로 해석을 공유한다.
+Markdown의 `href`는 소스 파일 기준으로 표시하고, 클릭은 preload API를 통해 main에 전달한다.
+main이 소유한 현재 문서 경로를 기준으로 다시 해석하며 웹·메일 주소와 지원하는 로컬 문서만 연다.
+앱의 webContents는 [Electron의 `will-navigate`](https://www.electronjs.org/docs/latest/api/web-contents#event-will-navigate)에서 기본 페이지 이동을 차단해 React 화면을 유지한다.
+
+`main/document-navigation.ts`는 창별로 경로·제목 주소·읽던 위치만 최대 100개 보관한다.
+기존 파일 로더와 읽던 위치 저장을 재사용하며 새 문서가 성공적으로 준비된 뒤에만 기록을 변경한다.
+열기 실패는 현재 문서와 기록을 유지하고, 홈·창 닫기는 진행 중인 파일 읽기의 뒤늦은 결과도 취소한다.
+Markdown 제목 링크는 기존 스크롤 복원 훅에서 초기 레이아웃과 늦게 로드된 이미지 크기를 반영한다.
+이동 기록은 메모리에만 있고 파일별 읽던 위치 저장 형식은 그대로 유지한다.
+`tests/fixtures/navigation/start.md`로 한글·공백·제목 링크, 125% 배율에서 돌아오기, 없는 파일과 웹 링크를 확인한다.
 
 ## 빌드
 

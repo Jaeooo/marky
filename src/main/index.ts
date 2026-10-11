@@ -10,10 +10,10 @@ import {
   session
 } from 'electron'
 import type { MenuItemConstructorOptions, WebContents } from 'electron'
-import { join } from 'path'
-import { readFile } from 'fs/promises'
+import { join, resolve } from 'path'
+import { readFile, stat } from 'fs/promises'
 import { readFileSync, writeFileSync } from 'fs'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
 import { createI18n, resolveAppLanguage } from '../shared/i18n'
@@ -21,7 +21,14 @@ import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
 import { SHORTCUTS } from '../shared/shortcuts'
-import { normalizeReadingPosition } from '../shared/reading-position'
+import {
+  EMPTY_NAVIGATION,
+  isNavigationDirection,
+  type NavigationDirection
+} from '../shared/navigation'
+import { DocumentNavigation, type NavigationTarget } from './document-navigation'
+import { OPEN_EXT, resolveDocumentLink } from './document-links'
+import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
@@ -70,7 +77,6 @@ function t(key: string, values?: Record<string, unknown>): string {
 
 const PDF_EXT = /\.pdf$/i
 const HTML_EXT = /\.html?$/i
-const OPEN_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdx|txt|pdf|html?)$/i
 
 /** Session partition the sandboxed HTML <webview> renders under. Not
  * "persist:"-prefixed, so it's in-memory only and gone when the app quits —
@@ -82,6 +88,7 @@ const watchers = new Map<number, FSWatcher>()
 /** The open document path, owned by main, for each window. */
 const openDocs = new Map<number, string>()
 const documentViews = new Map<number, DocumentViewState>()
+const navigation = new Map<number, DocumentNavigation>()
 /** Files handed to us (Finder "open with", CLI args) before the app is ready. */
 const pendingOpenPaths: string[] = []
 let readingPositions: ReadingPositions
@@ -129,6 +136,7 @@ function applyTheme(): void {
   for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
   broadcast('theme:updated', themeState())
   Menu.setApplicationMenu(buildMenu())
+  syncDocumentMenu()
 }
 
 function updateSettings(patch: Partial<AppSettings>): AppSettings {
@@ -141,6 +149,7 @@ function updateSettings(patch: Partial<AppSettings>): AppSettings {
     void i18n.changeLanguage(settingsLanguage())
     broadcast('locale:updated', i18n.language)
     Menu.setApplicationMenu(buildMenu())
+    syncDocumentMenu()
   }
   if (next.theme !== previous.theme || next.clearAppearance !== previous.clearAppearance)
     applyTheme()
@@ -232,59 +241,77 @@ const pendingSettings = new Set<number>()
 
 /** Open a file in a window now, or as soon as its renderer is listening. */
 function openInWindow(win: BrowserWindow, filePath: string): void {
-  if (readyWindows.has(win.id)) void loadFile(win, filePath)
+  if (readyWindows.has(win.id)) void navigation.get(win.id)?.open(resolve(filePath))
   else pendingFiles.set(win.id, filePath)
 }
 
-async function loadFile(win: BrowserWindow, filePath: string): Promise<void> {
+async function loadFile(
+  win: BrowserWindow,
+  target: NavigationTarget,
+  isCurrent: () => boolean
+): Promise<{ position?: ReadingPosition } | null> {
+  const filePath = target.path
   try {
     if (PDF_EXT.test(filePath)) {
-      void watchers.get(win.id)?.close()
-      watchers.delete(win.id)
       const data = await readFile(filePath)
-      openDocs.set(win.id, filePath)
-      win.webContents.send('file:opened-pdf', {
-        path: filePath,
-        data,
-        position: readingPositions.get(filePath) ?? {
+      if (!isCurrent() || win.isDestroyed()) return null
+      const position = target.position ??
+        readingPositions.get(filePath) ?? {
           zoom: settings.defaultZoom,
           scrollTop: 0,
           scrollLeft: 0,
           page: 1
         }
+      void watchers.get(win.id)?.close()
+      watchers.delete(win.id)
+      openDocs.set(win.id, filePath)
+      win.webContents.send('file:opened-pdf', {
+        path: filePath,
+        data,
+        position
       })
       addRecent(filePath)
-      return
+      return { position }
     }
 
     if (HTML_EXT.test(filePath)) {
+      if (!(await stat(filePath)).isFile()) throw new Error('Not a file')
+      if (!isCurrent() || win.isDestroyed()) return null
       void watchers.get(win.id)?.close()
       watchers.delete(win.id)
       win.webContents.send('file:opened-html', {
         path: filePath,
-        url: pathToFileURL(filePath).href
+        url: pathToFileURL(filePath).href + (target.hash ?? '')
       })
       openDocs.set(win.id, filePath)
       addRecent(filePath)
-      return
+      return {}
     }
 
     const content = await readFile(filePath, 'utf-8')
+    if (!isCurrent() || win.isDestroyed()) return null
+    const position = target.position ??
+      readingPositions.get(filePath) ?? {
+        zoom: settings.defaultZoom,
+        scrollTop: 0,
+        scrollLeft: 0
+      }
     openDocs.set(win.id, filePath)
     win.webContents.send('file:opened', {
       path: filePath,
       content,
       baseUrl: pathToFileURL(filePath).href,
-      position: readingPositions.get(filePath) ?? {
-        zoom: settings.defaultZoom,
-        scrollTop: 0,
-        scrollLeft: 0
-      }
+      position,
+      // A new link targets its fragment; back/forward restores that visit's position.
+      hash: target.position ? undefined : target.hash
     })
     watchFile(win, filePath)
     addRecent(filePath)
+    return { position }
   } catch (err) {
-    dialog.showErrorBox(t('dialog.openFailedTitle'), String(err))
+    if (isCurrent() && !win.isDestroyed())
+      dialog.showErrorBox(t('dialog.openFailedTitle'), String(err))
+    return null
   }
 }
 
@@ -298,7 +325,7 @@ async function openFileDialog(win: BrowserWindow): Promise<void> {
       { name: 'All Files', extensions: ['*'] }
     ]
   })
-  if (!canceled && filePaths[0]) await loadFile(win, filePaths[0])
+  if (!canceled && filePaths[0]) await navigation.get(win.id)?.open(resolve(filePaths[0]))
 }
 
 /**
@@ -312,6 +339,7 @@ function closeOrHome(win: BrowserWindow): void {
     return
   }
   if (openDocs.has(win.id)) {
+    navigation.get(win.id)?.clear()
     void watchers.get(win.id)?.close()
     watchers.delete(win.id)
     openDocs.delete(win.id)
@@ -373,6 +401,19 @@ function syncDocumentMenu(): void {
     const outputItem = Menu.getApplicationMenu()?.getMenuItemById(id)
     if (outputItem) outputItem.enabled = canOutputDocument(BrowserWindow.getFocusedWindow())
   }
+  const win = BrowserWindow.getFocusedWindow()
+  const state =
+    win && !documentViews.get(win.id)?.settingsOpen
+      ? (navigation.get(win.id)?.state ?? EMPTY_NAVIGATION)
+      : EMPTY_NAVIGATION
+  const back = Menu.getApplicationMenu()?.getMenuItemById('navigate-back')
+  const forward = Menu.getApplicationMenu()?.getMenuItemById('navigate-forward')
+  if (back) back.enabled = state.canGoBack
+  if (forward) forward.enabled = state.canGoForward
+}
+
+function navigateDocument(win: BrowserWindow, direction: NavigationDirection): void {
+  if (!documentViews.get(win.id)?.settingsOpen) void navigation.get(win.id)?.move(direction)
 }
 
 function openSettings(): void {
@@ -395,32 +436,19 @@ function documentLink(
   guest?: WebContents
 ): { url: string; open?: () => void } | undefined {
   if (!href) return undefined
-  try {
-    const base = pathToFileURL(path)
-    const url = new URL(href, base)
-    if (['http:', 'https:', 'mailto:'].includes(url.protocol)) {
-      return { url: url.href, open: () => void shell.openExternal(url.href) }
-    }
-    if (url.protocol === 'file:') {
-      const target = fileURLToPath(url)
-      if (target === fileURLToPath(base) && url.hash) {
-        return {
-          url: url.href,
-          open: () => {
-            if (guest) void guest.loadURL(url.href)
-            else win.webContents.send('document:open-anchor', url.hash)
-          }
-        }
-      }
-      return {
-        url: url.href,
-        open: OPEN_EXT.test(target) ? () => openInWindow(win, target) : undefined
+  const link = resolveDocumentLink(path, href)
+  if (!link) return undefined
+  if (link.kind === 'external')
+    return { url: link.url, open: () => void shell.openExternal(link.url) }
+  if (link.kind === 'document')
+    return {
+      url: link.url,
+      open: () => {
+        if (guest && link.path === path && link.hash) void guest.loadURL(link.url)
+        else void navigation.get(win.id)?.open(link.path, link.hash)
       }
     }
-    return { url: url.href }
-  } catch {
-    return undefined
-  }
+  return { url: link.url }
 }
 
 function showDocumentContextMenu(
@@ -485,6 +513,16 @@ function createWindow(filePath?: string): BrowserWindow {
     }
   })
 
+  navigation.set(
+    win.id,
+    new DocumentNavigation(
+      (target, isCurrent) => loadFile(win, target, isCurrent),
+      (state) => {
+        if (!win.isDestroyed()) win.webContents.send('navigation:updated', state)
+        syncDocumentMenu()
+      }
+    )
+  )
   if (filePath) pendingFiles.set(win.id, filePath)
 
   applyWindowMaterial(win)
@@ -511,6 +549,8 @@ function createWindow(filePath?: string): BrowserWindow {
   })
 
   win.on('closed', () => {
+    navigation.get(win.id)?.clear()
+    navigation.delete(win.id)
     readingPositions.flush()
     void watchers.get(win.id)?.close()
     watchers.delete(win.id)
@@ -522,9 +562,12 @@ function createWindow(filePath?: string): BrowserWindow {
   })
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    const path = openDocs.get(win.id)
+    if (path) documentLink(win, path, url)?.open?.()
     return { action: 'deny' }
   })
+  // The React app stays loaded; source links are dispatched through the file API.
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
 
   // Lock down the HTML <webview>'s guest regardless of what the renderer
   // requests — the renderer is our own code, but this is the real security
@@ -741,6 +784,27 @@ function buildMenu(): Menu {
       label: t('menu.view'),
       submenu: [
         {
+          id: 'navigate-back',
+          label: t('navigation.back'),
+          accelerator: SHORTCUTS.back,
+          enabled: false,
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow()
+            if (win) navigateDocument(win, 'back')
+          }
+        },
+        {
+          id: 'navigate-forward',
+          label: t('navigation.forward'),
+          accelerator: SHORTCUTS.forward,
+          enabled: false,
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow()
+            if (win) navigateDocument(win, 'forward')
+          }
+        },
+        { type: 'separator' },
+        {
           label: t('menu.toggleSidebar'),
           accelerator: SHORTCUTS.sidebar,
           click: () => BrowserWindow.getFocusedWindow()?.webContents.send('sidebar:toggle')
@@ -871,14 +935,28 @@ app.whenReady().then(() => {
     const queued = pendingFiles.get(win.id)
     if (queued !== undefined) {
       pendingFiles.delete(win.id)
-      void loadFile(win, queued)
+      openInWindow(win, queued)
     }
+    win.webContents.send('navigation:updated', navigation.get(win.id)?.state ?? EMPTY_NAVIGATION)
     if (pendingSettings.delete(win.id)) win.webContents.send('settings:open')
   })
 
-  ipcMain.handle('file:open', async (e, p: string) => {
+  ipcMain.handle('file:open', async (e, p: unknown) => {
     const win = BrowserWindow.fromWebContents(e.sender)
-    if (win) await loadFile(win, p)
+    if (win && e.sender === win.webContents && typeof p === 'string')
+      await navigation.get(win.id)?.open(resolve(p))
+  })
+
+  ipcMain.handle('document:open-link', (e, href: unknown) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (!win || e.sender !== win.webContents || typeof href !== 'string') return
+    const path = openDocs.get(win.id)
+    if (path && !documentViews.get(win.id)?.settingsOpen) documentLink(win, path, href)?.open?.()
+  })
+  ipcMain.handle('navigation:move', (e, direction: unknown) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (win && e.sender === win.webContents && isNavigationDirection(direction))
+      navigateDocument(win, direction)
   })
 
   ipcMain.handle('dialog:open', async (e) => {
@@ -912,8 +990,10 @@ app.whenReady().then(() => {
     )
       return
     const position = normalizeReadingPosition(value)
-    if (position && Boolean(position.page) === PDF_EXT.test(path))
+    if (position && Boolean(position.page) === PDF_EXT.test(path)) {
       readingPositions.set(path, position)
+      navigation.get(win.id)?.updatePosition(path, position)
+    }
   })
 
   ipcMain.on('context-menu:show', (e, request: ContextMenuRequest) => {
@@ -944,7 +1024,7 @@ app.whenReady().then(() => {
   ipcMain.handle('recent:list', () => listRecent())
   ipcMain.handle('recent:open', (e, p: string) => {
     const win = BrowserWindow.fromWebContents(e.sender)
-    return win ? loadFile(win, p) : undefined
+    return win ? navigation.get(win.id)?.open(resolve(p)) : undefined
   })
   ipcMain.handle('recent:remove', (_e, p: string) => removeRecent(p))
   ipcMain.handle('recent:set-pinned', (e, path: unknown, pinned: unknown) => {

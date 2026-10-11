@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ZoomAction } from '../../../shared/zoom'
-import { Button, IconButton, SearchIcon, SettingsIcon, SidebarIcon } from './ui'
+import type { NavigationDirection, NavigationState } from '../../../shared/navigation'
+import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
+import { Button, ChevronLeftIcon, IconButton, SearchIcon, SettingsIcon, SidebarIcon } from './ui'
 import './Toolbar.css'
 
 interface Props {
@@ -21,6 +23,8 @@ interface Props {
   showDivider?: boolean
   onFind?: () => void
   findOpen?: boolean
+  navigation?: NavigationState
+  onNavigate?: (direction: NavigationDirection) => void
 }
 
 /**
@@ -44,6 +48,8 @@ export default function Toolbar({
   onToggleSettings,
   onFind,
   findOpen = false,
+  navigation,
+  onNavigate,
   showDivider = true
 }: Props): JSX.Element {
   const { t } = useTranslation()
@@ -85,8 +91,28 @@ export default function Toolbar({
           needs to clear the macOS traffic lights. */}
       <div
         ref={leadingRef}
-        className={`flex shrink-0 items-center ${reserveLeftInset ? (isMac ? 'pl-16' : 'pl-1') : ''}`}
+        className={`flex shrink-0 items-center gap-1 ${reserveLeftInset ? (isMac ? 'pl-16' : 'pl-1') : ''}`}
       >
+        {onNavigate && (
+          <div className="flex" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+            <IconButton
+              onClick={() => onNavigate('back')}
+              disabled={!navigation?.canGoBack}
+              label={t('navigation.back')}
+              title={`${t('navigation.back')} (${formatShortcut(SHORTCUTS.back, isMac)})`}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
+            <IconButton
+              onClick={() => onNavigate('forward')}
+              disabled={!navigation?.canGoForward}
+              label={t('navigation.forward')}
+              title={`${t('navigation.forward')} (${formatShortcut(SHORTCUTS.forward, isMac)})`}
+            >
+              <ChevronLeftIcon className="rotate-180" />
+            </IconButton>
+          </div>
+        )}
         {showSidebarToggle && (
           <IconButton
             onClick={onToggleSidebar}

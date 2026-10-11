@@ -6,6 +6,7 @@ interface Options {
   contentRef: RefObject<HTMLElement>
   documentKey: string | null
   initialPosition?: ReadingPosition
+  initialAnchor?: string
   zoom: number
   ready?: boolean
   onChange: (position: ReadingPosition) => void
@@ -17,6 +18,7 @@ export function useReadingScroll({
   contentRef,
   documentKey,
   initialPosition,
+  initialAnchor,
   zoom,
   ready = true,
   onChange
@@ -34,6 +36,7 @@ export function useReadingScroll({
     let restoring = true
     let appliedTop = 0
     let appliedLeft = 0
+    let anchorRestored = false
     const save = (): void =>
       changeRef.current({
         zoom: zoomRef.current,
@@ -43,10 +46,30 @@ export function useReadingScroll({
     const restore = (): void => {
       if (zoomRef.current !== (initialPosition?.zoom ?? openingZoom)) restoring = false
       if (!restoring) return
-      scroller.scrollTop = initialPosition?.scrollTop ?? 0
-      scroller.scrollLeft = initialPosition?.scrollLeft ?? 0
+      let anchor: HTMLElement | null = null
+      let id: string | undefined
+      if (initialAnchor !== undefined) {
+        try {
+          id = decodeURIComponent(initialAnchor.slice(1))
+          anchor = document.getElementById(id)
+        } catch {
+          // A malformed fragment falls back to the normal saved position.
+        }
+      }
+      if (anchor && content.contains(anchor)) {
+        anchor.scrollIntoView({ block: 'start' })
+        anchorRestored = true
+      } else if (id === '' || (id?.toLowerCase() === 'top' && !anchor)) {
+        scroller.scrollTop = 0
+        scroller.scrollLeft = 0
+        anchorRestored = true
+      } else {
+        scroller.scrollTop = initialPosition?.scrollTop ?? 0
+        scroller.scrollLeft = initialPosition?.scrollLeft ?? 0
+      }
       appliedTop = scroller.scrollTop
       appliedLeft = scroller.scrollLeft
+      if (anchorRestored) save()
     }
     const stopRestoring = (): void => {
       restoring = false
@@ -58,7 +81,8 @@ export function useReadingScroll({
         Math.abs(scroller.scrollLeft - appliedLeft) > 1
       )
         stopRestoring()
-      if (!restoring || scroller.scrollTop >= (initialPosition?.scrollTop ?? 0)) save()
+      if (anchorRestored || !restoring || scroller.scrollTop >= (initialPosition?.scrollTop ?? 0))
+        save()
     }
     restore()
     scroller.addEventListener('scroll', onScroll, { passive: true })
@@ -74,7 +98,7 @@ export function useReadingScroll({
         window.removeEventListener(event, stopRestoring)
       resize.disconnect()
     }
-  }, [documentKey, initialPosition, ready, scrollRef, contentRef])
+  }, [documentKey, initialPosition, initialAnchor, ready, scrollRef, contentRef])
 
   useEffect(() => {
     const scroller = scrollRef.current

@@ -17,6 +17,8 @@ const groups = [
     title: 'settings.shortcuts.document',
     entries: [
       ['search.title', SHORTCUTS.find],
+      ['navigation.back', SHORTCUTS.back],
+      ['navigation.forward', SHORTCUTS.forward],
       ['viewer.zoomIn', SHORTCUTS.zoomIn],
       ['viewer.zoomOut', SHORTCUTS.zoomOut],
       ['viewer.zoomReset', SHORTCUTS.zoomReset],

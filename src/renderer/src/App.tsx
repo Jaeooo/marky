@@ -14,6 +14,7 @@ import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
 import type { ReadingPosition } from '../../shared/reading-position'
+import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
 import type { ThemeState } from '../../preload'
 import {
@@ -32,6 +33,7 @@ interface OpenFile {
   content: string
   baseUrl?: string
   position?: ReadingPosition
+  hash?: string
 }
 
 interface OpenPdf {
@@ -61,6 +63,7 @@ export default function App(): JSX.Element {
   const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [mediaPreview, setMediaPreview] = useState<{
     media: PreviewMedia
     trigger: HTMLElement
@@ -173,6 +176,7 @@ export default function App(): JSX.Element {
   }, [settingsOpen])
 
   useEffect(() => {
+    const offNavigation = window.marky.onNavigationUpdated(setNavigation)
     const offOpened = window.marky.onFileOpened((data) => {
       setSettingsOpen(false)
       readingZoomAppliedRef.current = true
@@ -214,6 +218,7 @@ export default function App(): JSX.Element {
     // was queued by a Finder / CLI launch.
     void window.marky.notifyReady()
     return () => {
+      offNavigation()
       offOpened()
       offChanged()
       offClosed()
@@ -291,6 +296,7 @@ export default function App(): JSX.Element {
     contentRef: articleRef,
     documentKey: file?.path ?? null,
     initialPosition: file?.position,
+    initialAnchor: file?.hash,
     zoom,
     onChange: saveReadingScroll
   })
@@ -376,6 +382,22 @@ export default function App(): JSX.Element {
     })
   }
 
+  const onDocumentLink = (event: React.MouseEvent<HTMLDivElement>): void => {
+    if (!file || event.button === 2) return
+    const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null
+    if (!anchor || !articleRef.current?.contains(anchor)) return
+    event.preventDefault()
+    // Save before dispatch so a click immediately after scrolling/zooming captures this visit.
+    const scroller = scrollRef.current
+    if (scroller)
+      window.marky.saveReadingPosition(file.path, {
+        zoom,
+        scrollTop: scroller.scrollTop,
+        scrollLeft: scroller.scrollLeft
+      })
+    void window.marky.openDocumentLink(anchor.getAttribute('href') ?? '')
+  }
+
   return (
     <div
       className="app-surface relative flex h-screen bg-canvas text-ink"
@@ -413,6 +435,10 @@ export default function App(): JSX.Element {
             showSidebarToggle={!showSidebar && headings.length > 0}
             reserveLeftInset={!showSidebar}
             onToggleSidebar={toggleSidebar}
+            navigation={navigation}
+            onNavigate={
+              hasDocument ? (direction) => void window.marky.navigateDocument(direction) : undefined
+            }
             zoom={hasDocument ? zoom : undefined}
             canZoomOut={zoomIndex > 0}
             canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
@@ -442,6 +468,8 @@ export default function App(): JSX.Element {
           <div
             ref={scrollRef}
             onContextMenu={onDocumentContextMenu}
+            onClick={onDocumentLink}
+            onAuxClick={onDocumentLink}
             className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
           >
             {pdf ? (

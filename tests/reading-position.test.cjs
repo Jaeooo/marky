@@ -97,7 +97,7 @@ test('history is bounded and keeps the most recently updated files', (t) => {
   assert.deepEqual(plain(store.get('/new.md')), position)
 })
 
-function scrollHarness(initialPosition) {
+function scrollHarness(initialPosition, initialAnchor) {
   const window = new EventTarget()
   const scroller = new EventTarget()
   let maxTop = 1000
@@ -114,6 +114,11 @@ function scrollHarness(initialPosition) {
   let cursor = 0
   let resize
   const effects = []
+  const anchor = {
+    scrollIntoView: () => {
+      scroller.scrollTop = 240
+    }
+  }
   const react = {
     useRef: (value) => refs[cursor++] ?? (refs[cursor - 1] = { current: value }),
     useLayoutEffect: (fn) => effects.push(fn),
@@ -124,6 +129,7 @@ function scrollHarness(initialPosition) {
     { react },
     {
       window,
+      document: { getElementById: (id) => (id === '읽기-설정' ? anchor : null) },
       ResizeObserver: class {
         constructor(fn) {
           resize = fn
@@ -135,9 +141,10 @@ function scrollHarness(initialPosition) {
   )
   const options = {
     scrollRef: { current: scroller },
-    contentRef: { current: {} },
+    contentRef: { current: { contains: (node) => node === anchor } },
     documentKey: '/a.md',
     initialPosition,
+    initialAnchor,
     zoom: initialPosition?.zoom ?? 1,
     onChange: (value) => saves.push(plain(value))
   }
@@ -199,4 +206,28 @@ test('zoom changes save the latest scale without reapplying the opening position
   assert.equal(h.saves.at(-1).zoom, 2)
   assert.equal(h.scroller.scrollTop, 950)
   h.cleanup()
+})
+
+test('a fragment opens at its heading, saves that visit and yields to user scrolling', () => {
+  const h = scrollHarness(position, '#%EC%9D%BD%EA%B8%B0-%EC%84%A4%EC%A0%95')
+  assert.equal(h.scroller.scrollTop, 240)
+  assert.equal(h.saves.at(-1).scrollTop, 240)
+  h.window.dispatchEvent(new Event('wheel'))
+  h.scroll(700)
+  h.grow(2000)
+  assert.equal(h.scroller.scrollTop, 700)
+  h.cleanup()
+})
+
+test('empty/top fragments open at the top; missing or malformed fragments retain saved position', () => {
+  for (const hash of ['#', '#top']) {
+    const h = scrollHarness(position, hash)
+    assert.equal(h.scroller.scrollTop, 0)
+    h.cleanup()
+  }
+  for (const hash of ['#missing', '#%ZZ']) {
+    const h = scrollHarness(position, hash)
+    assert.equal(h.scroller.scrollTop, position.scrollTop)
+    h.cleanup()
+  }
 })

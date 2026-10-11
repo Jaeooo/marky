@@ -94,14 +94,16 @@ export default function MarkdownView({
         rehypePlugins={rehypePlugins as any}
         components={components}
         urlTransform={(url, key) => {
-          if (baseUrl && key === 'src') {
+          // File links are handled by the document API, never by browser navigation.
+          const safeUrl = key === 'href' && /^file:/i.test(url) ? url : defaultUrlTransform(url)
+          if (baseUrl && (key === 'src' || (key === 'href' && safeUrl))) {
             try {
-              return new URL(url, baseUrl).href
+              return new URL(key === 'src' ? url : safeUrl, baseUrl).href
             } catch {
               return ''
             }
           }
-          return defaultUrlTransform(url)
+          return safeUrl
         }}
       >
         {source}

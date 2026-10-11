@@ -6,6 +6,7 @@ import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
 import type { Language } from '../shared/i18n'
+import type { NavigationDirection, NavigationState } from '../shared/navigation'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 export type { RecentEntry } from '../shared/recent-files'
 
@@ -14,6 +15,7 @@ export interface FilePayload {
   content: string
   baseUrl?: string
   position?: ReadingPosition
+  hash?: string
 }
 
 export interface PdfPayload {
@@ -47,6 +49,14 @@ const api = {
 
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),
+  openDocumentLink: (href: string): Promise<void> => ipcRenderer.invoke('document:open-link', href),
+  navigateDocument: (direction: NavigationDirection): Promise<void> =>
+    ipcRenderer.invoke('navigation:move', direction),
+  onNavigationUpdated: (cb: (state: NavigationState) => void): Unsubscribe => {
+    const listener = (_e: unknown, state: NavigationState): void => cb(state)
+    ipcRenderer.on('navigation:updated', listener)
+    return () => ipcRenderer.removeListener('navigation:updated', listener)
+  },
   saveReadingPosition: (path: string, position: ReadingPosition): void =>
     ipcRenderer.send('reading:save', path, position),
   getTheme: (): Promise<ThemeState> => ipcRenderer.invoke('theme:get'),

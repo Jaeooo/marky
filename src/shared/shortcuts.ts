@@ -6,6 +6,8 @@ export const SHORTCUTS = {
   print: 'CmdOrCtrl+P',
   close: 'CmdOrCtrl+W',
   find: 'CmdOrCtrl+F',
+  back: 'CmdOrCtrl+[',
+  forward: 'CmdOrCtrl+]',
   sidebar: 'CmdOrCtrl+B',
   theme: 'CmdOrCtrl+Shift+L',
   moreTransparent: 'CmdOrCtrl+Alt+-',
