@@ -1,0 +1,101 @@
+.quick-open-overlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--color-ink));
+  overscroll-behavior: contain;
+}
+
+.quick-open {
+  display: flex;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  flex-direction: column;
+  margin: 64px auto 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgb(var(--color-control-line) / 0.5);
+  border-radius: var(--radius-card);
+  background: rgb(var(--color-canvas));
+  color: rgb(var(--color-ink));
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+}
+
+.quick-open-overlay::backdrop {
+  background: rgb(0 0 0 / 0.12);
+}
+
+.quick-open:focus-within {
+  border-color: rgb(var(--color-focus) / 0.25);
+}
+
+.quick-open-field {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-bottom: 1px solid rgb(var(--color-control-line) / 0.4);
+}
+
+.quick-open .quick-open-input,
+.quick-open .quick-open-input:focus-visible {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.quick-open-results {
+  max-height: 320px;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.quick-open-group {
+  padding: 8px 10px 4px;
+  color: rgb(var(--color-muted));
+  font-size: 11px;
+}
+
+.quick-open-option {
+  padding: 8px 10px;
+  border-radius: var(--radius-field);
+  cursor: pointer;
+}
+
+.quick-open-option[aria-selected='true'] {
+  background: rgb(var(--color-hover));
+}
+
+/* Keep the parent folder visible when a long absolute path is truncated. */
+.quick-open-path {
+  direction: rtl;
+  text-align: left;
+}
+
+.quick-open-empty,
+.quick-open-status {
+  margin: 0;
+  padding: 20px 10px;
+  color: rgb(var(--color-muted));
+  text-align: center;
+  font-size: 12px;
+}
+
+.quick-open-status {
+  padding: 6px 12px;
+}

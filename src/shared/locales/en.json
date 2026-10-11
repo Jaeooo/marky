@@ -192,5 +192,15 @@
     "diagram": "diagram",
     "fit": "Fit to window",
     "close": "Close preview"
+  },
+  "quickOpen": {
+    "title": "Quick Open…",
+    "placeholder": "Search recent and pinned files",
+    "close": "Close quick open",
+    "loading": "Loading files…",
+    "empty": "Open a file to add it here.",
+    "noResults": "No matching files",
+    "opening": "Opening…",
+    "failed": "Could not open files. Try again."
   }
 }

@@ -4,6 +4,7 @@ import Toolbar from './components/Toolbar'
 import EmptyState from './components/EmptyState'
 import MarkdownView from './components/MarkdownView'
 import MediaPreview from './components/MediaPreview'
+import QuickOpen from './components/QuickOpen'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import PdfView from './components/PdfView'
 import HtmlView from './components/HtmlView'
@@ -64,6 +65,11 @@ export default function App(): JSX.Element {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
+  const [quickOpen, setQuickOpen] = useState<{
+    trigger: HTMLElement | null
+    focusRequest: number
+  } | null>(null)
+  const closeQuickOpen = useCallback(() => setQuickOpen(null), [])
   const [mediaPreview, setMediaPreview] = useState<{
     media: PreviewMedia
     trigger: HTMLElement
@@ -113,10 +119,26 @@ export default function App(): JSX.Element {
   const { openSearch, closeSearch, isOpen: searchOpen } = search
   useEffect(
     () =>
-      window.marky.onDocumentFind(() => {
-        if (!mediaPreview) openSearch()
+      window.marky.onQuickOpen(() => {
+        if (mediaPreview) return
+        setQuickOpen((current) =>
+          current
+            ? { ...current, focusRequest: current.focusRequest + 1 }
+            : {
+                trigger:
+                  document.activeElement instanceof HTMLElement ? document.activeElement : null,
+                focusRequest: 0
+              }
+        )
       }),
-    [openSearch, mediaPreview]
+    [mediaPreview]
+  )
+  useEffect(
+    () =>
+      window.marky.onDocumentFind(() => {
+        if (!mediaPreview && !quickOpen) openSearch()
+      }),
+    [openSearch, mediaPreview, quickOpen]
   )
   useEffect(
     () =>
@@ -158,7 +180,10 @@ export default function App(): JSX.Element {
   }, [applySettings])
 
   useEffect(() => {
-    const offOpen = window.marky.onSettingsOpen(() => setSettingsOpen(true))
+    const offOpen = window.marky.onSettingsOpen(() => {
+      setQuickOpen(null)
+      setSettingsOpen(true)
+    })
     const offClose = window.marky.onSettingsClose(() => setSettingsOpen(false))
     return () => {
       offOpen()
@@ -178,6 +203,7 @@ export default function App(): JSX.Element {
   useEffect(() => {
     const offNavigation = window.marky.onNavigationUpdated(setNavigation)
     const offOpened = window.marky.onFileOpened((data) => {
+      setQuickOpen(null)
       setSettingsOpen(false)
       readingZoomAppliedRef.current = true
       setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(data.position?.zoom ?? defaultZoomRef.current))
@@ -191,12 +217,14 @@ export default function App(): JSX.Element {
       )
     )
     const offClosed = window.marky.onFileClosed(() => {
+      setQuickOpen(null)
       setFile(null)
       setPdf(null)
       setHtml(null)
       setHeadings([])
     })
     const offPdf = window.marky.onPdfOpened((data) => {
+      setQuickOpen(null)
       setSettingsOpen(false)
       readingZoomAppliedRef.current = true
       setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(data.position?.zoom ?? defaultZoomRef.current))
@@ -206,6 +234,7 @@ export default function App(): JSX.Element {
       setHeadings([])
     })
     const offHtml = window.marky.onHtmlOpened((data) => {
+      setQuickOpen(null)
       setSettingsOpen(false)
       readingZoomAppliedRef.current = true
       setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current))
@@ -320,9 +349,9 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     return window.marky.onDocumentZoom((action) => {
-      if (hasDocument && !settingsOpen && !mediaPreview) changeZoom(action)
+      if (hasDocument && !settingsOpen && !mediaPreview && !quickOpen) changeZoom(action)
     })
-  }, [hasDocument, settingsOpen, mediaPreview, changeZoom])
+  }, [hasDocument, settingsOpen, mediaPreview, quickOpen, changeZoom])
 
   useEffect(() => {
     window.marky.updateDocumentView({
@@ -547,6 +576,7 @@ export default function App(): JSX.Element {
         </div>
       )}
       {mediaPreview && <MediaPreview {...mediaPreview} onClose={closeMediaPreview} />}
+      {quickOpen && <QuickOpen {...quickOpen} onClose={closeQuickOpen} />}
     </div>
   )
 }

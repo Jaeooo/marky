@@ -118,6 +118,11 @@ const api = {
   },
 
   listRecent: (): Promise<RecentEntry[]> => ipcRenderer.invoke('recent:list'),
+  onQuickOpen: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('recent:quick-open', listener)
+    return () => ipcRenderer.removeListener('recent:quick-open', listener)
+  },
   openRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:open', path),
   removeRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:remove', path),
   setRecentPinned: (path: string, pinned: boolean): Promise<void> =>

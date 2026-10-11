@@ -726,6 +726,15 @@ function buildMenu(): Menu {
           accelerator: SHORTCUTS.open,
           click: () => openFileDialog(focusedOrNewWindow())
         },
+        {
+          label: t('quickOpen.title'),
+          accelerator: SHORTCUTS.quickOpen,
+          click: () => {
+            const win = BrowserWindow.getFocusedWindow()
+            if (win && readyWindows.has(win.id) && !isDocumentOutputWindow(win))
+              win.webContents.send('recent:quick-open')
+          }
+        },
         { type: 'separator' },
         {
           id: 'print-document',
@@ -1022,9 +1031,10 @@ app.whenReady().then(() => {
   })
 
   ipcMain.handle('recent:list', () => listRecent())
-  ipcMain.handle('recent:open', (e, p: string) => {
+  ipcMain.handle('recent:open', (e, p: unknown) => {
     const win = BrowserWindow.fromWebContents(e.sender)
-    return win ? navigation.get(win.id)?.open(resolve(p)) : undefined
+    if (!win || e.sender !== win.webContents || typeof p !== 'string') return
+    return navigation.get(win.id)?.open(resolve(p))
   })
   ipcMain.handle('recent:remove', (_e, p: string) => removeRecent(p))
   ipcMain.handle('recent:set-pinned', (e, path: unknown, pinned: unknown) => {

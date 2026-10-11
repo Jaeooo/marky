@@ -28,7 +28,8 @@
     "test:output": "node --test tests/document-output.test.cjs tests/output-preparation.test.cjs",
     "test:code": "node --test tests/code-blocks.test.cjs",
     "test:media": "node --test tests/media-preview.test.cjs",
-    "test:navigation": "node --test tests/document-navigation.test.cjs"
+    "test:navigation": "node --test tests/document-navigation.test.cjs",
+    "test:quick-open": "node --test tests/quick-open.test.cjs"
   },
   "dependencies": {
     "chokidar": "^4.0.3",

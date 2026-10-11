@@ -58,6 +58,7 @@ npm run test:output # 인쇄·PDF 준비·취소·실패·IPC·임시 창 정리
 npm run test:code # 코드 구분·Shiki 양 테마·별칭·원문·큰 블록·일반 텍스트 검사
 npm run test:media # 이미지 진입점·링크 유지·다이어그램 화면 맞춤 검사
 npm run test:navigation # 문서 링크·방문별 복원·분기·실패·취소·창별 기록 검사
+npm run test:quick-open # 파일명·경로·고정 우선순위·한글·Windows 경로 검사
 npm run format
 ```
 
@@ -84,6 +85,14 @@ main이 소유한 현재 문서 경로를 기준으로 다시 해석하며 웹·
 Markdown 제목 링크는 기존 스크롤 복원 훅에서 초기 레이아웃과 늦게 로드된 이미지 크기를 반영한다.
 이동 기록은 메모리에만 있고 파일별 읽던 위치 저장 형식은 그대로 유지한다.
 `tests/fixtures/navigation/start.md`로 한글·공백·제목 링크, 125% 배율에서 돌아오기, 없는 파일과 웹 링크를 확인한다.
+
+빠르게 열기는 네이티브 파일 메뉴의 `recent:quick-open` 이벤트로 App의 작은 모달을 연다.
+기존 `recent:list`·`recent:updated`와 `recent:open`을 재사용한다. 검색은 renderer에서만 수행하며 저장 형식이나 의존성을 추가하지 않는다.
+`recent/quick-open.ts`는 유니코드를 NFC로 맞추고 모든 검색어를 이름·경로에서 찾는다. 결과는 핀 우선·최근 열기 순서다.
+네이티브 `dialog`로 배경 포커스를 막고 combobox/listbox와 선택 항목 스크롤을 연결한다.
+한글 조합 중 Enter는 무시하며 중복 열기를 막고 파일이 실제로 열린 이벤트에서만 패널을 닫는다.
+실제 앱에서 홈·문서·설정의 `⌘K`, 화살표·Enter·Esc·바깥 클릭, 없는 결과, 같은 이름의 경로 구분,
+핀 변경의 창 간 반영, 열기 실패 후 문서·검색어 유지와 밝은·어두운·Clear 화면을 확인한다.
 
 ## 빌드
 

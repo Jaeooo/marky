@@ -7,6 +7,7 @@ const groups = [
     title: 'settings.shortcuts.files',
     entries: [
       ['menu.open', SHORTCUTS.open],
+      ['quickOpen.title', SHORTCUTS.quickOpen],
       ['menu.newWindow', SHORTCUTS.newWindow],
       ['menu.close', SHORTCUTS.close],
       ['output.print', SHORTCUTS.print],
