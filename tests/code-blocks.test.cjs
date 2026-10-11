@@ -1,12 +1,15 @@
 const assert = require('node:assert/strict')
 const { join } = require('node:path')
 const { test } = require('node:test')
+const { MessageChannel } = require('node:worker_threads')
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const loadTs = require('./helpers/load-ts.cjs')
 const { rehypeCodeBlocks } = loadTs(join(__dirname, '../src/renderer/src/markdown/code-blocks.ts'))
 const { codeLanguage, highlightCode } = loadTs(
-  join(__dirname, '../src/renderer/src/markdown/highlight-code.ts')
+  join(__dirname, '../src/renderer/src/markdown/highlight-code.ts'),
+  {},
+  { MessageChannel }
 )
 const { default: HighlightedCode, codeTokenElements } = loadTs(
   join(__dirname, '../src/renderer/src/components/HighlightedCode.tsx'),
@@ -115,6 +118,60 @@ test('language aliases and concurrent grammar requests highlight consistently', 
   assert.equal(codeLanguage('c++'), 'c++')
   assert.equal(codeLanguage('constructor'), null)
   assert.equal(codeLanguage('__proto__'), null)
+})
+
+test('highlighting yields between blocks and skips cancelled work without blocking later jobs', async () => {
+  const messages = []
+  const calls = []
+  const highlighter = {
+    loadLanguage: async () => {},
+    codeToTokens(source) {
+      calls.push(source)
+      if (source === 'broken') throw new Error('tokenizer failure')
+      return { tokens: [[{ content: source, offset: 0 }]] }
+    }
+  }
+  const { highlightCode: queuedHighlight } = loadTs(
+    join(__dirname, '../src/renderer/src/markdown/highlight-code.ts'),
+    {
+      'shiki/langs': { bundledLanguages: { ts: async () => ({}) } },
+      'shiki/core': { createHighlighterCore: async () => highlighter },
+      'shiki/engine/javascript': { createJavaScriptRegexEngine: () => ({}) },
+      '@shikijs/themes/light-plus': {},
+      '@shikijs/themes/dark-plus': {}
+    },
+    {
+      MessageChannel: class {
+        port1 = { onmessage: null, close() {} }
+        port2 = { postMessage: () => messages.push(() => this.port1.onmessage()), close() {} }
+      }
+    }
+  )
+  const controller = new AbortController()
+  const first = queuedHighlight('first', 'ts')
+  const cancelled = queuedHighlight('cancelled', 'ts', controller.signal)
+  const failed = queuedHighlight('broken', 'ts')
+  const failure = assert.rejects(failed, /tokenizer failure/)
+  const last = queuedHighlight('last', 'ts')
+  controller.abort()
+  const tick = () => new Promise((resolve) => setImmediate(resolve))
+  await tick()
+  assert.equal(messages.length, 1)
+  assert.deepEqual(calls, [])
+  messages.shift()()
+  await first
+  await tick()
+  assert.deepEqual(calls, ['first'])
+  assert.equal(await cancelled, null)
+  assert.equal(messages.length, 1)
+  messages.shift()()
+  await failure
+  await tick()
+  assert.deepEqual(calls, ['first', 'broken'])
+  assert.equal(messages.length, 1)
+  messages.shift()()
+  assert.equal((await last)[0][0].content, 'last')
+  assert.deepEqual(calls, ['first', 'broken', 'last'])
 })
 
 test('long lines, unsupported and very large snippets preserve readable source', async () => {

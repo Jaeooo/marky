@@ -51,17 +51,17 @@ export default function HighlightedCode({
 
   useEffect(() => {
     if (!eligible) return
-    let cancelled = false
-    void highlightCode(text, language).then(
+    const controller = new AbortController()
+    void highlightCode(text, language, controller.signal).then(
       (tokens) => {
-        if (!cancelled) setResult({ text, language, tokens })
+        if (!controller.signal.aborted) setResult({ text, language, tokens })
       },
       () => {
-        if (!cancelled) setResult({ text, language, tokens: null })
+        if (!controller.signal.aborted) setResult({ text, language, tokens: null })
       }
     )
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [text, language, eligible])
 

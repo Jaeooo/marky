@@ -20,6 +20,20 @@ export function codeLanguage(language?: string): BundledLanguage | null {
 
 let highlighter: Promise<HighlighterCore> | undefined
 const languages = new Map<string, Promise<void>>()
+let pendingHighlight: Promise<unknown> = Promise.resolve()
+
+/** Posted messages yield to input/paint without background timer clamping. */
+function yieldHighlightTask(): Promise<void> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => {
+      channel.port1.close()
+      channel.port2.close()
+      resolve()
+    }
+    channel.port2.postMessage(null)
+  })
+}
 
 function getHighlighter(): Promise<HighlighterCore> {
   return (highlighter ??= Promise.all([
@@ -37,11 +51,12 @@ function getHighlighter(): Promise<HighlighterCore> {
 /** Grammars are bundled locally and loaded once, only when a declared language is used. */
 export async function highlightCode(
   text: string,
-  language?: string
+  language?: string,
+  signal?: AbortSignal
 ): Promise<ThemedToken[][] | null> {
   const name = codeLanguage(language)
   // Large/minified snippets remain readable without spending time tokenizing them.
-  if (!name || text.length > MAX_HIGHLIGHT_LENGTH) return null
+  if (!name || text.length > MAX_HIGHLIGHT_LENGTH || signal?.aborted) return null
   const instance = await getHighlighter()
   let loading = languages.get(name)
   if (!loading) {
@@ -49,10 +64,19 @@ export async function highlightCode(
     languages.set(name, loading)
   }
   await loading
-  return instance.codeToTokens(text, {
-    lang: name,
-    themes: { light: 'light-plus', dark: 'dark-plus' },
-    defaultColor: false,
-    tokenizeMaxLineLength: 10_000
-  }).tokens
+  // A resolved grammar used to tokenize every block in one uninterrupted microtask burst.
+  // Give painting and input a turn between blocks, and skip documents already left behind.
+  const job = pendingHighlight.then(async () => {
+    if (signal?.aborted) return null
+    await yieldHighlightTask()
+    if (signal?.aborted) return null
+    return instance.codeToTokens(text, {
+      lang: name,
+      themes: { light: 'light-plus', dark: 'dark-plus' },
+      defaultColor: false,
+      tokenizeMaxLineLength: 10_000
+    }).tokens
+  })
+  pendingHighlight = job.catch(() => undefined)
+  return job
 }
