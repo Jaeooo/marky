@@ -33,6 +33,7 @@ export function useActiveHeading({
     const ids = new Set(headings.map((heading) => heading.id))
     let elements: HTMLElement[] = []
     let frame = 0
+    let mutationTimer: ReturnType<typeof setTimeout> | undefined
     const collectHeadings = (): void => {
       elements = Array.from(article.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')).filter(
         (heading) => ids.has(heading.id)
@@ -63,15 +64,19 @@ export function useActiveHeading({
     const resize = new ResizeObserver(schedule)
     resize.observe(scroller)
     resize.observe(article)
-    // Images and asynchronously rendered diagrams can move headings without scrolling.
+    // Coalesce token/diagram DOM bursts; scrolling and actual size changes stay immediate.
     const mutations = new MutationObserver(() => {
-      collectHeadings()
-      schedule()
+      clearTimeout(mutationTimer)
+      mutationTimer = setTimeout(() => {
+        collectHeadings()
+        schedule()
+      }, 100)
     })
     mutations.observe(article, { childList: true, subtree: true, characterData: true })
 
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(mutationTimer)
       scroller.removeEventListener('scroll', schedule)
       resize.disconnect()
       mutations.disconnect()

@@ -12,6 +12,7 @@ const output = ts.transpileModule(readFileSync(path, 'utf8'), {
 const exported = {}
 vm.runInNewContext(output, { exports: exported })
 const { findActiveHeading } = exported
+const loadTs = require('./helpers/load-ts.cjs')
 const viewport = { top: 40, height: 600, scrollTop: 0, scrollHeight: 2000 }
 
 test('the document title is current before the first heading reaches the reading line', () => {
@@ -96,4 +97,110 @@ test('screen coordinates work at enlarged and reduced document zoom', () => {
 test('missing headings and hidden viewports have no current location', () => {
   assert.equal(findActiveHeading([], viewport), null)
   assert.equal(findActiveHeading([{ id: 'title', top: 80 }], { ...viewport, height: 0 }), null)
+})
+
+test('async DOM bursts share one heading refresh while scrolling stays immediate and cleanup cancels work', () => {
+  let effect,
+    mutation,
+    scroll,
+    collections = 0,
+    measurements = 0,
+    nextId = 0
+  const frames = new Map(),
+    timers = new Map()
+  const element = {
+    id: 'title',
+    getBoundingClientRect: () => {
+      measurements++
+      return { top: 80 }
+    }
+  }
+  const { useActiveHeading } = loadTs(
+    join(__dirname, '../src/renderer/src/headings/useActiveHeading.ts'),
+    {
+      react: {
+        useState: () => [null, () => {}],
+        useEffect: (callback) => {
+          effect = callback
+        }
+      }
+    },
+    {
+      MutationObserver: class {
+        constructor(callback) {
+          mutation = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+      ResizeObserver: class {
+        observe() {}
+        disconnect() {}
+      },
+      requestAnimationFrame(callback) {
+        frames.set(++nextId, callback)
+        return nextId
+      },
+      cancelAnimationFrame(id) {
+        frames.delete(id)
+      },
+      setTimeout(callback) {
+        timers.set(++nextId, callback)
+        return nextId
+      },
+      clearTimeout(id) {
+        timers.delete(id)
+      }
+    }
+  )
+  useActiveHeading({
+    articleRef: {
+      current: {
+        querySelectorAll: () => {
+          collections++
+          return [element]
+        }
+      }
+    },
+    scrollRef: {
+      current: {
+        getBoundingClientRect: () => ({ top: 40 }),
+        clientTop: 0,
+        clientHeight: 600,
+        scrollTop: 0,
+        scrollHeight: 2000,
+        addEventListener: (_name, callback) => {
+          scroll = callback
+        },
+        removeEventListener() {}
+      }
+    },
+    documentKey: 'large.md',
+    headings: [{ id: 'title' }],
+    zoom: 1,
+    suspended: false
+  })
+  const cleanup = effect()
+  const flushFrames = () => {
+    const callbacks = [...frames.values()]
+    frames.clear()
+    callbacks.forEach((fn) => fn())
+  }
+  flushFrames()
+  assert.equal(collections, 1)
+  for (let i = 0; i < 250; i++) mutation()
+  assert.equal(timers.size, 1)
+  assert.equal(collections, 1, 'tokens do not force a full heading scan each time')
+  scroll()
+  flushFrames()
+  assert.equal(measurements, 2, 'scrolling still measures immediately')
+  const [timer] = timers.values()
+  timers.clear()
+  timer()
+  flushFrames()
+  assert.equal(collections, 2)
+  mutation()
+  cleanup()
+  assert.equal(timers.size, 0)
+  assert.equal(frames.size, 0)
 })
