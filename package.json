@@ -13,7 +13,7 @@
     "typecheck:web": "tsc -p tsconfig.web.json --noEmit",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "lint": "eslint . --ext .ts,.tsx",
-    "test:search": "node --test tests/document-search.test.cjs tests/html-search.test.cjs",
+    "test:search": "node --test tests/document-search.test.cjs tests/document-text-index.test.cjs tests/document-search-lifecycle.test.cjs tests/html-search.test.cjs",
     "test:headings": "node --test tests/active-heading.test.cjs",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "build:unpack": "npm run build && electron-builder --dir",

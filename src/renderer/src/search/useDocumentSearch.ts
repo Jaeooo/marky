@@ -1,70 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react'
-import { findTextMatches, nextMatchIndex } from './find-matches'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { nextMatchIndex } from './find-matches'
+import { DocumentTextIndex } from './document-text-index'
 import type { DocumentSearchController } from './search-controller'
 
 const ALL_HIGHLIGHTS = 'marky-search-match'
 const ACTIVE_HIGHLIGHT = 'marky-search-active'
-const SKIPPED_ELEMENTS =
-  'script, style, noscript, template, input, textarea, select, title, desc, .katex-mathml, [data-document-ui]'
-
-interface TextPart {
-  node: Text
-  start: number
-  end: number
-}
-
-/** Keep inline formatting searchable together, while separating paragraphs and table cells. */
-function findDocumentMatches(article: HTMLElement, query: string): Range[] {
-  const ranges: Range[] = []
-  let parts: TextPart[] = []
-  let text = ''
-
-  const flush = (): void => {
-    let startPart = 0
-    let endPart = 0
-    for (const match of findTextMatches(text, query)) {
-      while (parts[startPart].end <= match.start) startPart++
-      while (parts[endPart].end < match.end) endPart++
-      const range = article.ownerDocument.createRange()
-      range.setStart(parts[startPart].node, match.start - parts[startPart].start)
-      range.setEnd(parts[endPart].node, match.end - parts[endPart].start)
-      ranges.push(range)
-    }
-    parts = []
-    text = ''
-  }
-
-  const visit = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const value = node.textContent ?? ''
-      if (value) {
-        parts.push({ node: node as Text, start: text.length, end: text.length + value.length })
-        text += value
-      }
-      return
-    }
-    if (!(node instanceof Element)) return
-    const style = getComputedStyle(node)
-    if (
-      node.matches(SKIPPED_ELEMENTS) ||
-      node.hasAttribute('hidden') ||
-      style.display === 'none' ||
-      style.visibility === 'hidden' ||
-      style.visibility === 'collapse'
-    ) {
-      flush()
-      return
-    }
-    const boundary = node.tagName === 'BR' || !['inline', 'contents'].includes(style.display)
-    if (boundary) flush()
-    node.childNodes.forEach(visit)
-    if (boundary) flush()
-  }
-
-  article.childNodes.forEach(visit)
-  flush()
-  return ranges
-}
 
 interface Options {
   articleRef: RefObject<HTMLElement>
@@ -79,26 +19,29 @@ export function useDocumentSearch({
   documentKey,
   suspended
 }: Options): DocumentSearchController {
-  const [isOpen, setIsOpen] = useState(false)
+  const [searchKey, setSearchKey] = useState<string | null>(null)
+  const isOpen = documentKey !== null && searchKey === documentKey
   const [query, setQuery] = useState('')
   const [ranges, setRanges] = useState<Range[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [focusRequest, setFocusRequest] = useState(0)
+  const indexRef = useRef<DocumentTextIndex | null>(null)
+  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
-    setIsOpen(false)
+    setSearchKey(null)
     setQuery('')
     setActiveIndex(0)
   }, [documentKey])
 
   const openSearch = useCallback(() => {
     if (!documentKey || suspended) return
-    setIsOpen(true)
+    setSearchKey(documentKey)
     setFocusRequest((request) => request + 1)
   }, [documentKey, suspended])
 
   const closeSearch = useCallback(() => {
-    setIsOpen(false)
+    setSearchKey(null)
     articleRef.current?.focus({ preventScroll: true })
   }, [articleRef])
 
@@ -128,28 +71,46 @@ export function useDocumentSearch({
 
   useEffect(() => {
     const article = articleRef.current
-    if (!isOpen || suspended || !article || !query.trim()) {
-      setRanges([])
-      return
-    }
-    const rebuild = (): void => {
-      const matches = findDocumentMatches(article, query)
-      setRanges(matches)
-      setActiveIndex((index) => Math.min(index, Math.max(0, matches.length - 1)))
-    }
-    rebuild()
-    // Saved Markdown and asynchronously rendered diagrams can change the displayed text.
+    indexRef.current = isOpen && !suspended && article ? new DocumentTextIndex(article) : null
+    if (!indexRef.current || !article) return
     let frame = 0
-    const observer = new MutationObserver(() => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(rebuild)
+    const invalidate = (): void => {
+      indexRef.current?.invalidate()
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          setRevision((value) => value + 1)
+        })
+      }
+    }
+    // Saved text, Shiki/Mermaid, author visibility rules and reading layout can change the index.
+    const observer = new MutationObserver(invalidate)
+    observer.observe(article, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'open']
     })
-    observer.observe(article, { childList: true, characterData: true, subtree: true })
+    observer.observe(article.ownerDocument.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'style']
+    })
+    const resize = new ResizeObserver(invalidate)
+    resize.observe(article)
     return () => {
       observer.disconnect()
+      resize.disconnect()
       cancelAnimationFrame(frame)
+      indexRef.current = null
     }
-  }, [articleRef, documentKey, isOpen, query, suspended])
+  }, [articleRef, documentKey, isOpen, suspended])
+
+  useEffect(() => {
+    const matches = indexRef.current?.find(query) ?? []
+    setRanges((previous) => (matches.length || previous.length ? matches : previous))
+    setActiveIndex((index) => Math.min(index, Math.max(0, matches.length - 1)))
+  }, [articleRef, documentKey, isOpen, query, revision, suspended])
 
   useLayoutEffect(() => {
     CSS.highlights.delete(ALL_HIGHLIGHTS)
