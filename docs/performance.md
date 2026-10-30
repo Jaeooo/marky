@@ -147,3 +147,23 @@ macOS 27.0.1 / Apple M1 / 16GB에서 `tests/fixtures/quick-look.md`(838 bytes)�
 
 앞의 캐시 최적화는 변환의 반복 준비 비용을 줄였다. 첫 확장 기동과 HTML 표시까지의 대기는 별도로 남아 있으며,
 다음 성능 작업은 이 초기 진입 경로를 구간별로 계측하는 것이 우선이다. 이번 비교에서는 앱 코드를 변경하지 않았다.
+
+### 첫 기동 최적화 후보 확인
+
+작은 서식 샘플 `tests/fixtures/quick-look.md`(838 bytes)로 프로세스 내부 준비 비용을 추가 확인했다.
+별도 `swiftc -O` 프로그램 6개에서 JavaScriptCore와 Foundation의 실행 순서를 번갈아 측정했다.
+[원시 결과](measurements/quick-look-cold-components-2026-10-30.json)는 첫 확장 프로세스 실행·main 이전 로딩·XPC·화면 표시를 포함하지 않는다.
+
+- JS 파일 읽기 중앙값 0.16ms, CSS 읽기 0.06ms
+- JS 컨텍스트 준비 2.67ms, 번들 평가 12.18ms, 파싱과 HTML 생성 15.38ms
+- Foundation `AttributedString(markdown:)`의 파싱만 측정한 중앙값 2.98ms
+
+네이티브 파싱은 빠른 후보지만 HTML 생성까지 포함한 기존 경로와 동일한 작업량이 아니며,
+이 결과만으로 Finder에서 1.1초의 차이가 해소된다고 판단하지 않는다.
+Foundation에서 제목·목록·인용·코드·표의 presentation intent를 확인했지만, 실제 글꼴·간격·표·체크 목록을
+동일하게 표시하는 네이티브 렌더러는 구현하지 않았다.
+
+후속 실험의 우선순위는 같은 내용의 미리보기를 HTML과 네이티브 서식 텍스트/뷰로 각각 반환해
+첫 기동의 표시 경로를 비교하는 것이다. [Quick Look UI](https://developer.apple.com/documentation/quicklookui/)는
+데이터 기반 미리보기와 자체 뷰 컨트롤러를 모두 지원한다. 시제품에서 차이가 확인되면 미리보기 전용 네이티브 경로를 검토한다.
+HTML을 유지하는 경우의 네이티브 파서 교체 후보는 [cmark-gfm](https://github.com/github/cmark-gfm)이며 GFM 호환 확인이 필요하다.

@@ -1,0 +1,204 @@
+{
+  "date": "2026-10-30",
+  "base_commit": "beb5db943cd16cb7ca4783bc8126119a4ec265f2",
+  "fixture": "tests/fixtures/quick-look.md",
+  "fixture_bytes": 838,
+  "method": "Six separate swiftc -O helper process runs; alternate JavaScriptCore-first and Foundation-first; CFAbsoluteTimeGetCurrent around each stage",
+  "limits": [
+    "Within-process timing only; excludes extension process launch, dynamic loader work before main, XPC, Quick Look presentation and first paint",
+    "Foundation measurement is parsing only; JavaScript measurement includes HTML generation",
+    "Foundation block intent recognition is not a completed native renderer or proof of feature parity",
+    "Application implementation and installed application were not changed for this probe"
+  ],
+  "median_milliseconds": {
+    "css_read": 0.059,
+    "foundation_parse_only": 2.981,
+    "js_context": 2.675,
+    "js_evaluate": 12.177,
+    "js_parse_and_html": 15.379,
+    "js_read": 0.162,
+    "js_prepare_and_render_total": 31.495
+  },
+  "runs": [
+    {
+      "order": "js-first",
+      "milliseconds": {
+        "css_read": 0.2560615539550781,
+        "foundation_parse_only": 20.634889602661133,
+        "js_context": 44.88098621368408,
+        "js_evaluate": 77.31497287750244,
+        "js_parse_and_html": 25.452017784118652,
+        "js_read": 0.5320310592651367
+      },
+      "native_block_intents": [
+        "blockQuote",
+        "codeBlock 'typescript'",
+        "header 1",
+        "header 2",
+        "listItem 1",
+        "listItem 2",
+        "listItem 3",
+        "paragraph",
+        "table [Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left), Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left)]",
+        "tableCell 0",
+        "tableCell 1",
+        "tableHeaderRow",
+        "tableRow 1",
+        "tableRow 2",
+        "tableRow 3",
+        "thematicBreak",
+        "unorderedList"
+      ]
+    },
+    {
+      "order": "native-first",
+      "milliseconds": {
+        "css_read": 0.054001808166503906,
+        "foundation_parse_only": 2.1660327911376953,
+        "js_context": 1.819014549255371,
+        "js_evaluate": 11.670947074890137,
+        "js_parse_and_html": 13.280987739562988,
+        "js_read": 0.15604496002197266
+      },
+      "native_block_intents": [
+        "blockQuote",
+        "codeBlock 'typescript'",
+        "header 1",
+        "header 2",
+        "listItem 1",
+        "listItem 2",
+        "listItem 3",
+        "paragraph",
+        "table [Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left), Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left)]",
+        "tableCell 0",
+        "tableCell 1",
+        "tableHeaderRow",
+        "tableRow 1",
+        "tableRow 2",
+        "tableRow 3",
+        "thematicBreak",
+        "unorderedList"
+      ]
+    },
+    {
+      "order": "js-first",
+      "milliseconds": {
+        "css_read": 0.05602836608886719,
+        "foundation_parse_only": 4.761934280395508,
+        "js_context": 2.974987030029297,
+        "js_evaluate": 11.083006858825684,
+        "js_parse_and_html": 23.48804473876953,
+        "js_read": 0.11897087097167969
+      },
+      "native_block_intents": [
+        "blockQuote",
+        "codeBlock 'typescript'",
+        "header 1",
+        "header 2",
+        "listItem 1",
+        "listItem 2",
+        "listItem 3",
+        "paragraph",
+        "table [Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left), Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left)]",
+        "tableCell 0",
+        "tableCell 1",
+        "tableHeaderRow",
+        "tableRow 1",
+        "tableRow 2",
+        "tableRow 3",
+        "thematicBreak",
+        "unorderedList"
+      ]
+    },
+    {
+      "order": "native-first",
+      "milliseconds": {
+        "css_read": 0.05805492401123047,
+        "foundation_parse_only": 3.465890884399414,
+        "js_context": 2.375006675720215,
+        "js_evaluate": 14.2669677734375,
+        "js_parse_and_html": 15.483975410461426,
+        "js_read": 0.21600723266601562
+      },
+      "native_block_intents": [
+        "blockQuote",
+        "codeBlock 'typescript'",
+        "header 1",
+        "header 2",
+        "listItem 1",
+        "listItem 2",
+        "listItem 3",
+        "paragraph",
+        "table [Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left), Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left)]",
+        "tableCell 0",
+        "tableCell 1",
+        "tableHeaderRow",
+        "tableRow 1",
+        "tableRow 2",
+        "tableRow 3",
+        "thematicBreak",
+        "unorderedList"
+      ]
+    },
+    {
+      "order": "js-first",
+      "milliseconds": {
+        "css_read": 0.06103515625,
+        "foundation_parse_only": 1.7989873886108398,
+        "js_context": 2.9909610748291016,
+        "js_evaluate": 12.140989303588867,
+        "js_parse_and_html": 15.275001525878906,
+        "js_read": 0.12195110321044922
+      },
+      "native_block_intents": [
+        "blockQuote",
+        "codeBlock 'typescript'",
+        "header 1",
+        "header 2",
+        "listItem 1",
+        "listItem 2",
+        "listItem 3",
+        "paragraph",
+        "table [Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left), Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left)]",
+        "tableCell 0",
+        "tableCell 1",
+        "tableHeaderRow",
+        "tableRow 1",
+        "tableRow 2",
+        "tableRow 3",
+        "thematicBreak",
+        "unorderedList"
+      ]
+    },
+    {
+      "order": "native-first",
+      "milliseconds": {
+        "css_read": 0.05900859832763672,
+        "foundation_parse_only": 2.496957778930664,
+        "js_context": 1.9060373306274414,
+        "js_evaluate": 12.213945388793945,
+        "js_parse_and_html": 15.069007873535156,
+        "js_read": 0.16796588897705078
+      },
+      "native_block_intents": [
+        "blockQuote",
+        "codeBlock 'typescript'",
+        "header 1",
+        "header 2",
+        "listItem 1",
+        "listItem 2",
+        "listItem 3",
+        "paragraph",
+        "table [Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left), Foundation.PresentationIntent.TableColumn(alignment: Foundation.PresentationIntent.TableColumn.Alignment.left)]",
+        "tableCell 0",
+        "tableCell 1",
+        "tableHeaderRow",
+        "tableRow 1",
+        "tableRow 2",
+        "tableRow 3",
+        "thematicBreak",
+        "unorderedList"
+      ]
+    }
+  ]
+}
