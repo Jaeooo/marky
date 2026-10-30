@@ -123,6 +123,11 @@ Swift 확장은 요청받은 문서를 JavaScriptCore에서 HTML로 변환해 `Q
 Marky 본체나 Electron을 실행하지 않는다. `src/quick-look/render.ts`는 앱과 같은 remark 파서·GFM을 사용하고,
 문서 CSS는 공통 디자인 토큰과 Tailwind Typography에서 생성한다. 화면은 시스템의 밝은·어두운 모드를 따른다.
 
+**운영 방침 (2026-10-30): HTML+CSS 렌더러를 유지하고 렌더러 선택 설정은 추가하지 않는다.**
+네이티브 서식 뷰는 `native/quick-look/experimental/`의 시제품으로 보관하며 정식 빌드에는 포함하지 않는다.
+낮은 부하에서 반복 확인한 첫 기동 이득과 서식·접근성 호환이 확보되면 도입을 재검토한다.
+[실험 결과와 재검토 조건](quick-look-native-trial.md#운영-결정)을 참고한다.
+
 확장 프로세스마다 파서·JavaScriptCore 컨텍스트·CSS를 한 번 준비하고 재사용한다.
 공유 엔진은 잠금으로 직렬화하며, 내용 기반 `NSCache`는 8개·8MiB의 count/cost limit을 사용한다.
 캐시를 조회하기 전에 매번 요청 파일을 열어 크기 제한 안에서 읽는다. 같은 길이·수정 시각의 편집도
