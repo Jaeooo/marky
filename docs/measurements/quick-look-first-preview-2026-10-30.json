@@ -1,0 +1,192 @@
+{
+  "date": "2026-10-30",
+  "macos": "27.0.1",
+  "cpu": "Apple M1",
+  "source_commit": "1b63be29d28f29a19ecd9e381dd0c952aaa9496d",
+  "measurement": "CUA Space key-dispatch start to test marker observed in Quick Look accessibility tree; includes automation and observation overhead, not pixel-level first-paint timing",
+  "conditions": [
+    "Finder list view with preview pane hidden",
+    "New files and distinct round markers; TXT and Markdown each 668 bytes",
+    "PDFs contain the same text in one page",
+    "Only Marky preview process terminated before each cold trial; shared macOS Quick Look services were not restarted",
+    "Native format services and filesystem caches may already be warm",
+    "Warm Marky trials use new content in the same retained process",
+    "Order rotated across three rounds; three observations per mode"
+  ],
+  "pdf_file_bytes": [9815, 9906, 9979],
+  "warm_process_retained": true,
+  "trials": [
+    {
+      "file": "round-1.txt",
+      "mode": "system-txt",
+      "key_call_ms": null,
+      "observations": [
+        {
+          "elapsed_ms": 575,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 575
+    },
+    {
+      "file": "round-1.pdf",
+      "mode": "system-pdf",
+      "key_call_ms": 8,
+      "observations": [
+        {
+          "elapsed_ms": 651,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 651
+    },
+    {
+      "file": "round-1.md",
+      "mode": "marky-process-cold",
+      "key_call_ms": 8,
+      "observations": [
+        {
+          "elapsed_ms": 1009,
+          "ready": false
+        },
+        {
+          "elapsed_ms": 1208,
+          "ready": false
+        },
+        {
+          "elapsed_ms": 1392,
+          "ready": false
+        },
+        {
+          "elapsed_ms": 1642,
+          "ready": false
+        },
+        {
+          "elapsed_ms": 1792,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 1792
+    },
+    {
+      "file": "round-2.md",
+      "mode": "marky-process-cold",
+      "key_call_ms": 6,
+      "observations": [
+        {
+          "elapsed_ms": 1503,
+          "ready": false
+        },
+        {
+          "elapsed_ms": 2635,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 2635
+    },
+    {
+      "file": "round-2.txt",
+      "mode": "system-txt",
+      "key_call_ms": 12,
+      "observations": [
+        {
+          "elapsed_ms": 658,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 658
+    },
+    {
+      "file": "round-2.pdf",
+      "mode": "system-pdf",
+      "key_call_ms": 8,
+      "observations": [
+        {
+          "elapsed_ms": 810,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 810
+    },
+    {
+      "file": "round-3.pdf",
+      "mode": "system-pdf",
+      "key_call_ms": 9,
+      "observations": [
+        {
+          "elapsed_ms": 618,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 618
+    },
+    {
+      "file": "round-3.md",
+      "mode": "marky-process-cold",
+      "key_call_ms": 8,
+      "observations": [
+        {
+          "elapsed_ms": 1192,
+          "ready": false
+        },
+        {
+          "elapsed_ms": 1455,
+          "ready": false
+        },
+        {
+          "elapsed_ms": 1654,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 1654
+    },
+    {
+      "file": "round-3.txt",
+      "mode": "system-txt",
+      "key_call_ms": 7,
+      "observations": [
+        {
+          "elapsed_ms": 643,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 643
+    },
+    {
+      "file": "round-4.md",
+      "mode": "marky-runtime-warm-new-content",
+      "key_call_ms": 10,
+      "observations": [
+        {
+          "elapsed_ms": 1538,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 1538
+    },
+    {
+      "file": "round-5.md",
+      "mode": "marky-runtime-warm-new-content",
+      "key_call_ms": 10,
+      "observations": [
+        {
+          "elapsed_ms": 876,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 876
+    },
+    {
+      "file": "round-6.md",
+      "mode": "marky-runtime-warm-new-content",
+      "key_call_ms": 52,
+      "observations": [
+        {
+          "elapsed_ms": 820,
+          "ready": true
+        }
+      ],
+      "ready_upper_ms": 820
+    }
+  ]
+}
