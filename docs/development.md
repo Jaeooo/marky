@@ -123,6 +123,13 @@ Swift 확장은 요청받은 문서를 JavaScriptCore에서 HTML로 변환해 `Q
 Marky 본체나 Electron을 실행하지 않는다. `src/quick-look/render.ts`는 앱과 같은 remark 파서·GFM을 사용하고,
 문서 CSS는 공통 디자인 토큰과 Tailwind Typography에서 생성한다. 화면은 시스템의 밝은·어두운 모드를 따른다.
 
+확장 프로세스마다 파서·JavaScriptCore 컨텍스트·CSS를 한 번 준비하고 재사용한다.
+공유 엔진은 잠금으로 직렬화하며, 내용 기반 `NSCache`는 8개·8MiB의 count/cost limit을 사용한다.
+캐시를 조회하기 전에 매번 요청 파일을 열어 크기 제한 안에서 읽는다. 같은 길이·수정 시각의 편집도
+실제 내용으로 구분하며, 삭제·접근 실패는 이전 미리보기를 반환하지 않는다. 변환 실패 시 엔진을 다시 준비한다.
+캐시는 메모리에만 있고 시스템이 회수할 수 있다. 첫 프로세스 실행과 macOS 미리보기 창 준비는 별도로 남는다.
+측정 범위는 [Quick Look 성능 기록](performance.md#2026-10-30-quick-look-반복-준비)을 참고한다.
+
 `scripts/sign-mac.cjs`는 확장 번들을 별도 샌드박스 권한으로 먼저 서명한 뒤 기존 Electron 서명을 실행한다.
 electron-builder 25의 기본 서명 경로는 `Contents/PlugIns`를 제외하므로 이 순서를 유지해야 한다.
 네트워크·주변 파일 접근·Electron용 JIT 예외 권한은 확장에 부여하지 않는다.

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { execFileSync, spawnSync } = require('node:child_process')
-const { mkdtempSync, readFileSync, writeFileSync, rmSync } = require('node:fs')
+const { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const vm = require('node:vm')
@@ -94,5 +94,36 @@ test(
     failed = spawnSync(executable, [work, input, output], { encoding: 'utf8' })
     assert.equal(failed.status, 1)
     assert.match(failed.stderr, /not UTF-8 or UTF-16/)
+  }
+)
+
+test(
+  'native preview reuses its runtime, observes file edits and access, and isolates concurrent requests',
+  {
+    skip: process.platform !== 'darwin'
+  },
+  () => {
+    const state = join(work, 'state')
+    mkdirSync(join(state, 'resources'), { recursive: true })
+    for (const name of ['render.js', 'preview.css']) {
+      writeFileSync(join(state, 'resources', name), readFileSync(join(work, name)))
+    }
+    const executable = join(work, 'state-test')
+    execFileSync(
+      'xcrun',
+      [
+        'swiftc',
+        '-parse-as-library',
+        '-framework',
+        'JavaScriptCore',
+        join(project, 'native/quick-look/MarkdownRenderer.swift'),
+        join(project, 'tests/helpers/quick-look-state.swift'),
+        '-o',
+        executable
+      ],
+      { timeout: 120_000 }
+    )
+    const result = execFileSync(executable, [state], { encoding: 'utf8', timeout: 120_000 })
+    assert.match(result, /concurrent requests and failure recovery passed/)
   }
 )
