@@ -167,3 +167,12 @@ Foundation에서 제목·목록·인용·코드·표의 presentation intent를 �
 첫 기동의 표시 경로를 비교하는 것이다. [Quick Look UI](https://developer.apple.com/documentation/quicklookui/)는
 데이터 기반 미리보기와 자체 뷰 컨트롤러를 모두 지원한다. 시제품에서 차이가 확인되면 미리보기 전용 네이티브 경로를 검토한다.
 HTML을 유지하는 경우의 네이티브 파서 교체 후보는 [cmark-gfm](https://github.com/github/cmark-gfm)이며 GFM 호환 확인이 필요하다.
+
+### 네이티브 서식 뷰 시제품
+
+같은 날 Foundation과 AppKit으로 별도 시제품을 만들고 Finder에서 실제 서식을 확인했다.
+제목·한글·목록·체크박스·표·코드가 표시되지만 CSS 화면과 완전히 같지는 않다.
+각 방식의 확장 프로세스 첫 기동을 3회씩 교차 관찰했으나 시스템 부하와 관찰 지연이 커
+속도 우위는 확정하지 않았다. 마지막 쌍에서는 커스텀이 조금 더 빨랐다.
+정식 설정과 기본 구현을 변경하지 않았으며 설치 앱도 원본으로 복원했다.
+[시제품 범위·원시 측정·재현 방법](quick-look-native-trial.md)에 기록했다.

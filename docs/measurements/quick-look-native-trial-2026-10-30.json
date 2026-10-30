@@ -1,0 +1,188 @@
+{
+  "date": "2026-10-30",
+  "machine": "Apple M1 / 16 GB",
+  "os": "macOS 27.0.1",
+  "baseline_commit": "1b63be2",
+  "source_fixture": "tests/fixtures/quick-look.md",
+  "source_bytes": 859,
+  "source_prepend_template": "# FORMAT LATENCY NN\n\n",
+  "timing": "CUA Space dispatch start to first AX observation containing the document marker; includes observation overhead; not pixel first paint",
+  "conditions": {
+    "process": "Marky extension only stopped and confirmed absent before each trial",
+    "system_quick_look_services_restarted": false,
+    "disk_cache_cleared": false,
+    "finder": "List view; preview pane hidden",
+    "content": "Unique file and document marker each trial",
+    "no_owned_builds_during_trials": true
+  },
+  "session_load_average_samples": [
+    66.12,
+    74.29,
+    636.68,
+    648.71,
+    610.71,
+    564.93
+  ],
+  "load_sample_note": "One-minute load average sampled during the session; not synchronized per trial. UI observation was also delayed. Do not infer a reliable performance gain from the medians.",
+  "trials": [
+    {
+      "mode": "custom",
+      "file": "trial-01.md",
+      "key_call_ms": 18,
+      "observations": [
+        {
+          "query_started_ms": 18,
+          "elapsed_ms": 2460,
+          "ready": false
+        },
+        {
+          "query_started_ms": 2460,
+          "elapsed_ms": 2876,
+          "ready": false
+        },
+        {
+          "query_started_ms": 2877,
+          "elapsed_ms": 3246,
+          "ready": false
+        },
+        {
+          "query_started_ms": 3246,
+          "elapsed_ms": 4216,
+          "ready": false
+        },
+        {
+          "query_started_ms": 4216,
+          "elapsed_ms": 4596,
+          "ready": true
+        }
+      ],
+      "native_view": false,
+      "ready": true,
+      "ready_upper_ms": 4596
+    },
+    {
+      "mode": "native",
+      "file": "trial-02.md",
+      "key_call_ms": 90,
+      "observations": [
+        {
+          "query_started_ms": 90,
+          "elapsed_ms": 2422,
+          "ready": true
+        }
+      ],
+      "native_view": true,
+      "ready": true,
+      "ready_upper_ms": 2422
+    },
+    {
+      "mode": "custom",
+      "file": "trial-03.md",
+      "key_call_ms": 53,
+      "observations": [
+        {
+          "query_started_ms": 53,
+          "elapsed_ms": 2157,
+          "ready": false
+        },
+        {
+          "query_started_ms": 2157,
+          "elapsed_ms": 2473,
+          "ready": false
+        },
+        {
+          "query_started_ms": 2473,
+          "elapsed_ms": 2814,
+          "ready": false
+        },
+        {
+          "query_started_ms": 2814,
+          "elapsed_ms": 3742,
+          "ready": false
+        },
+        {
+          "query_started_ms": 3742,
+          "elapsed_ms": 4628,
+          "ready": true
+        }
+      ],
+      "native_view": false,
+      "ready": true,
+      "ready_upper_ms": 4628
+    },
+    {
+      "mode": "native",
+      "file": "trial-04.md",
+      "key_call_ms": 19,
+      "observations": [
+        {
+          "query_started_ms": 19,
+          "elapsed_ms": 1463,
+          "ready": false
+        },
+        {
+          "query_started_ms": 1463,
+          "elapsed_ms": 1716,
+          "ready": true
+        }
+      ],
+      "native_view": true,
+      "ready": true,
+      "ready_upper_ms": 1716
+    },
+    {
+      "mode": "custom",
+      "file": "trial-05.md",
+      "key_call_ms": 14,
+      "observations": [
+        {
+          "query_started_ms": 14,
+          "elapsed_ms": 1653,
+          "ready": true
+        }
+      ],
+      "native_view": false,
+      "ready": true,
+      "ready_upper_ms": 1653
+    },
+    {
+      "mode": "native",
+      "file": "trial-06.md",
+      "key_call_ms": 12,
+      "observations": [
+        {
+          "query_started_ms": 12,
+          "elapsed_ms": 1541,
+          "ready": false
+        },
+        {
+          "query_started_ms": 1541,
+          "elapsed_ms": 1807,
+          "ready": true
+        }
+      ],
+      "native_view": true,
+      "ready": true,
+      "ready_upper_ms": 1807
+    }
+  ],
+  "summary": {
+    "custom_median_ms": 4596,
+    "native_median_ms": 1807,
+    "interpretation": "Inconclusive under extreme and variable system load; third pair reversed the order"
+  },
+  "restoration": {
+    "mode": "custom HTML",
+    "principal_class": "PreviewProvider",
+    "original_host_cdhash_matches": true,
+    "deep_strict_signature_valid": true,
+    "finder_html_content_verified": true
+  },
+  "validation": [
+    "native rendered attribute checks passed",
+    "native inert HTML/safe links/no attachments/input limits passed",
+    "arm64 and x86_64 trial builds passed",
+    "existing Quick Look tests: 5 passed",
+    "Finder native dark view and scrolling visually checked"
+  ]
+}
