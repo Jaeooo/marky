@@ -21,6 +21,7 @@
     "noEmit": true
   },
   "include": [
+    "src/quick-look/**/*.ts",
     "src/renderer/src/**/*.ts",
     "src/renderer/src/**/*.tsx",
     "src/preload/index.ts",

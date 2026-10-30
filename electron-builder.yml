@@ -5,7 +5,7 @@ copyright: Copyright © 2026 jaewookim
 directories:
   buildResources: build
 
-afterPack: scripts/compile-mac-icon.cjs
+afterPack: scripts/after-pack.cjs
 
 files:
   - out/**
@@ -40,6 +40,7 @@ fileAssociations:
     role: Viewer
 
 mac:
+  sign: scripts/sign-mac.cjs
   category: public.app-category.productivity
   target:
     - target: dmg
@@ -48,6 +49,13 @@ mac:
       arch: [arm64, x64]
   extendInfo:
     CFBundleIconName: icon
+    UTImportedTypeDeclarations:
+      - UTTypeIdentifier: net.daringfireball.markdown
+        UTTypeDescription: Markdown Document
+        UTTypeConformsTo: [public.plain-text]
+        UTTypeTagSpecification:
+          public.filename-extension: [md, markdown]
+          public.mime-type: [text/markdown]
     CFBundleDocumentTypes:
       - CFBundleTypeName: Markdown Document
         CFBundleTypeRole: Viewer

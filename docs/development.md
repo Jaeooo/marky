@@ -4,16 +4,16 @@
 
 ## 스택
 
-| 영역      | 사용                                                                                    |
-| --------- | --------------------------------------------------------------------------------------- |
-| 셸        | Electron 33                                                                             |
-| 빌드      | electron-vite (main / preload / renderer)                                               |
-| 패키징    | electron-builder — mac `dmg`+`zip` (arm64·x64), win `nsis` (x64)                        |
-| UI        | React 18 + TypeScript + Vite                                                            |
-| 앱 크롬   | 공통 React 위젯 + Tailwind CSS 3                                                        |
-| 본문 렌더 | react-markdown + `@tailwindcss/typography` (`prose`)                                    |
+| 영역      | 사용                                                                         |
+| --------- | ---------------------------------------------------------------------------- |
+| 셸        | Electron 33                                                                  |
+| 빌드      | electron-vite (main / preload / renderer)                                    |
+| 패키징    | electron-builder — mac `dmg`+`zip` (arm64·x64), win `nsis` (x64)             |
+| UI        | React 18 + TypeScript + Vite                                                 |
+| 앱 크롬   | 공통 React 위젯 + Tailwind CSS 3                                             |
+| 본문 렌더 | react-markdown + `@tailwindcss/typography` (`prose`)                         |
 | 확장      | remark-gfm, remark-math + rehype-katex, Shiki, rehype-slug/autolink, mermaid |
-| 파일 감시 | chokidar (저장 시 자동 새로고침)                                                        |
+| 파일 감시 | chokidar (저장 시 자동 새로고침)                                             |
 
 ## 개발
 
@@ -59,6 +59,7 @@ npm run test:code # 코드 구분·Shiki 양 테마·별칭·원문·큰 블록�
 npm run test:media # 이미지 진입점·링크 유지·다이어그램 화면 맞춤 검사
 npm run test:navigation # 문서 링크·방문별 복원·분기·실패·취소·창별 기록 검사
 npm run test:quick-open # 파일명·경로·고정 우선순위·한글·Windows 경로 검사
+npm run test:quick-look # 격리된 JS·실제 JavaScriptCore 렌더링, 서식·코드·외부 요청 차단·파일 크기 검사
 npm run perf:fixtures # /tmp/marky-performance 에 대용량 재현 문서 생성
 npm run format
 ```
@@ -113,6 +114,39 @@ electron-builder가 변환한다.
 macOS 빌드는 Xcode 26 이상의 `actool`이 필요하다. `build/icon.icon`의 여백 없는
 원본을 패키징 후 서명 전에 컴파일해 `Assets.car`와 구형 macOS용 `icon.icns`를
 함께 넣는다. 배경의 둥근 모서리와 바깥 여백은 시스템이 적용한다.
+
+### macOS Quick Look
+
+`native/quick-look/`는 macOS 12 이상에서 동작하는 데이터 기반 Quick Look Preview Extension이다.
+`scripts/after-pack.cjs`가 아이콘과 `Contents/PlugIns/MarkyPreview.appex`를 서명 전에 생성한다.
+Swift 확장은 요청받은 문서를 JavaScriptCore에서 HTML로 변환해 `QLPreviewReply`로 반환한다.
+Marky 본체나 Electron을 실행하지 않는다. `src/quick-look/render.ts`는 앱과 같은 remark 파서·GFM을 사용하고,
+문서 CSS는 공통 디자인 토큰과 Tailwind Typography에서 생성한다. 화면은 시스템의 밝은·어두운 모드를 따른다.
+
+`scripts/sign-mac.cjs`는 확장 번들을 별도 샌드박스 권한으로 먼저 서명한 뒤 기존 Electron 서명을 실행한다.
+electron-builder 25의 기본 서명 경로는 `Contents/PlugIns`를 제외하므로 이 순서를 유지해야 한다.
+네트워크·주변 파일 접근·Electron용 JIT 예외 권한은 확장에 부여하지 않는다.
+
+```bash
+npm run build:quick-look        # release/quick-look/arm64/MarkyPreview.appex
+npm run build:quick-look -- x64 # Intel용 교차 컴파일
+```
+
+첫 범위는 UTF-8·BOM 있는 UTF-16 문서, 최대 1MiB다. 포함된 HTML은 실행·표시하지 않고,
+이미지는 설명으로 표시하며 수식·Mermaid는 원문으로 둔다. 큰 파일과 읽기·변환 실패는 Quick Look에 오류를 반환한다.
+이 경로에는 미리보기 전용 스크립트나 외부 자원을 넣지 않는다.
+
+실제 설치 앱에서 확장이 등록되는지 확인한 뒤 Finder에서 `tests/fixtures/quick-look.md`를 선택하고
+스페이스바를 누른다. 서식·한글·표·코드, 스크롤, Space·Esc 닫기, 다른 Markdown 파일과 밝은·어두운 화면을 확인한다.
+확장이 비활성화돼 있으면 시스템 설정 → 일반 → 로그인 항목 및 확장 프로그램 → Quick Look에서 켠다.
+
+공식 기준: [Quick Look UI](https://developer.apple.com/documentation/quicklookui/),
+[QLPreviewProvider](https://developer.apple.com/documentation/quicklookui/qlpreviewprovider).
+
+2026-10-29 검증: Apple Silicon·Intel 확장 교차 컴파일, 설치 앱·확장 `codesign --verify --deep --strict` 통과.
+macOS 27 Finder에서 Marky 본체가 꺼진 상태의 `.md`·UTF-16 `.markdown` 렌더링, 한글·표·코드,
+스크롤·Space 재열기/닫기·Esc 닫기를 확인했다. 실제 화면은 시스템 Dark에서 확인했으며 Light는 생성 CSS 검사 범위다.
+116개 테스트와 타입·린트 검사를 통과했다.
 
 ## 릴리스 (자동 업데이트)
 
