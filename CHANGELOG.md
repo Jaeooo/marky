@@ -5,6 +5,12 @@
 
 ## 미출시
 
+아직 없음.
+
+## 0.2.0
+
+2026년 10월 30일 배포 · [GitHub 릴리스](https://github.com/Jaeooo/marky/releases/tag/v0.2.0)
+
 ### 추가
 
 - macOS Finder의 Markdown 훑어보기 확장. `.md`·`.markdown` 선택 후 스페이스바로 제목·목록·표·코드 블록 미리보기, 시스템 밝은·어두운 화면 지원
