@@ -332,7 +332,12 @@ async function loadFile(
 async function openFileDialog(win: BrowserWindow): Promise<void> {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
+    // The first filter is the one the dialog starts with: show every openable document.
     filters: [
+      {
+        name: 'Documents',
+        extensions: ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdx', 'txt', 'pdf', 'html', 'htm']
+      },
       { name: 'Markdown', extensions: ['md', 'markdown', 'mdown', 'mkd', 'mdx'] },
       { name: 'PDF', extensions: ['pdf'] },
       { name: 'HTML', extensions: ['html', 'htm'] },
