@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ZoomAction } from '../shared/zoom'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
@@ -49,6 +49,8 @@ const api = {
 
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),
+  /** Disk path of a dropped file; Electron 32 removed `File.path`. Empty when not on disk. */
+  pathForFile: (file: File): string => webUtils.getPathForFile(file),
   openDocumentLink: (href: string): Promise<void> => ipcRenderer.invoke('document:open-link', href),
   navigateDocument: (direction: NavigationDirection): Promise<void> =>
     ipcRenderer.invoke('navigation:move', direction),

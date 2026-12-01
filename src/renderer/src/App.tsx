@@ -312,8 +312,9 @@ export default function App(): JSX.Element {
   const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setDragging(false)
-    const dropped = e.dataTransfer.files[0] as (File & { path?: string }) | undefined
-    if (dropped?.path) void window.marky.openPath(dropped.path)
+    const dropped = e.dataTransfer.files[0]
+    const path = dropped && window.marky.pathForFile(dropped)
+    if (path) void window.marky.openPath(path)
   }, [])
 
   const showSidebar = sidebarOpen && headings.length > 0
