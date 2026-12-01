@@ -154,6 +154,11 @@ const api = {
     ipcRenderer.on('file:opened-pdf', listener)
     return () => ipcRenderer.removeListener('file:opened-pdf', listener)
   },
+  onPdfChanged: (cb: (data: PdfPayload) => void): Unsubscribe => {
+    const listener = (_e: unknown, data: PdfPayload): void => cb(data)
+    ipcRenderer.on('file:changed-pdf', listener)
+    return () => ipcRenderer.removeListener('file:changed-pdf', listener)
+  },
   onHtmlOpened: (cb: (data: HtmlPayload) => void): Unsubscribe => {
     const listener = (_e: unknown, data: HtmlPayload): void => cb(data)
     ipcRenderer.on('file:opened-html', listener)
