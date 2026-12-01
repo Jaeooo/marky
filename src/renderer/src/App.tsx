@@ -233,6 +233,10 @@ export default function App(): JSX.Element {
       setHtml(null)
       setHeadings([])
     })
+    // PdfView keeps the reader's page, scroll and zoom across the reload.
+    const offPdfChanged = window.marky.onPdfChanged((data) =>
+      setPdf((current) => (current?.path === data.path ? { ...current, data: data.data } : current))
+    )
     const offHtml = window.marky.onHtmlOpened((data) => {
       setQuickOpen(null)
       setSettingsOpen(false)
@@ -252,6 +256,7 @@ export default function App(): JSX.Element {
       offChanged()
       offClosed()
       offPdf()
+      offPdfChanged()
       offHtml()
     }
   }, [])

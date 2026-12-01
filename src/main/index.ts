@@ -30,6 +30,7 @@ import { DocumentNavigation, type NavigationTarget } from './document-navigation
 import { OPEN_EXT, resolveDocumentLink } from './document-links'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
+import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
 import {
@@ -83,7 +84,7 @@ const HTML_EXT = /\.html?$/i
  * opened HTML files get no cookies/storage that outlive the window. */
 const HTML_VIEW_PARTITION = 'html-viewer'
 
-/** One markdown/text file watcher per window, keyed by BrowserWindow id. */
+/** One markdown/text/PDF file watcher per window, keyed by BrowserWindow id. */
 const watchers = new Map<number, FSWatcher>()
 /** The open document path, owned by main, for each window. */
 const openDocs = new Map<number, string>()
@@ -215,15 +216,29 @@ function broadcast(channel: string, payload: unknown): void {
 
 function watchFile(win: BrowserWindow, filePath: string): void {
   void watchers.get(win.id)?.close()
-  const watcher = watch(filePath, { ignoreInitial: true })
-  watcher.on('change', async () => {
+  const pdf = PDF_EXT.test(filePath)
+  // Copy tools such as scp write a PDF in chunks: reload once its size settles.
+  const watcher = watch(filePath, {
+    ignoreInitial: true,
+    awaitWriteFinish: pdf && { stabilityThreshold: 1000 }
+  })
+  const reload = async (): Promise<void> => {
     try {
+      if (pdf) {
+        const data = await readFile(filePath)
+        // A write that stalled past the threshold is still partial: the next event brings the rest.
+        if (isCompletePdf(data) && !win.isDestroyed())
+          win.webContents.send('file:changed-pdf', { path: filePath, data })
+        return
+      }
       const content = await readFile(filePath, 'utf-8')
       if (!win.isDestroyed()) win.webContents.send('file:changed', { path: filePath, content })
     } catch {
       /* file briefly unavailable during save — ignore */
     }
-  })
+  }
+  // Replace-by-rename arrives as unlink then add (or change, depending on the platform).
+  watcher.on('change', reload).on('add', reload)
   watchers.set(win.id, watcher)
 }
 
@@ -262,14 +277,13 @@ async function loadFile(
           scrollLeft: 0,
           page: 1
         }
-      void watchers.get(win.id)?.close()
-      watchers.delete(win.id)
       openDocs.set(win.id, filePath)
       win.webContents.send('file:opened-pdf', {
         path: filePath,
         data,
         position
       })
+      watchFile(win, filePath)
       addRecent(filePath)
       return { position }
     }
