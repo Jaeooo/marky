@@ -42,17 +42,18 @@ export default function TabBar(): JSX.Element {
 
   return (
     <header
-      className={`flex h-10 select-none items-stretch text-ink ${
-        sidebarWidth === null ? 'bg-chrome' : 'bg-canvas'
-      }`}
+      className="flex h-10 select-none items-stretch bg-chrome text-ink"
       style={drag}
+      data-titlebar
       onDoubleClick={(e) => {
-        if (e.target === e.currentTarget) window.marky.tabCommand('maximize')
+        if ((e.target as HTMLElement).dataset.titlebar !== undefined)
+          window.marky.tabCommand('maximize')
       }}
     >
       <div
-        className={`flex shrink-0 items-center pl-1 pr-1 ${sidebarWidth === null ? '' : 'bg-chrome'}`}
+        className="flex shrink-0 items-center pl-1 pr-1"
         style={{ minWidth: sidebarWidth ?? undefined }}
+        data-titlebar
       >
         <div className="flex items-center gap-0.5" style={noDrag}>
           <span className="flex h-8 w-8 items-center justify-center text-brand" aria-hidden="true">
@@ -90,90 +91,96 @@ export default function TabBar(): JSX.Element {
         </div>
       </div>
 
-      <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
-        {state?.tabs.map((tab) => {
-          const active = tab.id === state.activeId
-          const title = tab.path ? fileName(tab.path) : t('tabs.untitled')
-          return (
-            <div
-              key={tab.id}
-              role="tab"
-              aria-selected={active}
-              title={tab.path ?? title}
-              onMouseDown={(e) => {
-                if (e.button === 0) window.marky.activateTab(tab.id)
-              }}
-              onAuxClick={(e) => {
-                if (e.button === 1) window.marky.closeTab(tab.id)
-              }}
-              className={`group flex h-7 w-52 min-w-[5rem] shrink items-center gap-1 rounded-md pl-3 pr-1 text-ui-body ${
-                active ? 'bg-hover text-ink' : 'text-muted hover:bg-hover/60'
-              }`}
-              style={noDrag}
-            >
-              <span className="min-w-0 flex-1 truncate">{title}</span>
-              <IconButton
-                size="sm"
-                label={t('tabs.close')}
-                title={`${t('tabs.close')} (${formatShortcut(SHORTCUTS.close, false)})`}
-                className={active ? '' : 'opacity-0 group-hover:opacity-100'}
-                onMouseDown={(e) => e.stopPropagation()}
-                onClick={() => window.marky.closeTab(tab.id)}
+      {/* Over the document column, with a curved corner where it meets the sidebar. */}
+      <div
+        className={`flex min-w-0 flex-1 items-stretch ${sidebarWidth === null ? '' : 'rounded-tl-xl bg-canvas'}`}
+        data-titlebar
+      >
+        <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
+          {state?.tabs.map((tab) => {
+            const active = tab.id === state.activeId
+            const title = tab.path ? fileName(tab.path) : t('tabs.untitled')
+            return (
+              <div
+                key={tab.id}
+                role="tab"
+                aria-selected={active}
+                title={tab.path ?? title}
+                onMouseDown={(e) => {
+                  if (e.button === 0) window.marky.activateTab(tab.id)
+                }}
+                onAuxClick={(e) => {
+                  if (e.button === 1) window.marky.closeTab(tab.id)
+                }}
+                className={`group flex h-7 w-52 min-w-[5rem] shrink items-center gap-1 rounded-md pl-3 pr-1 text-ui-body ${
+                  active ? 'bg-hover text-ink' : 'text-muted hover:bg-hover/60'
+                }`}
+                style={noDrag}
               >
-                <CloseIcon />
-              </IconButton>
-            </div>
-          )
-        })}
-      </div>
-      <div className="flex shrink-0 items-center px-1" style={noDrag}>
-        <IconButton
-          label={t('tabs.newTab')}
-          title={`${t('tabs.newTab')} (${formatShortcut(SHORTCUTS.newTab, false)})`}
-          onClick={() => window.marky.tabCommand('new-tab')}
-        >
-          <PlusIcon />
-        </IconButton>
-      </div>
+                <span className="min-w-0 flex-1 truncate">{title}</span>
+                <IconButton
+                  size="sm"
+                  label={t('tabs.close')}
+                  title={`${t('tabs.close')} (${formatShortcut(SHORTCUTS.close, false)})`}
+                  className={active ? '' : 'opacity-0 group-hover:opacity-100'}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={() => window.marky.closeTab(tab.id)}
+                >
+                  <CloseIcon />
+                </IconButton>
+              </div>
+            )
+          })}
+        </div>
+        <div className="flex shrink-0 items-center px-1" style={noDrag}>
+          <IconButton
+            label={t('tabs.newTab')}
+            title={`${t('tabs.newTab')} (${formatShortcut(SHORTCUTS.newTab, false)})`}
+            onClick={() => window.marky.tabCommand('new-tab')}
+          >
+            <PlusIcon />
+          </IconButton>
+        </div>
 
-      <div className="min-w-4 flex-1" />
+        <div className="min-w-4 flex-1" data-titlebar />
 
-      <div className="flex shrink-0 items-center pr-2" style={noDrag}>
-        <IconButton
-          label={t('quickOpen.title')}
-          title={`${t('quickOpen.title')} (${formatShortcut(SHORTCUTS.quickOpen, false)})`}
-          onClick={() => window.marky.tabCommand('quick-open')}
-        >
-          <SearchIcon />
-        </IconButton>
-      </div>
-      <div className="flex shrink-0 items-stretch" style={noDrag}>
-        <WindowButton
-          label={t('tabs.minimize')}
-          onClick={() => window.marky.tabCommand('minimize')}
-        >
-          <path d="M0.5 5.5h10" />
-        </WindowButton>
-        <WindowButton
-          label={state?.maximized ? t('tabs.restore') : t('tabs.maximize')}
-          onClick={() => window.marky.tabCommand('maximize')}
-        >
-          {state?.maximized ? (
-            <>
-              <rect x="0.5" y="2.5" width="8" height="8" />
-              <path d="M2.5 2.5v-2h8v8h-2" />
-            </>
-          ) : (
-            <rect x="0.5" y="0.5" width="10" height="10" />
-          )}
-        </WindowButton>
-        <WindowButton
-          label={t('tabs.closeWindow')}
-          danger
-          onClick={() => window.marky.tabCommand('close')}
-        >
-          <path d="M0.5 0.5l10 10M10.5 0.5l-10 10" />
-        </WindowButton>
+        <div className="flex shrink-0 items-center pr-2" style={noDrag}>
+          <IconButton
+            label={t('quickOpen.title')}
+            title={`${t('quickOpen.title')} (${formatShortcut(SHORTCUTS.quickOpen, false)})`}
+            onClick={() => window.marky.tabCommand('quick-open')}
+          >
+            <SearchIcon />
+          </IconButton>
+        </div>
+        <div className="flex shrink-0 items-stretch" style={noDrag}>
+          <WindowButton
+            label={t('tabs.minimize')}
+            onClick={() => window.marky.tabCommand('minimize')}
+          >
+            <path d="M0.5 5.5h10" />
+          </WindowButton>
+          <WindowButton
+            label={state?.maximized ? t('tabs.restore') : t('tabs.maximize')}
+            onClick={() => window.marky.tabCommand('maximize')}
+          >
+            {state?.maximized ? (
+              <>
+                <rect x="0.5" y="2.5" width="8" height="8" />
+                <path d="M2.5 2.5v-2h8v8h-2" />
+              </>
+            ) : (
+              <rect x="0.5" y="0.5" width="10" height="10" />
+            )}
+          </WindowButton>
+          <WindowButton
+            label={t('tabs.closeWindow')}
+            danger
+            onClick={() => window.marky.tabCommand('close')}
+          >
+            <path d="M0.5 0.5l10 10M10.5 0.5l-10 10" />
+          </WindowButton>
+        </div>
       </div>
     </header>
   )

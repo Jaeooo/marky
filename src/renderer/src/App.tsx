@@ -460,7 +460,7 @@ export default function App(): JSX.Element {
 
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
-            window.marky.tabbed ? 'bg-canvas' : ''
+            window.marky.tabbed ? `bg-canvas ${showSidebar ? '' : 'overflow-hidden rounded-t-xl'}` : ''
           }`}
         >
           <Toolbar
