@@ -1,0 +1,11 @@
+/* Bundled UI fonts so every machine renders the same: Inter for Latin,
+   Pretendard (Inter-matched Hangul) for Korean. Both OFL-1.1. */
+@import '@fontsource-variable/inter';
+
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url('pretendard/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2-variations');
+}
