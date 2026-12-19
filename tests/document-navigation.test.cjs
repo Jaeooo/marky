@@ -47,7 +47,7 @@ test('only web/mail links launch externally; unknown protocols and unsupported f
     'data:text/html,x',
     'ftp://example.com/x',
     './app.exe',
-    './image.png'
+    './archive.zip'
   ])
     assert.equal(resolveDocumentLink('/notes/readme.md', href).kind, 'unsupported')
   assert.equal(resolveDocumentLink('/notes/readme.md', 'http://['), null)
@@ -167,4 +167,14 @@ test('route history retains the last 100 visits without storing document content
   for (let n = 0; n < 99; n++) assert.equal(await nav.move('back'), true)
   assert.equal(loads.at(-1).path, '/file-5.md')
   assert.equal(await nav.move('back'), false)
+})
+
+test('text and code files open as one fenced block that their own backticks cannot close', () => {
+  const { asMarkdown, OPEN_EXT, MEDIA_EXT } = loadTs(resolve('src/main/document-links.ts'))
+  assert.equal(asMarkdown('a.md', '# hi'), '# hi')
+  assert.equal(asMarkdown('a.ts', 'let a = 1\n'), '```ts\nlet a = 1\n```\n')
+  assert.equal(asMarkdown('a.txt', 'x ```` y'), '`````text\nx ```` y\n`````\n')
+  assert.equal(OPEN_EXT.test('C:/a/B.PY'), true)
+  assert.equal(OPEN_EXT.test('a.exe'), false)
+  assert.equal(MEDIA_EXT.test('a.mp4'), true)
 })

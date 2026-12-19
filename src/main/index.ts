@@ -30,7 +30,16 @@ import {
   type NavigationState
 } from '../shared/navigation'
 import { DocumentNavigation, type NavigationTarget } from './document-navigation'
-import { OPEN_EXT, resolveDocumentLink } from './document-links'
+import {
+  asMarkdown,
+  CODE_EXTENSIONS,
+  MARKDOWN_EXTENSIONS,
+  MEDIA_EXT,
+  MEDIA_EXTENSIONS,
+  OPEN_EXT,
+  OPEN_EXTENSIONS,
+  resolveDocumentLink
+} from './document-links'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
 import { isCompletePdf } from './pdf-file'
@@ -81,7 +90,8 @@ function t(key: string, values?: Record<string, unknown>): string {
 }
 
 const PDF_EXT = /\.pdf$/i
-const HTML_EXT = /\.html?$/i
+// Images, audio and video share the HTML path: a webview shows them with Chromium's own viewers.
+const HTML_EXT = { test: (path: string): boolean => /\.html?$/i.test(path) || MEDIA_EXT.test(path) }
 
 /** Session partition the sandboxed HTML <webview> renders under. Not
  * "persist:"-prefixed, so it's in-memory only and gone when the app quits —
@@ -252,7 +262,8 @@ function watchFile(doc: WebContents, filePath: string): void {
         return
       }
       const content = await readFile(filePath, 'utf-8')
-      if (!doc.isDestroyed()) doc.send('file:changed', { path: filePath, content })
+      if (!doc.isDestroyed())
+        doc.send('file:changed', { path: filePath, content: asMarkdown(filePath, content) })
     } catch {
       /* file briefly unavailable during save — ignore */
     }
@@ -322,7 +333,7 @@ async function loadFile(
       return {}
     }
 
-    const content = await readFile(filePath, 'utf-8')
+    const content = asMarkdown(filePath, await readFile(filePath, 'utf-8'))
     if (!isCurrent() || doc.isDestroyed()) return null
     const position = target.position ??
       readingPositions.get(filePath) ?? {
@@ -358,11 +369,13 @@ async function openFileDialog(doc: WebContents): Promise<void> {
     filters: [
       {
         name: 'Documents',
-        extensions: ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdx', 'txt', 'pdf', 'html', 'htm']
+        extensions: OPEN_EXTENSIONS
       },
-      { name: 'Markdown', extensions: ['md', 'markdown', 'mdown', 'mkd', 'mdx'] },
+      { name: 'Markdown', extensions: MARKDOWN_EXTENSIONS },
       { name: 'PDF', extensions: ['pdf'] },
       { name: 'HTML', extensions: ['html', 'htm'] },
+      { name: 'Text & Code', extensions: Object.keys(CODE_EXTENSIONS) },
+      { name: 'Images, Audio & Video', extensions: MEDIA_EXTENSIONS },
       { name: 'All Files', extensions: ['*'] }
     ]
   })
