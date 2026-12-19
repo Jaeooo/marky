@@ -529,6 +529,7 @@ function showDocumentContextMenu(
     zoom: 1,
     hasHeadings: false,
     sidebarOpen: false,
+    sidebarWidth: 0,
     settingsOpen: false
   }
   if (view.settingsOpen) return
@@ -807,6 +808,7 @@ function syncTabs(win: BrowserWindow | undefined): void {
   const strip = win && !win.isDestroyed() ? tabStrips.get(win.id) : undefined
   if (!win || !strip) return
   const active = strip.active.webContents
+  const view = documentViews.get(active.id)
   win.webContents.send('tabs:updated', {
     tabs: strip.views.map((view) => ({
       id: view.webContents.id,
@@ -814,7 +816,9 @@ function syncTabs(win: BrowserWindow | undefined): void {
     })),
     activeId: active.id,
     navigation: navigationState(active),
-    maximized: win.isMaximized()
+    maximized: win.isMaximized(),
+    sidebarWidth:
+      view?.hasHeadings && view.sidebarOpen && !view.settingsOpen ? view.sidebarWidth : null
   })
 }
 
@@ -1193,6 +1197,7 @@ app.whenReady().then(() => {
       !DOCUMENT_ZOOM_STEPS.includes(state.zoom) ||
       typeof state.hasHeadings !== 'boolean' ||
       typeof state.sidebarOpen !== 'boolean' ||
+      !Number.isFinite(state.sidebarWidth) ||
       typeof state.settingsOpen !== 'boolean'
     ) {
       return

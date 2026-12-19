@@ -36,50 +36,61 @@ export default function TabBar(): JSX.Element {
     window.marky.showTabMenu(rect.left, rect.bottom)
   }
 
+  // With the outline open, the bar splits like the window below it: the left
+  // column matches the sidebar, the tabs sit over the document.
+  const sidebarWidth = state?.sidebarWidth ?? null
+
   return (
     <header
-      className="flex h-10 select-none items-stretch bg-chrome text-ink"
+      className={`flex h-10 select-none items-stretch text-ink ${
+        sidebarWidth === null ? 'bg-chrome' : 'bg-canvas'
+      }`}
       style={drag}
       onDoubleClick={(e) => {
         if (e.target === e.currentTarget) window.marky.tabCommand('maximize')
       }}
     >
-      <div className="flex shrink-0 items-center gap-0.5 pl-1 pr-1" style={noDrag}>
-        <span className="flex h-8 w-8 items-center justify-center text-brand" aria-hidden="true">
-          <span
-            className="block h-[18px] w-[18px] bg-current"
-            style={{ mask: `url(${mark}) center / contain no-repeat` }}
-          />
-        </span>
-        <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
-          <MoreIcon />
-        </IconButton>
-        <IconButton
-          label={t('menu.toggleSidebar')}
-          title={`${t('menu.toggleSidebar')} (${formatShortcut(SHORTCUTS.sidebar, false)})`}
-          onClick={() => window.marky.tabCommand('sidebar')}
-        >
-          <SidebarIcon />
-        </IconButton>
-        <IconButton
-          label={t('navigation.back')}
-          title={`${t('navigation.back')} (${formatShortcut(SHORTCUTS.back, false)})`}
-          disabled={!state?.navigation.canGoBack}
-          onClick={() => window.marky.tabCommand('back')}
-        >
-          <ChevronLeftIcon />
-        </IconButton>
-        <IconButton
-          label={t('navigation.forward')}
-          title={`${t('navigation.forward')} (${formatShortcut(SHORTCUTS.forward, false)})`}
-          disabled={!state?.navigation.canGoForward}
-          onClick={() => window.marky.tabCommand('forward')}
-        >
-          <ChevronLeftIcon className="rotate-180" />
-        </IconButton>
+      <div
+        className={`flex shrink-0 items-center pl-1 pr-1 ${sidebarWidth === null ? '' : 'bg-chrome'}`}
+        style={{ minWidth: sidebarWidth ?? undefined }}
+      >
+        <div className="flex items-center gap-0.5" style={noDrag}>
+          <span className="flex h-8 w-8 items-center justify-center text-brand" aria-hidden="true">
+            <span
+              className="block h-[18px] w-[18px] bg-current"
+              style={{ mask: `url(${mark}) center / contain no-repeat` }}
+            />
+          </span>
+          <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
+            <MoreIcon />
+          </IconButton>
+          <IconButton
+            label={t('menu.toggleSidebar')}
+            title={`${t('menu.toggleSidebar')} (${formatShortcut(SHORTCUTS.sidebar, false)})`}
+            onClick={() => window.marky.tabCommand('sidebar')}
+          >
+            <SidebarIcon />
+          </IconButton>
+          <IconButton
+            label={t('navigation.back')}
+            title={`${t('navigation.back')} (${formatShortcut(SHORTCUTS.back, false)})`}
+            disabled={!state?.navigation.canGoBack}
+            onClick={() => window.marky.tabCommand('back')}
+          >
+            <ChevronLeftIcon />
+          </IconButton>
+          <IconButton
+            label={t('navigation.forward')}
+            title={`${t('navigation.forward')} (${formatShortcut(SHORTCUTS.forward, false)})`}
+            disabled={!state?.navigation.canGoForward}
+            onClick={() => window.marky.tabCommand('forward')}
+          >
+            <ChevronLeftIcon className="rotate-180" />
+          </IconButton>
+        </div>
       </div>
 
-      <div role="tablist" className="flex min-w-0 items-stretch">
+      <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
         {state?.tabs.map((tab) => {
           const active = tab.id === state.activeId
           const title = tab.path ? fileName(tab.path) : t('tabs.untitled')
@@ -95,8 +106,8 @@ export default function TabBar(): JSX.Element {
               onAuxClick={(e) => {
                 if (e.button === 1) window.marky.closeTab(tab.id)
               }}
-              className={`group flex w-52 min-w-[5rem] shrink items-center gap-1 border-x border-transparent pl-3 pr-1 text-ui-body ${
-                active ? 'border-line bg-canvas text-ink' : 'text-muted hover:bg-hover'
+              className={`group flex h-7 w-52 min-w-[5rem] shrink items-center gap-1 rounded-md pl-3 pr-1 text-ui-body ${
+                active ? 'bg-hover text-ink' : 'text-muted hover:bg-hover/60'
               }`}
               style={noDrag}
             >

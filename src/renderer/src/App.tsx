@@ -360,9 +360,10 @@ export default function App(): JSX.Element {
       zoom,
       hasHeadings: Boolean(file && headings.length),
       sidebarOpen,
+      sidebarWidth,
       settingsOpen
     })
-  }, [zoom, file, headings.length, sidebarOpen, settingsOpen])
+  }, [zoom, file, headings.length, sidebarOpen, sidebarWidth, settingsOpen])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
@@ -459,9 +460,7 @@ export default function App(): JSX.Element {
 
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
-            window.marky.tabbed
-              ? `overflow-hidden bg-canvas ${showSidebar ? 'rounded-tl-xl border-l border-t border-line' : ''}`
-              : ''
+            window.marky.tabbed ? 'bg-canvas' : ''
           }`}
         >
           <Toolbar

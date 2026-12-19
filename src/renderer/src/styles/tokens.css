@@ -6,7 +6,7 @@
   --color-canvas: 255 255 255;
   --color-panel: 247 247 247;
   --color-chrome: 242 242 242;
-  --color-hover: 239 239 239;
+  --color-hover: 233 233 233;
   --color-ink: 17 17 17;
   --color-muted: 92 92 92;
   --color-subtle: 154 154 154;
@@ -39,8 +39,8 @@
 .dark {
   --color-canvas: 18 18 18;
   --color-panel: 26 26 26;
-  --color-chrome: 8 8 8;
-  --color-hover: 32 32 32;
+  --color-chrome: 28 28 28;
+  --color-hover: 40 40 40;
   --color-ink: 242 242 242;
   --color-muted: 166 166 166;
   --color-subtle: 107 107 107;

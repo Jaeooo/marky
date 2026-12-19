@@ -36,6 +36,8 @@ export interface TabsState {
   activeId: number
   navigation: NavigationState
   maximized: boolean
+  /** Width of the active tab's open outline, or null when it is closed. */
+  sidebarWidth: number | null
 }
 
 export type TabCommand =
