@@ -1,0 +1,209 @@
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TabsState } from '../../../preload'
+import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
+import { applyRootTheme } from '../theme'
+import logo from '../../../../build/icon.png'
+import { ChevronLeftIcon, CloseIcon, IconButton, PlusIcon, SearchIcon, SidebarIcon } from './ui'
+
+const drag = { WebkitAppRegion: 'drag' } as CSSProperties
+const noDrag = { WebkitAppRegion: 'no-drag' } as CSSProperties
+
+const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path
+
+/**
+ * Windows title bar: app menu, navigation for the active tab, the tabs, and
+ * window controls. The tabs' documents are separate renderers main stacks
+ * below this strip.
+ */
+export default function TabBar(): JSX.Element {
+  const { t } = useTranslation()
+  const [state, setState] = useState<TabsState | null>(null)
+
+  useEffect(() => {
+    void window.marky.getTheme().then(applyRootTheme)
+    const offTheme = window.marky.onThemeUpdated(applyRootTheme)
+    const offTabs = window.marky.onTabsUpdated(setState)
+    window.marky.tabsReady()
+    return () => {
+      offTheme()
+      offTabs()
+    }
+  }, [])
+
+  const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    window.marky.showTabMenu(rect.left, rect.bottom)
+  }
+
+  return (
+    <header
+      className="app-surface flex h-10 select-none items-stretch bg-panel text-ink"
+      style={drag}
+      onDoubleClick={(e) => {
+        if (e.target === e.currentTarget) window.marky.tabCommand('maximize')
+      }}
+    >
+      <div className="flex shrink-0 items-center gap-0.5 pl-2 pr-1" style={noDrag}>
+        <img src={logo} alt="" className="mr-1 h-5 w-5" draggable={false} />
+        <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
+          <MoreIcon />
+        </IconButton>
+        <IconButton
+          label={t('menu.toggleSidebar')}
+          title={`${t('menu.toggleSidebar')} (${formatShortcut(SHORTCUTS.sidebar, false)})`}
+          onClick={() => window.marky.tabCommand('sidebar')}
+        >
+          <SidebarIcon />
+        </IconButton>
+        <IconButton
+          label={t('navigation.back')}
+          title={`${t('navigation.back')} (${formatShortcut(SHORTCUTS.back, false)})`}
+          disabled={!state?.navigation.canGoBack}
+          onClick={() => window.marky.tabCommand('back')}
+        >
+          <ChevronLeftIcon />
+        </IconButton>
+        <IconButton
+          label={t('navigation.forward')}
+          title={`${t('navigation.forward')} (${formatShortcut(SHORTCUTS.forward, false)})`}
+          disabled={!state?.navigation.canGoForward}
+          onClick={() => window.marky.tabCommand('forward')}
+        >
+          <ChevronLeftIcon className="rotate-180" />
+        </IconButton>
+      </div>
+
+      <div role="tablist" className="flex min-w-0 items-stretch">
+        {state?.tabs.map((tab) => {
+          const active = tab.id === state.activeId
+          const title = tab.path ? fileName(tab.path) : t('tabs.untitled')
+          return (
+            <div
+              key={tab.id}
+              role="tab"
+              aria-selected={active}
+              title={tab.path ?? title}
+              onMouseDown={(e) => {
+                if (e.button === 0) window.marky.activateTab(tab.id)
+              }}
+              onAuxClick={(e) => {
+                if (e.button === 1) window.marky.closeTab(tab.id)
+              }}
+              className={`group flex w-52 min-w-[5rem] shrink items-center gap-1 border-x border-transparent pl-3 pr-1 text-ui-body ${
+                active ? 'border-line bg-canvas text-ink' : 'text-muted hover:bg-hover'
+              }`}
+              style={noDrag}
+            >
+              <span className="min-w-0 flex-1 truncate">{title}</span>
+              <IconButton
+                size="sm"
+                label={t('tabs.close')}
+                title={`${t('tabs.close')} (${formatShortcut(SHORTCUTS.close, false)})`}
+                className={active ? '' : 'opacity-0 group-hover:opacity-100'}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={() => window.marky.closeTab(tab.id)}
+              >
+                <CloseIcon />
+              </IconButton>
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex shrink-0 items-center px-1" style={noDrag}>
+        <IconButton
+          label={t('tabs.newTab')}
+          title={`${t('tabs.newTab')} (${formatShortcut(SHORTCUTS.newTab, false)})`}
+          onClick={() => window.marky.tabCommand('new-tab')}
+        >
+          <PlusIcon />
+        </IconButton>
+      </div>
+
+      <div className="min-w-4 flex-1" />
+
+      <div className="flex shrink-0 items-center pr-2" style={noDrag}>
+        <IconButton
+          label={t('quickOpen.title')}
+          title={`${t('quickOpen.title')} (${formatShortcut(SHORTCUTS.quickOpen, false)})`}
+          onClick={() => window.marky.tabCommand('quick-open')}
+        >
+          <SearchIcon />
+        </IconButton>
+      </div>
+      <div className="flex shrink-0 items-stretch" style={noDrag}>
+        <WindowButton
+          label={t('tabs.minimize')}
+          onClick={() => window.marky.tabCommand('minimize')}
+        >
+          <path d="M0.5 5.5h10" />
+        </WindowButton>
+        <WindowButton
+          label={state?.maximized ? t('tabs.restore') : t('tabs.maximize')}
+          onClick={() => window.marky.tabCommand('maximize')}
+        >
+          {state?.maximized ? (
+            <>
+              <rect x="0.5" y="2.5" width="8" height="8" />
+              <path d="M2.5 2.5v-2h8v8h-2" />
+            </>
+          ) : (
+            <rect x="0.5" y="0.5" width="10" height="10" />
+          )}
+        </WindowButton>
+        <WindowButton
+          label={t('tabs.closeWindow')}
+          danger
+          onClick={() => window.marky.tabCommand('close')}
+        >
+          <path d="M0.5 0.5l10 10M10.5 0.5l-10 10" />
+        </WindowButton>
+      </div>
+    </header>
+  )
+}
+
+function WindowButton({
+  label,
+  danger = false,
+  onClick,
+  children
+}: {
+  label: string
+  danger?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}): JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={`flex w-[46px] items-center justify-center text-ink ${
+        danger ? 'hover:bg-[#c42b1c] hover:text-white' : 'hover:bg-hover'
+      }`}
+    >
+      <svg
+        width="11"
+        height="11"
+        viewBox="0 0 11 11"
+        fill="none"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    </button>
+  )
+}
+
+function MoreIcon(): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <circle cx="3" cy="8" r="1.3" />
+      <circle cx="8" cy="8" r="1.3" />
+      <circle cx="13" cy="8" r="1.3" />
+    </svg>
+  )
+}

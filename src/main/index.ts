@@ -7,15 +7,17 @@ import {
   nativeTheme,
   Menu,
   screen,
-  session
+  session,
+  WebContentsView
 } from 'electron'
-import type { MenuItemConstructorOptions, WebContents } from 'electron'
+import type { MenuItemConstructorOptions, WebContents, WebPreferences } from 'electron'
 import { join, resolve } from 'path'
 import { readFile, stat } from 'fs/promises'
 import { readFileSync, writeFileSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
+import appIcon from '../../build/icon.png?asset'
 import { createI18n, resolveAppLanguage } from '../shared/i18n'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
@@ -24,7 +26,8 @@ import { SHORTCUTS } from '../shared/shortcuts'
 import {
   EMPTY_NAVIGATION,
   isNavigationDirection,
-  type NavigationDirection
+  type NavigationDirection,
+  type NavigationState
 } from '../shared/navigation'
 import { DocumentNavigation, type NavigationTarget } from './document-navigation'
 import { OPEN_EXT, resolveDocumentLink } from './document-links'
@@ -84,9 +87,22 @@ const HTML_EXT = /\.html?$/i
  * opened HTML files get no cookies/storage that outlive the window. */
 const HTML_VIEW_PARTITION = 'html-viewer'
 
-/** One markdown/text/PDF file watcher per window, keyed by BrowserWindow id. */
+/** Windows draws its own title bar, with one document renderer per tab. */
+const TABBED = process.platform === 'win32'
+const TAB_BAR_HEIGHT = 40
+
+/**
+ * Every document renderer and the window it sits in: the window's own page on
+ * macOS, each tab's view on Windows. Per-document state below is keyed by the
+ * renderer's WebContents id.
+ */
+const docWindows = new Map<WebContents, BrowserWindow>()
+/** Tabs of each Windows window, keyed by BrowserWindow id. */
+const tabStrips = new Map<number, { views: WebContentsView[]; active: WebContentsView }>()
+
+/** One markdown/text/PDF file watcher per document renderer. */
 const watchers = new Map<number, FSWatcher>()
-/** The open document path, owned by main, for each window. */
+/** The open document path, owned by main, for each document renderer. */
 const openDocs = new Map<number, string>()
 const documentViews = new Map<number, DocumentViewState>()
 const navigation = new Map<number, DocumentNavigation>()
@@ -209,13 +225,13 @@ function setRecentPinned(filePath: string, pinned: boolean): void {
 }
 
 function broadcast(channel: string, payload: unknown): void {
-  for (const win of BrowserWindow.getAllWindows()) {
-    if (!isDocumentOutputWindow(win)) win.webContents.send(channel, payload)
-  }
+  for (const doc of docWindows.keys()) doc.send(channel, payload)
+  // Windows' tab bars follow the theme and language too.
+  for (const id of tabStrips.keys()) BrowserWindow.fromId(id)?.webContents.send(channel, payload)
 }
 
-function watchFile(win: BrowserWindow, filePath: string): void {
-  void watchers.get(win.id)?.close()
+function watchFile(doc: WebContents, filePath: string): void {
+  void watchers.get(doc.id)?.close()
   const pdf = PDF_EXT.test(filePath)
   // Copy tools such as scp write a PDF in chunks: reload once its size settles.
   const watcher = watch(filePath, {
@@ -227,41 +243,41 @@ function watchFile(win: BrowserWindow, filePath: string): void {
       if (pdf) {
         const data = await readFile(filePath)
         // A write that stalled past the threshold is still partial: the next event brings the rest.
-        if (isCompletePdf(data) && !win.isDestroyed())
-          win.webContents.send('file:changed-pdf', { path: filePath, data })
+        if (isCompletePdf(data) && !doc.isDestroyed())
+          doc.send('file:changed-pdf', { path: filePath, data })
         return
       }
       const content = await readFile(filePath, 'utf-8')
-      if (!win.isDestroyed()) win.webContents.send('file:changed', { path: filePath, content })
+      if (!doc.isDestroyed()) doc.send('file:changed', { path: filePath, content })
     } catch {
       /* file briefly unavailable during save — ignore */
     }
   }
   // Replace-by-rename arrives as unlink then add (or change, depending on the platform).
   watcher.on('change', reload).on('add', reload)
-  watchers.set(win.id, watcher)
+  watchers.set(doc.id, watcher)
 }
 
 // ─── opening files ──────────────────────────────────────────────────────────
 
 /**
- * Windows whose renderer has registered its IPC listeners, and files waiting
- * for that to happen. `webContents.send` drops messages that arrive before
- * the renderer is listening, which is why a cold-start open used to land on
- * the home screen until the file was opened a second time.
+ * Document renderers that have registered their IPC listeners, and files
+ * waiting for that to happen. `send` drops messages that arrive before the
+ * renderer is listening, which is why a cold-start open used to land on the
+ * home screen until the file was opened a second time.
  */
-const readyWindows = new Set<number>()
+const readyDocs = new Set<number>()
 const pendingFiles = new Map<number, string>()
 const pendingSettings = new Set<number>()
 
-/** Open a file in a window now, or as soon as its renderer is listening. */
-function openInWindow(win: BrowserWindow, filePath: string): void {
-  if (readyWindows.has(win.id)) void navigation.get(win.id)?.open(resolve(filePath))
-  else pendingFiles.set(win.id, filePath)
+/** Open a file in a document renderer now, or as soon as it is listening. */
+function openInDoc(doc: WebContents, filePath: string): void {
+  if (readyDocs.has(doc.id)) void navigation.get(doc.id)?.open(resolve(filePath))
+  else pendingFiles.set(doc.id, filePath)
 }
 
 async function loadFile(
-  win: BrowserWindow,
+  doc: WebContents,
   target: NavigationTarget,
   isCurrent: () => boolean
 ): Promise<{ position?: ReadingPosition } | null> {
@@ -269,7 +285,7 @@ async function loadFile(
   try {
     if (PDF_EXT.test(filePath)) {
       const data = await readFile(filePath)
-      if (!isCurrent() || win.isDestroyed()) return null
+      if (!isCurrent() || doc.isDestroyed()) return null
       const position = target.position ??
         readingPositions.get(filePath) ?? {
           zoom: settings.defaultZoom,
@@ -277,41 +293,41 @@ async function loadFile(
           scrollLeft: 0,
           page: 1
         }
-      openDocs.set(win.id, filePath)
-      win.webContents.send('file:opened-pdf', {
+      openDocs.set(doc.id, filePath)
+      doc.send('file:opened-pdf', {
         path: filePath,
         data,
         position
       })
-      watchFile(win, filePath)
+      watchFile(doc, filePath)
       addRecent(filePath)
       return { position }
     }
 
     if (HTML_EXT.test(filePath)) {
       if (!(await stat(filePath)).isFile()) throw new Error('Not a file')
-      if (!isCurrent() || win.isDestroyed()) return null
-      void watchers.get(win.id)?.close()
-      watchers.delete(win.id)
-      win.webContents.send('file:opened-html', {
+      if (!isCurrent() || doc.isDestroyed()) return null
+      void watchers.get(doc.id)?.close()
+      watchers.delete(doc.id)
+      doc.send('file:opened-html', {
         path: filePath,
         url: pathToFileURL(filePath).href + (target.hash ?? '')
       })
-      openDocs.set(win.id, filePath)
+      openDocs.set(doc.id, filePath)
       addRecent(filePath)
       return {}
     }
 
     const content = await readFile(filePath, 'utf-8')
-    if (!isCurrent() || win.isDestroyed()) return null
+    if (!isCurrent() || doc.isDestroyed()) return null
     const position = target.position ??
       readingPositions.get(filePath) ?? {
         zoom: settings.defaultZoom,
         scrollTop: 0,
         scrollLeft: 0
       }
-    openDocs.set(win.id, filePath)
-    win.webContents.send('file:opened', {
+    openDocs.set(doc.id, filePath)
+    doc.send('file:opened', {
       path: filePath,
       content,
       baseUrl: pathToFileURL(filePath).href,
@@ -319,17 +335,19 @@ async function loadFile(
       // A new link targets its fragment; back/forward restores that visit's position.
       hash: target.position ? undefined : target.hash
     })
-    watchFile(win, filePath)
+    watchFile(doc, filePath)
     addRecent(filePath)
     return { position }
   } catch (err) {
-    if (isCurrent() && !win.isDestroyed())
+    if (isCurrent() && !doc.isDestroyed())
       dialog.showErrorBox(t('dialog.openFailedTitle'), String(err))
     return null
   }
 }
 
-async function openFileDialog(win: BrowserWindow): Promise<void> {
+async function openFileDialog(doc: WebContents): Promise<void> {
+  const win = docWindows.get(doc)
+  if (!win) return
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
     // The first filter is the one the dialog starts with: show every openable document.
@@ -344,27 +362,30 @@ async function openFileDialog(win: BrowserWindow): Promise<void> {
       { name: 'All Files', extensions: ['*'] }
     ]
   })
-  if (!canceled && filePaths[0]) await navigation.get(win.id)?.open(resolve(filePaths[0]))
+  if (!canceled && filePaths[0]) await navigation.get(doc.id)?.open(resolve(filePaths[0]))
 }
 
 /**
- * Cmd/Ctrl+W: if the window has a file open, close the document and drop
- * back to the home screen (recent files) — keep the window itself around.
- * Only close the actual OS window once it's already at the home screen.
+ * Cmd/Ctrl+W. On Windows it closes the tab, like a browser tab, and the window
+ * goes with its last tab. On macOS, if the window has a file open, close the
+ * document and drop back to the home screen (recent files) — keep the window
+ * itself around. Only close the actual OS window once it's already at home.
  */
-function closeOrHome(win: BrowserWindow): void {
-  if (documentViews.get(win.id)?.settingsOpen) {
-    win.webContents.send('settings:close')
+function closeOrHome(doc: WebContents): void {
+  if (documentViews.get(doc.id)?.settingsOpen) {
+    doc.send('settings:close')
     return
   }
-  if (openDocs.has(win.id)) {
-    navigation.get(win.id)?.clear()
-    void watchers.get(win.id)?.close()
-    watchers.delete(win.id)
-    openDocs.delete(win.id)
-    win.webContents.send('file:closed')
+  if (TABBED) {
+    closeTab(doc)
+  } else if (openDocs.has(doc.id)) {
+    navigation.get(doc.id)?.clear()
+    void watchers.get(doc.id)?.close()
+    watchers.delete(doc.id)
+    openDocs.delete(doc.id)
+    doc.send('file:closed')
   } else {
-    win.close()
+    docWindows.get(doc)?.close()
   }
 }
 
@@ -374,36 +395,52 @@ function toggleTheme(): void {
   else setTheme(appearance)
 }
 
-function focusedOrNewWindow(): BrowserWindow {
-  const focused = BrowserWindow.getFocusedWindow()
+/** The document renderer a window shows: its own page, or its active tab. */
+function activeDoc(win: BrowserWindow | null | undefined): WebContents | undefined {
+  if (!win || win.isDestroyed()) return undefined
+  const strip = tabStrips.get(win.id)
+  if (strip) return strip.active.webContents
+  return docWindows.has(win.webContents) ? win.webContents : undefined
+}
+
+function focusedDoc(): WebContents | undefined {
+  return activeDoc(BrowserWindow.getFocusedWindow())
+}
+
+function focusedOrNewDoc(): WebContents {
   return (
-    (focused && !isDocumentOutputWindow(focused) ? focused : undefined) ??
-    BrowserWindow.getAllWindows().find((win) => !isDocumentOutputWindow(win)) ??
+    focusedDoc() ??
+    BrowserWindow.getAllWindows()
+      .map(activeDoc)
+      .find((doc) => doc !== undefined) ??
     createWindow()
   )
 }
 
-function canFindDocument(win: BrowserWindow | null): boolean {
-  if (!win) return false
-  const path = openDocs.get(win.id)
-  return Boolean(path && !documentViews.get(win.id)?.settingsOpen)
+function canFindDocument(doc: WebContents | undefined): boolean {
+  if (!doc) return false
+  const path = openDocs.get(doc.id)
+  return Boolean(path && !documentViews.get(doc.id)?.settingsOpen)
 }
 
-function canOutputDocument(win: BrowserWindow | null): boolean {
+function canOutputDocument(doc: WebContents | undefined): boolean {
+  const win = doc && docWindows.get(doc)
   return Boolean(
+    doc &&
     win &&
-    canFindDocument(win) &&
-    !PDF_EXT.test(openDocs.get(win.id) ?? '') &&
-    !HTML_EXT.test(openDocs.get(win.id) ?? '') &&
+    canFindDocument(doc) &&
+    !PDF_EXT.test(openDocs.get(doc.id) ?? '') &&
+    !HTML_EXT.test(openDocs.get(doc.id) ?? '') &&
     !isDocumentOutputBusy(win)
   )
 }
 
-function requestDocumentOutput(win: BrowserWindow, action: DocumentOutputAction): void {
-  const path = openDocs.get(win.id)
-  if (!path || !canOutputDocument(win)) return
+function requestDocumentOutput(doc: WebContents, action: DocumentOutputAction): void {
+  const path = openDocs.get(doc.id)
+  const owner = docWindows.get(doc)
+  if (!path || !owner || !canOutputDocument(doc)) return
   void outputDocument({
-    owner: win,
+    owner,
     path,
     action,
     lineSpacing: settings.lineSpacing,
@@ -413,43 +450,49 @@ function requestDocumentOutput(win: BrowserWindow, action: DocumentOutputAction)
   })
 }
 
+function navigationState(doc: WebContents | undefined): NavigationState {
+  return doc && !documentViews.get(doc.id)?.settingsOpen
+    ? (navigation.get(doc.id)?.state ?? EMPTY_NAVIGATION)
+    : EMPTY_NAVIGATION
+}
+
 function syncDocumentMenu(): void {
+  const doc = focusedDoc()
   const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
-  if (item) item.enabled = canFindDocument(BrowserWindow.getFocusedWindow())
+  if (item) item.enabled = canFindDocument(doc)
   for (const id of ['print-document', 'export-document-pdf']) {
     const outputItem = Menu.getApplicationMenu()?.getMenuItemById(id)
-    if (outputItem) outputItem.enabled = canOutputDocument(BrowserWindow.getFocusedWindow())
+    if (outputItem) outputItem.enabled = canOutputDocument(doc)
   }
-  const win = BrowserWindow.getFocusedWindow()
-  const state =
-    win && !documentViews.get(win.id)?.settingsOpen
-      ? (navigation.get(win.id)?.state ?? EMPTY_NAVIGATION)
-      : EMPTY_NAVIGATION
+  const state = navigationState(doc)
   const back = Menu.getApplicationMenu()?.getMenuItemById('navigate-back')
   const forward = Menu.getApplicationMenu()?.getMenuItemById('navigate-forward')
   if (back) back.enabled = state.canGoBack
   if (forward) forward.enabled = state.canGoForward
 }
 
-function navigateDocument(win: BrowserWindow, direction: NavigationDirection): void {
-  if (!documentViews.get(win.id)?.settingsOpen) void navigation.get(win.id)?.move(direction)
+function navigateDocument(doc: WebContents, direction: NavigationDirection): void {
+  if (!documentViews.get(doc.id)?.settingsOpen) void navigation.get(doc.id)?.move(direction)
 }
 
 function openSettings(): void {
-  const win = focusedOrNewWindow()
-  if (!readyWindows.has(win.id)) {
-    pendingSettings.add(win.id)
+  const doc = focusedOrNewDoc()
+  if (!readyDocs.has(doc.id)) {
+    pendingSettings.add(doc.id)
     return
   }
-  if (win.isMinimized()) win.restore()
-  win.show()
-  win.focus()
-  win.webContents.send('settings:open')
+  const win = docWindows.get(doc)
+  if (win) {
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  }
+  doc.send('settings:open')
 }
 
 /** Resolve Markdown's relative links against the document, not the app's URL. */
 function documentLink(
-  win: BrowserWindow,
+  doc: WebContents,
   path: string,
   href?: string,
   guest?: WebContents
@@ -464,21 +507,22 @@ function documentLink(
       url: link.url,
       open: () => {
         if (guest && link.path === path && link.hash) void guest.loadURL(link.url)
-        else void navigation.get(win.id)?.open(link.path, link.hash)
+        else void navigation.get(doc.id)?.open(link.path, link.hash)
       }
     }
   return { url: link.url }
 }
 
 function showDocumentContextMenu(
-  win: BrowserWindow,
+  doc: WebContents,
   selectionText: string,
   href?: string,
   guest?: WebContents
 ): void {
-  const path = openDocs.get(win.id)
-  if (!path || win.isDestroyed()) return
-  const view = documentViews.get(win.id) ?? {
+  const path = openDocs.get(doc.id)
+  const win = docWindows.get(doc)
+  if (!path || !win || doc.isDestroyed()) return
+  const view = documentViews.get(doc.id) ?? {
     zoom: 1,
     hasHeadings: false,
     sidebarOpen: false,
@@ -487,25 +531,49 @@ function showDocumentContextMenu(
   if (view.settingsOpen) return
   showDocumentMenu({
     window: win,
+    contents: doc,
     path,
     t,
     view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
     selectionText,
     selectAll: () => {
       if (guest) guest.selectAll()
-      else win.webContents.send('document:select-all')
+      else doc.send('document:select-all')
     },
-    link: documentLink(win, path, href, guest),
+    link: documentLink(doc, path, href, guest),
     output:
       !PDF_EXT.test(path) && !HTML_EXT.test(path)
-        ? (action) => requestDocumentOutput(win, action)
+        ? (action) => requestDocumentOutput(doc, action)
         : undefined,
-    outputEnabled: canOutputDocument(win),
-    close: () => closeOrHome(win)
+    outputEnabled: canOutputDocument(doc),
+    close: () => closeOrHome(doc)
   })
 }
 
-function createWindow(filePath?: string): BrowserWindow {
+function webPreferences(role: 'document' | 'tab-bar'): WebPreferences {
+  return {
+    preload: join(__dirname, '../preload/index.js'),
+    sandbox: false,
+    webviewTag: role === 'document',
+    // Read back in the preload script, so the renderer has the language
+    // before its first paint and never flashes the wrong one.
+    additionalArguments: [
+      `--app-locale=${i18n.language}`,
+      ...(role === 'tab-bar' ? ['--tab-bar'] : TABBED ? ['--tabbed'] : [])
+    ]
+  }
+}
+
+function loadRenderer(contents: WebContents): void {
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void contents.loadURL(process.env.ELECTRON_RENDERER_URL)
+  } else {
+    void contents.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+/** Returns the new window's document renderer (its first tab on Windows). */
+function createWindow(filePath?: string): WebContents {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize
   const win = new BrowserWindow({
     width: Math.min(1200, Math.max(480, width - 64)),
@@ -514,7 +582,12 @@ function createWindow(filePath?: string): BrowserWindow {
     minHeight: 360,
     show: false,
     autoHideMenuBar: false,
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    // The Windows exe is stock Electron (Smart App Control), so it has no
+    // embedded app icon; give the window one for the taskbar and Alt+Tab.
+    icon: process.platform === 'win32' ? appIcon : undefined,
+    // macOS keeps its traffic lights over the toolbar; Windows draws its own
+    // title bar (the tab bar), menu included.
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : TABBED ? 'hidden' : 'default',
     // No `transparent: true` — it cancels out vibrancy on macOS. The window
     // stays a normal one; the clear theme swaps its content view for a
     // blurred material and the renderer paints over it with alpha.
@@ -522,76 +595,96 @@ function createWindow(filePath?: string): BrowserWindow {
     vibrancy:
       settings.theme === 'clear' && process.platform === 'darwin' ? 'under-window' : undefined,
     visualEffectState: 'followWindow',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-      webviewTag: true,
-      // Read back in the preload script, so the renderer has the language
-      // before its first paint and never flashes the wrong one.
-      additionalArguments: [`--app-locale=${i18n.language}`]
-    }
+    webPreferences: webPreferences(TABBED ? 'tab-bar' : 'document')
   })
-
-  navigation.set(
-    win.id,
-    new DocumentNavigation(
-      (target, isCurrent) => loadFile(win, target, isCurrent),
-      (state) => {
-        if (!win.isDestroyed()) win.webContents.send('navigation:updated', state)
-        syncDocumentMenu()
-      }
-    )
-  )
-  if (filePath) pendingFiles.set(win.id, filePath)
 
   applyWindowMaterial(win)
 
   win.once('ready-to-show', () => win.show())
   win.on('focus', syncDocumentMenu)
 
+  if (!TABBED) {
+    setupDoc(win.webContents, win, filePath)
+    loadRenderer(win.webContents)
+    return win.webContents
+  }
+
+  // The window's own page is the tab bar; tabs are views stacked below it.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.on('resize', () => layoutTabs(win))
+  win.on('maximize', () => syncTabs(win))
+  win.on('unmaximize', () => syncTabs(win))
+  win.on('closed', () => {
+    // A view's renderer outlives its window unless closed explicitly.
+    for (const view of tabStrips.get(win.id)?.views ?? []) view.webContents.close()
+    tabStrips.delete(win.id)
+  })
+  loadRenderer(win.webContents)
+  return addTab(win, filePath)
+}
+
+/** Wire up a document renderer: its navigation, cleanup, and the HTML guest lockdown. */
+function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void {
+  const id = doc.id
+  docWindows.set(doc, win)
+  navigation.set(
+    id,
+    new DocumentNavigation(
+      (target, isCurrent) => loadFile(doc, target, isCurrent),
+      (state) => {
+        if (!doc.isDestroyed()) doc.send('navigation:updated', state)
+        syncDocumentMenu()
+        syncTabs(win)
+      }
+    )
+  )
+  if (filePath) pendingFiles.set(id, filePath)
+
   // Intercept only keys sent to this PDF renderer. Native dialogs and
   // Renderer dispatch preserves editable fields (including PDF search) and
   // restricts the document selection to the currently rendered page.
-  win.webContents.on('before-input-event', (event, input) => {
+  doc.on('before-input-event', (event, input) => {
     if (
       input.type === 'keyDown' &&
       input.key.toLowerCase() === 'a' &&
       (process.platform === 'darwin' ? input.meta : input.control) &&
       !input.shift &&
       !input.alt &&
-      PDF_EXT.test(openDocs.get(win.id) ?? '') &&
-      !documentViews.get(win.id)?.settingsOpen
+      PDF_EXT.test(openDocs.get(id) ?? '') &&
+      !documentViews.get(id)?.settingsOpen
     ) {
       event.preventDefault()
-      win.webContents.send('document:select-all')
+      doc.send('document:select-all')
     }
   })
 
-  win.on('closed', () => {
-    navigation.get(win.id)?.clear()
-    navigation.delete(win.id)
+  doc.once('destroyed', () => {
+    docWindows.delete(doc)
+    navigation.get(id)?.clear()
+    navigation.delete(id)
     readingPositions.flush()
-    void watchers.get(win.id)?.close()
-    watchers.delete(win.id)
-    openDocs.delete(win.id)
-    documentViews.delete(win.id)
-    readyWindows.delete(win.id)
-    pendingFiles.delete(win.id)
-    pendingSettings.delete(win.id)
+    void watchers.get(id)?.close()
+    watchers.delete(id)
+    openDocs.delete(id)
+    documentViews.delete(id)
+    readyDocs.delete(id)
+    pendingFiles.delete(id)
+    pendingSettings.delete(id)
   })
 
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    const path = openDocs.get(win.id)
-    if (path) documentLink(win, path, url)?.open?.()
+  doc.setWindowOpenHandler(({ url }) => {
+    const path = openDocs.get(id)
+    if (path) documentLink(doc, path, url)?.open?.()
     return { action: 'deny' }
   })
   // The React app stays loaded; source links are dispatched through the file API.
-  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  doc.on('will-navigate', (event) => event.preventDefault())
 
   // Lock down the HTML <webview>'s guest regardless of what the renderer
   // requests — the renderer is our own code, but this is the real security
   // boundary against a malicious document opened inside it.
-  win.webContents.on('will-attach-webview', (event, webPreferences, params) => {
+  doc.on('will-attach-webview', (event, webPreferences, params) => {
     if (params.partition !== HTML_VIEW_PARTITION) {
       event.preventDefault()
       return
@@ -607,7 +700,7 @@ function createWindow(filePath?: string): BrowserWindow {
     delete webPreferences.preload
   })
 
-  win.webContents.on('did-attach-webview', (_event, guest) => {
+  doc.on('did-attach-webview', (_event, guest) => {
     // Guest key events do not bubble into App, where the floating panel lives.
     guest.on('before-input-event', (_e, input) => {
       if (
@@ -616,51 +709,145 @@ function createWindow(filePath?: string): BrowserWindow {
         !input.meta &&
         !input.control &&
         !input.alt &&
-        canFindDocument(win) &&
-        HTML_EXT.test(openDocs.get(win.id) ?? '')
+        canFindDocument(doc) &&
+        HTML_EXT.test(openDocs.get(id) ?? '')
       )
-        win.webContents.send('document:find-close')
+        doc.send('document:find-close')
     })
     guest.on('context-menu', (_e, params) => {
-      const path = openDocs.get(win.id)
+      const path = openDocs.get(id)
       if (!path || !HTML_EXT.test(path)) return
-      showDocumentContextMenu(win, params.selectionText, params.linkURL, guest)
+      showDocumentContextMenu(doc, params.selectionText, params.linkURL, guest)
     })
   })
-
-  if (process.env.ELECTRON_RENDERER_URL) {
-    void win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'))
-  }
-
-  return win
 }
 
-/** A window showing the home screen with no document on the way to it. */
-function emptyWindow(): BrowserWindow | undefined {
-  const isEmpty = (w: BrowserWindow): boolean =>
-    !isDocumentOutputWindow(w) && !openDocs.has(w.id) && !pendingFiles.has(w.id)
+// ─── tabs (Windows) ─────────────────────────────────────────────────────────
+
+function addTab(win: BrowserWindow, filePath?: string): WebContents {
+  const view = new WebContentsView({ webPreferences: webPreferences('document') })
+  view.setBackgroundColor('#00000000')
+  const strip = tabStrips.get(win.id)
+  if (strip) strip.views.push(view)
+  else tabStrips.set(win.id, { views: [view], active: view })
+  win.contentView.addChildView(view)
+  setupDoc(view.webContents, win, filePath)
+  loadRenderer(view.webContents)
+  activateTab(view.webContents)
+  return view.webContents
+}
+
+function tabOf(
+  doc: WebContents
+):
+  | {
+      win: BrowserWindow
+      strip: { views: WebContentsView[]; active: WebContentsView }
+      index: number
+    }
+  | undefined {
+  const win = docWindows.get(doc)
+  const strip = win && tabStrips.get(win.id)
+  const index = strip?.views.findIndex((view) => view.webContents === doc) ?? -1
+  return win && strip && index >= 0 ? { win, strip, index } : undefined
+}
+
+function activateTab(doc: WebContents): void {
+  const tab = tabOf(doc)
+  if (!tab) return
+  tab.strip.active = tab.strip.views[tab.index]
+  // Only the active tab stays attached to the window.
+  for (const view of tab.strip.views)
+    if (view !== tab.strip.active) tab.win.contentView.removeChildView(view)
+  tab.win.contentView.addChildView(tab.strip.active)
+  layoutTabs(tab.win)
+  doc.focus()
+  syncTabs(tab.win)
+  syncDocumentMenu()
+}
+
+function closeTab(doc: WebContents): void {
+  const tab = tabOf(doc)
+  if (!tab) return
+  const { win, strip, index } = tab
+  if (strip.views.length === 1) {
+    win.close()
+    return
+  }
+  const [view] = strip.views.splice(index, 1)
+  win.contentView.removeChildView(view)
+  doc.close()
+  if (strip.active === view)
+    activateTab(strip.views[Math.min(index, strip.views.length - 1)].webContents)
+  else syncTabs(win)
+}
+
+function newTab(): void {
   const focused = BrowserWindow.getFocusedWindow()
+  if (focused && tabStrips.has(focused.id)) addTab(focused)
+  else createWindow()
+}
+
+function layoutTabs(win: BrowserWindow): void {
+  const [width, height] = win.getContentSize()
+  for (const view of tabStrips.get(win.id)?.views ?? [])
+    view.setBounds({
+      x: 0,
+      y: TAB_BAR_HEIGHT,
+      width,
+      height: Math.max(0, height - TAB_BAR_HEIGHT)
+    })
+}
+
+/** Send a window's tab bar its tabs, the active tab's history, and the maximized state. */
+function syncTabs(win: BrowserWindow | undefined): void {
+  const strip = win && !win.isDestroyed() ? tabStrips.get(win.id) : undefined
+  if (!win || !strip) return
+  const active = strip.active.webContents
+  win.webContents.send('tabs:updated', {
+    tabs: strip.views.map((view) => ({
+      id: view.webContents.id,
+      path: openDocs.get(view.webContents.id) ?? null
+    })),
+    activeId: active.id,
+    navigation: navigationState(active),
+    maximized: win.isMaximized()
+  })
+}
+
+/** A document renderer showing the home screen with no document on the way to it. */
+function emptyDoc(): WebContents | undefined {
+  const isEmpty = (doc: WebContents): boolean => !openDocs.has(doc.id) && !pendingFiles.has(doc.id)
+  const focused = focusedDoc()
   if (focused && isEmpty(focused)) return focused
   // On a cold start nothing is focused yet, so also take the window that
   // whenReady() just created — otherwise it stays behind on the home screen.
-  return BrowserWindow.getAllWindows().find(isEmpty)
+  return [...docWindows.keys()].find(isEmpty)
 }
 
-/** Open a file coming from the OS (Finder / CLI) — one window per document. */
+/** Open a file coming from the OS (Finder / Explorer / CLI): a window per document on macOS, a tab on Windows. */
 function openExternalFile(filePath: string): void {
-  const reusable = emptyWindow()
-  if (!reusable) {
+  let doc = emptyDoc()
+  if (doc) {
+    openInDoc(doc, filePath)
+    activateTab(doc)
+  } else if (TABBED) {
+    const host = [BrowserWindow.getFocusedWindow(), ...BrowserWindow.getAllWindows()].find(
+      (win) => win && tabStrips.has(win.id)
+    )
+    if (host) doc = addTab(host, filePath)
+  }
+  if (!doc) {
     createWindow(filePath)
     return
   }
-  // The reused window may be minimised or sitting behind another one; the
-  // file has to end up somewhere the user can actually see it.
-  if (reusable.isMinimized()) reusable.restore()
-  reusable.show()
-  reusable.focus()
-  openInWindow(reusable, filePath)
+  // The window may be minimised or sitting behind another one; the file has
+  // to end up somewhere the user can actually see it.
+  const win = docWindows.get(doc)
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
 }
 
 // macOS: opened via Finder / "open with"
@@ -735,6 +922,9 @@ function buildMenu(): Menu {
               { type: 'separator' as const }
             ]
           : []),
+        ...(TABBED
+          ? [{ label: t('menu.newTab'), accelerator: SHORTCUTS.newTab, click: newTab }]
+          : []),
         {
           label: t('menu.newWindow'),
           accelerator: SHORTCUTS.newWindow,
@@ -743,15 +933,14 @@ function buildMenu(): Menu {
         {
           label: t('menu.open'),
           accelerator: SHORTCUTS.open,
-          click: () => openFileDialog(focusedOrNewWindow())
+          click: () => openFileDialog(focusedOrNewDoc())
         },
         {
           label: t('quickOpen.title'),
           accelerator: SHORTCUTS.quickOpen,
           click: () => {
-            const win = BrowserWindow.getFocusedWindow()
-            if (win && readyWindows.has(win.id) && !isDocumentOutputWindow(win))
-              win.webContents.send('recent:quick-open')
+            const doc = focusedDoc()
+            if (doc && readyDocs.has(doc.id)) doc.send('recent:quick-open')
           }
         },
         { type: 'separator' },
@@ -759,19 +948,19 @@ function buildMenu(): Menu {
           id: 'print-document',
           label: t('output.print'),
           accelerator: SHORTCUTS.print,
-          enabled: canOutputDocument(BrowserWindow.getFocusedWindow()),
+          enabled: canOutputDocument(focusedDoc()),
           click: () => {
-            const win = BrowserWindow.getFocusedWindow()
-            if (win) requestDocumentOutput(win, 'print')
+            const doc = focusedDoc()
+            if (doc) requestDocumentOutput(doc, 'print')
           }
         },
         {
           id: 'export-document-pdf',
           label: t('output.exportPdf'),
-          enabled: canOutputDocument(BrowserWindow.getFocusedWindow()),
+          enabled: canOutputDocument(focusedDoc()),
           click: () => {
-            const win = BrowserWindow.getFocusedWindow()
-            if (win) requestDocumentOutput(win, 'pdf')
+            const doc = focusedDoc()
+            if (doc) requestDocumentOutput(doc, 'pdf')
           }
         },
         { type: 'separator' },
@@ -779,8 +968,9 @@ function buildMenu(): Menu {
           label: t('menu.close'),
           accelerator: SHORTCUTS.close,
           click: () => {
-            const win = BrowserWindow.getFocusedWindow()
-            if (win) closeOrHome(win)
+            const doc = focusedDoc()
+            if (doc) closeOrHome(doc)
+            else BrowserWindow.getFocusedWindow()?.close()
           }
         },
         ...(isMac
@@ -800,10 +990,10 @@ function buildMenu(): Menu {
           id: 'find-document',
           label: t('search.title'),
           accelerator: SHORTCUTS.find,
-          enabled: canFindDocument(BrowserWindow.getFocusedWindow()),
+          enabled: canFindDocument(focusedDoc()),
           click: () => {
-            const win = BrowserWindow.getFocusedWindow()
-            if (win && canFindDocument(win)) win.webContents.send('document:find')
+            const doc = focusedDoc()
+            if (doc && canFindDocument(doc)) doc.send('document:find')
           }
         }
       ]
@@ -817,8 +1007,8 @@ function buildMenu(): Menu {
           accelerator: SHORTCUTS.back,
           enabled: false,
           click: () => {
-            const win = BrowserWindow.getFocusedWindow()
-            if (win) navigateDocument(win, 'back')
+            const doc = focusedDoc()
+            if (doc) navigateDocument(doc, 'back')
           }
         },
         {
@@ -827,15 +1017,15 @@ function buildMenu(): Menu {
           accelerator: SHORTCUTS.forward,
           enabled: false,
           click: () => {
-            const win = BrowserWindow.getFocusedWindow()
-            if (win) navigateDocument(win, 'forward')
+            const doc = focusedDoc()
+            if (doc) navigateDocument(doc, 'forward')
           }
         },
         { type: 'separator' },
         {
           label: t('menu.toggleSidebar'),
           accelerator: SHORTCUTS.sidebar,
-          click: () => BrowserWindow.getFocusedWindow()?.webContents.send('sidebar:toggle')
+          click: () => focusedDoc()?.send('sidebar:toggle')
         },
         {
           label: t('menu.toggleTheme'),
@@ -877,17 +1067,17 @@ function buildMenu(): Menu {
         {
           label: t('viewer.zoomReset'),
           accelerator: SHORTCUTS.zoomReset,
-          click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'reset')
+          click: () => focusedDoc()?.send('document:zoom', 'reset')
         },
         {
           label: t('viewer.zoomIn'),
           accelerator: SHORTCUTS.zoomIn,
-          click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'in')
+          click: () => focusedDoc()?.send('document:zoom', 'in')
         },
         {
           label: t('viewer.zoomOut'),
           accelerator: SHORTCUTS.zoomOut,
-          click: () => BrowserWindow.getFocusedWindow()?.webContents.send('document:zoom', 'out')
+          click: () => focusedDoc()?.send('document:zoom', 'out')
         },
         { type: 'separator' },
         { role: 'togglefullscreen' },
@@ -938,7 +1128,12 @@ app.whenReady().then(() => {
     settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system'
   Menu.setApplicationMenu(buildMenu())
   registerDocumentOutputHandlers()
-  registerSettingsResetHandler({ updateSettings, broadcast, t })
+  registerSettingsResetHandler({
+    updateSettings,
+    broadcast,
+    t,
+    windowOf: (sender) => docWindows.get(sender)
+  })
 
   initUpdater(t)
 
@@ -946,55 +1141,51 @@ app.whenReady().then(() => {
     callback({ cancel: !/^(file|data|blob|about):/i.test(details.url) })
   })
 
-  if (pendingOpenPaths.length > 0) {
-    pendingOpenPaths.splice(0).forEach((p) => createWindow(p))
-  } else {
-    createWindow()
-  }
+  const [firstPath, ...restPaths] = pendingOpenPaths.splice(0)
+  createWindow(firstPath)
+  restPaths.forEach(openExternalFile)
 
   // The renderer calls this once its IPC listeners are attached; anything
   // queued for that window (Finder / CLI launch) goes out now.
   ipcMain.handle('renderer:ready', (e) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (!win) return
-    readyWindows.add(win.id)
+    const doc = senderDoc(e)
+    if (!doc) return
+    readyDocs.add(doc.id)
     // Also covers a renderer reload or a language change while it was loading.
-    win.webContents.send('locale:updated', i18n.language)
-    const queued = pendingFiles.get(win.id)
+    doc.send('locale:updated', i18n.language)
+    const queued = pendingFiles.get(doc.id)
     if (queued !== undefined) {
-      pendingFiles.delete(win.id)
-      openInWindow(win, queued)
+      pendingFiles.delete(doc.id)
+      openInDoc(doc, queued)
     }
-    win.webContents.send('navigation:updated', navigation.get(win.id)?.state ?? EMPTY_NAVIGATION)
-    if (pendingSettings.delete(win.id)) win.webContents.send('settings:open')
+    doc.send('navigation:updated', navigation.get(doc.id)?.state ?? EMPTY_NAVIGATION)
+    if (pendingSettings.delete(doc.id)) doc.send('settings:open')
   })
 
   ipcMain.handle('file:open', async (e, p: unknown) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (win && e.sender === win.webContents && typeof p === 'string')
-      await navigation.get(win.id)?.open(resolve(p))
+    const doc = senderDoc(e)
+    if (doc && typeof p === 'string') await navigation.get(doc.id)?.open(resolve(p))
   })
 
   ipcMain.handle('document:open-link', (e, href: unknown) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (!win || e.sender !== win.webContents || typeof href !== 'string') return
-    const path = openDocs.get(win.id)
-    if (path && !documentViews.get(win.id)?.settingsOpen) documentLink(win, path, href)?.open?.()
+    const doc = senderDoc(e)
+    if (!doc || typeof href !== 'string') return
+    const path = openDocs.get(doc.id)
+    if (path && !documentViews.get(doc.id)?.settingsOpen) documentLink(doc, path, href)?.open?.()
   })
   ipcMain.handle('navigation:move', (e, direction: unknown) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (win && e.sender === win.webContents && isNavigationDirection(direction))
-      navigateDocument(win, direction)
+    const doc = senderDoc(e)
+    if (doc && isNavigationDirection(direction)) navigateDocument(doc, direction)
   })
 
   ipcMain.handle('dialog:open', async (e) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (win) await openFileDialog(win)
+    const doc = senderDoc(e)
+    if (doc) await openFileDialog(doc)
   })
 
   ipcMain.on('document:view-state', (e, state: DocumentViewState) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (!win || e.sender !== win.webContents || !state) return
+    const doc = senderDoc(e)
+    if (!doc || !state) return
     if (
       !DOCUMENT_ZOOM_STEPS.includes(state.zoom) ||
       typeof state.hasHeadings !== 'boolean' ||
@@ -1003,36 +1194,32 @@ app.whenReady().then(() => {
     ) {
       return
     }
-    documentViews.set(win.id, state)
+    documentViews.set(doc.id, state)
     syncDocumentMenu()
+    syncTabs(docWindows.get(doc))
   })
 
   ipcMain.on('reading:save', (e, path: string, value: unknown) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (
-      typeof path !== 'string' ||
-      !win ||
-      e.sender !== win.webContents ||
-      openDocs.get(win.id) !== path ||
-      HTML_EXT.test(path)
-    )
+    const doc = senderDoc(e)
+    if (typeof path !== 'string' || !doc || openDocs.get(doc.id) !== path || HTML_EXT.test(path))
       return
     const position = normalizeReadingPosition(value)
     if (position && Boolean(position.page) === PDF_EXT.test(path)) {
       readingPositions.set(path, position)
-      navigation.get(win.id)?.updatePosition(path, position)
+      navigation.get(doc.id)?.updatePosition(path, position)
     }
   })
 
   ipcMain.on('context-menu:show', (e, request: ContextMenuRequest) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (!win || e.sender !== win.webContents || !request) return
+    const doc = senderDoc(e)
+    const win = doc && docWindows.get(doc)
+    if (!doc || !win || !request) return
     if (
       request.type === 'document' &&
       typeof request.selectionText === 'string' &&
       (request.href === undefined || typeof request.href === 'string')
     ) {
-      showDocumentContextMenu(win, request.selectionText, request.href)
+      showDocumentContextMenu(doc, request.selectionText, request.href)
     } else if (request.type === 'recent') {
       const path = request.path
       const entry = listRecent().find((entry) => entry.path === path)
@@ -1043,7 +1230,7 @@ app.whenReady().then(() => {
         t,
         pinned: entry.pinned,
         setPinned: (pinned) => setRecentPinned(path, pinned),
-        open: () => openInWindow(win, path),
+        open: () => openInDoc(doc, path),
         remove: () => removeRecent(path)
       })
     }
@@ -1051,16 +1238,14 @@ app.whenReady().then(() => {
 
   ipcMain.handle('recent:list', () => listRecent())
   ipcMain.handle('recent:open', (e, p: unknown) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (!win || e.sender !== win.webContents || typeof p !== 'string') return
-    return navigation.get(win.id)?.open(resolve(p))
+    const doc = senderDoc(e)
+    if (!doc || typeof p !== 'string') return
+    return navigation.get(doc.id)?.open(resolve(p))
   })
   ipcMain.handle('recent:remove', (_e, p: string) => removeRecent(p))
   ipcMain.handle('recent:set-pinned', (e, path: unknown, pinned: unknown) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
     if (
-      !win ||
-      e.sender !== win.webContents ||
+      !senderDoc(e) ||
       typeof path !== 'string' ||
       typeof pinned !== 'boolean' ||
       !listRecent().some((entry) => entry.path === path)
@@ -1075,13 +1260,11 @@ app.whenReady().then(() => {
 
   ipcMain.handle('theme:get', () => themeState())
   ipcMain.handle('settings:get', (e) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (!win || e.sender !== win.webContents) throw new Error('Invalid settings sender')
+    if (!senderDoc(e)) throw new Error('Invalid settings sender')
     return settings
   })
   ipcMain.handle('settings:update', (e, patch: unknown) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    if (!win || e.sender !== win.webContents || !isSettingsPatch(patch)) {
+    if (!senderDoc(e) || !isSettingsPatch(patch)) {
       throw new Error('Invalid settings update')
     }
     return updateSettings(patch)
@@ -1091,12 +1274,59 @@ app.whenReady().then(() => {
     return themeState()
   })
 
+  // The Windows tab bar: tab switching and its title bar buttons.
+  ipcMain.on('tabs:ready', (e) => syncTabs(senderTabBar(e)))
+  ipcMain.on('tabs:activate', (e, id: unknown) => {
+    const doc = tabById(senderTabBar(e), id)
+    if (doc) activateTab(doc)
+  })
+  ipcMain.on('tabs:close', (e, id: unknown) => {
+    const doc = tabById(senderTabBar(e), id)
+    if (doc) closeTab(doc)
+  })
+  ipcMain.on('tabs:command', (e, command: unknown) => {
+    const win = senderTabBar(e)
+    const doc = activeDoc(win)
+    if (!win || !doc) return
+    if (command === 'new-tab') addTab(win)
+    else if (command === 'back' || command === 'forward') navigateDocument(doc, command)
+    else if (command === 'sidebar') doc.send('sidebar:toggle')
+    else if (command === 'quick-open' && readyDocs.has(doc.id)) {
+      doc.focus()
+      doc.send('recent:quick-open')
+    } else if (command === 'minimize') win.minimize()
+    else if (command === 'maximize') {
+      if (win.isMaximized()) win.unmaximize()
+      else win.maximize()
+    } else if (command === 'close') win.close()
+  })
+  ipcMain.on('tabs:menu', (e, x: unknown, y: unknown) => {
+    const win = senderTabBar(e)
+    if (win && typeof x === 'number' && typeof y === 'number')
+      Menu.getApplicationMenu()?.popup({ window: win, x: Math.round(x), y: Math.round(y) })
+  })
+
   nativeTheme.on('updated', () => broadcast('theme:updated', themeState()))
 
   app.on('activate', () => {
-    if (!BrowserWindow.getAllWindows().some((win) => !isDocumentOutputWindow(win))) createWindow()
+    if (docWindows.size === 0) createWindow()
   })
 })
+
+/** The document renderer behind an IPC message, if it came from one (not a tab bar or an HTML guest). */
+function senderDoc(e: { sender: WebContents }): WebContents | undefined {
+  return docWindows.has(e.sender) ? e.sender : undefined
+}
+
+/** The window whose tab bar sent an IPC message. */
+function senderTabBar(e: { sender: WebContents }): BrowserWindow | undefined {
+  const win = BrowserWindow.fromWebContents(e.sender)
+  return win && e.sender === win.webContents && tabStrips.has(win.id) ? win : undefined
+}
+
+function tabById(win: BrowserWindow | undefined, id: unknown): WebContents | undefined {
+  return win && tabStrips.get(win.id)?.views.find((view) => view.webContents.id === id)?.webContents
+}
 
 app.on('window-all-closed', () => {
   for (const w of watchers.values()) void w.close()

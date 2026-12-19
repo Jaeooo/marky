@@ -18,6 +18,7 @@ import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
 import type { ThemeState } from '../../preload'
+import { applyRootTheme } from './theme'
 import {
   DEFAULT_DOCUMENT_ZOOM_INDEX,
   DOCUMENT_ZOOM_STEPS,
@@ -150,12 +151,7 @@ export default function App(): JSX.Element {
 
   const applyTheme = useCallback((state: ThemeState) => {
     setTheme(state)
-    const root = document.documentElement
-    root.classList.toggle('dark', state.dark)
-    // The clear theme is styled in globals.css off this attribute; the alpha
-    // rides along as a custom property so stepping it repaints nothing else.
-    root.dataset.clear = state.mode === 'clear' ? 'true' : 'false'
-    root.style.setProperty('--app-opacity', String(state.mode === 'clear' ? state.opacity : 1))
+    applyRootTheme(state)
   }, [])
 
   useEffect(() => {

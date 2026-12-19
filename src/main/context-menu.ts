@@ -1,5 +1,5 @@
 import { clipboard, Menu, shell } from 'electron'
-import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
+import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'electron'
 import type { DocumentViewState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
@@ -13,6 +13,8 @@ interface FileMenuOptions {
 }
 
 interface DocumentMenuOptions extends FileMenuOptions {
+  /** The document renderer, which on Windows is a tab inside `window`. */
+  contents: WebContents
   view: DocumentViewState
   selectionText: string
   selectAll?: () => void
@@ -33,7 +35,18 @@ function fileItems({ path, t }: FileMenuOptions): MenuItemConstructorOptions[] {
 }
 
 export function showDocumentMenu(options: DocumentMenuOptions): void {
-  const { window, t, view, selectionText, selectAll, link, close, output, outputEnabled } = options
+  const {
+    window,
+    contents,
+    t,
+    view,
+    selectionText,
+    selectAll,
+    link,
+    close,
+    output,
+    outputEnabled
+  } = options
   const items: MenuItemConstructorOptions[] = []
   if (selectionText) {
     items.push({
@@ -69,7 +82,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     accelerator,
     registerAccelerator: false,
     enabled,
-    click: () => window.webContents.send('document:zoom', action)
+    click: () => contents.send('document:zoom', action)
   })
   items.push(
     ...fileItems(options),
@@ -90,7 +103,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       checked: view.sidebarOpen,
       accelerator: 'CmdOrCtrl+B',
       registerAccelerator: false,
-      click: () => window.webContents.send('sidebar:toggle')
+      click: () => contents.send('sidebar:toggle')
     })
   }
   if (output) {

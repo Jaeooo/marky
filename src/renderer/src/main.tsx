@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import App from './App'
 import PrintDocument from './output/PrintDocument'
+import TabBar from './components/TabBar'
 import { i18n } from './i18n'
 import './styles/globals.css'
 
@@ -12,7 +13,13 @@ document.documentElement.classList.toggle('document-output', window.marky.isOutp
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <I18nextProvider i18n={i18n}>
-      {window.marky.isOutputWindow ? <PrintDocument /> : <App />}
+      {window.marky.isOutputWindow ? (
+        <PrintDocument />
+      ) : window.marky.isTabBar ? (
+        <TabBar />
+      ) : (
+        <App />
+      )}
     </I18nextProvider>
   </React.StrictMode>
 )
