@@ -169,7 +169,7 @@ export default function EmptyState(): JSX.Element {
                                   className={
                                     e.pinned
                                       ? 'pointer-events-auto aria-pressed:bg-transparent aria-pressed:text-muted'
-                                      : 'pointer-events-none opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100'
+                                      : 'pointer-events-none opacity-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100'
                                   }
                                   onClick={() => {
                                     pinFocus.current = { path: e.path, pinned: !e.pinned }
@@ -193,7 +193,7 @@ export default function EmptyState(): JSX.Element {
                             size="sm"
                             onClick={() => void window.marky.removeRecent(e.path)}
                             label={t('home.removeEntry', { name: e.name })}
-                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
                           >
                             <CloseIcon />
                           </IconButton>
