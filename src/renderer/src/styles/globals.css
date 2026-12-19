@@ -60,12 +60,37 @@ body {
   color: rgb(var(--color-search-ink));
 }
 
-/* keep body text colourful in dark mode — prose-invert desaturates accents */
-.dark .prose {
+/* Document text follows the ink-and-paper tokens instead of Tailwind's grays. */
+html .prose {
+  --tw-prose-body: rgb(var(--color-ink) / 0.88);
+  --tw-prose-headings: rgb(var(--color-ink));
+  --tw-prose-bold: rgb(var(--color-ink));
+  --tw-prose-counters: rgb(var(--color-muted));
+  --tw-prose-bullets: rgb(var(--color-subtle));
+  --tw-prose-hr: rgb(var(--color-line));
+  --tw-prose-quotes: rgb(var(--color-ink) / 0.8);
+  --tw-prose-quote-borders: rgb(var(--color-control-line));
+  --tw-prose-captions: rgb(var(--color-muted));
+  --tw-prose-code: rgb(var(--color-ink));
+  --tw-prose-th-borders: rgb(var(--color-control-line));
+  --tw-prose-td-borders: rgb(var(--color-line));
+}
+
+/* keep links colourful in dark mode — prose-invert desaturates accents */
+html.dark .prose {
+  --tw-prose-invert-body: rgb(var(--color-ink) / 0.88);
+  --tw-prose-invert-headings: rgb(var(--color-ink));
   --tw-prose-invert-links: #7aa2f7;
-  --tw-prose-invert-bold: #ededf0;
-  --tw-prose-invert-quote-borders: #404040;
-  --tw-prose-invert-bullets: #737373;
+  --tw-prose-invert-bold: rgb(var(--color-ink));
+  --tw-prose-invert-counters: rgb(var(--color-muted));
+  --tw-prose-invert-bullets: rgb(var(--color-subtle));
+  --tw-prose-invert-hr: rgb(var(--color-line));
+  --tw-prose-invert-quotes: rgb(var(--color-ink) / 0.8);
+  --tw-prose-invert-quote-borders: rgb(var(--color-control-line));
+  --tw-prose-invert-captions: rgb(var(--color-muted));
+  --tw-prose-invert-code: rgb(var(--color-ink));
+  --tw-prose-invert-th-borders: rgb(var(--color-control-line));
+  --tw-prose-invert-td-borders: rgb(var(--color-line));
 }
 
 /* anchor links injected by rehype-autolink-headings */

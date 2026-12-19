@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TabsState } from '../../../preload'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import { applyRootTheme } from '../theme'
-import logo from '../../../../build/icon.png'
+import mark from '../../../../build/icon.icon/Assets/artwork.png'
 import { ChevronLeftIcon, CloseIcon, IconButton, PlusIcon, SearchIcon, SidebarIcon } from './ui'
 
 const drag = { WebkitAppRegion: 'drag' } as CSSProperties
@@ -44,8 +44,13 @@ export default function TabBar(): JSX.Element {
         if (e.target === e.currentTarget) window.marky.tabCommand('maximize')
       }}
     >
-      <div className="flex shrink-0 items-center gap-0.5 pl-2 pr-1" style={noDrag}>
-        <img src={logo} alt="" className="mr-1 h-5 w-5 dark:invert" draggable={false} />
+      <div className="flex shrink-0 items-center gap-0.5 pl-1 pr-1" style={noDrag}>
+        <span className="flex h-8 w-8 items-center justify-center text-brand" aria-hidden="true">
+          <span
+            className="block h-[18px] w-[18px] bg-current"
+            style={{ mask: `url(${mark}) center / contain no-repeat` }}
+          />
+        </span>
         <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
           <MoreIcon />
         </IconButton>
