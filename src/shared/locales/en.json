@@ -171,6 +171,7 @@
     "opacity": "Window opacity",
     "clearAppearance": "Clear appearance",
     "opacityHint": "Available with the Clear theme.",
+    "clearWindowsHint": "On Windows, only the tab strip turns clear.",
     "reading": "Reading",
     "readingWidth": "Text width",
     "readingLayoutHint": "For Markdown and text documents.",

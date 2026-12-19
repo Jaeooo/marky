@@ -133,6 +133,7 @@ export default function AppearanceSettings({ settings, onChange: update }: Props
         />
         <p id="opacity-hint" className="mt-1 text-ui-caption text-muted">
           {t('settings.opacityHint')}
+          {window.marky.tabbed && ` ${t('settings.clearWindowsHint')}`}
         </p>
       </div>
     </>

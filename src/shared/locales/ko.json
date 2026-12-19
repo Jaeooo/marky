@@ -168,6 +168,7 @@
     "opacity": "창 불투명도",
     "clearAppearance": "클리어 색상",
     "opacityHint": "클리어 테마에서 조절할 수 있어요.",
+    "clearWindowsHint": "Windows에서는 탭 줄만 투명해져요.",
     "reading": "문서 보기",
     "readingWidth": "본문 너비",
     "readingLayoutHint": "마크다운·텍스트 문서에 적용해요.",

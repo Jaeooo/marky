@@ -164,7 +164,9 @@ function applyWindowMaterial(win: BrowserWindow): void {
   if (process.platform === 'darwin') {
     win.setVibrancy(clear ? 'under-window' : null)
   } else if (process.platform === 'win32') {
-    win.setBackgroundMaterial(clear && !TABBED ? 'acrylic' : 'none')
+    // With tabs, only the tab bar (the window's own page) goes translucent: the
+    // document views stacked over it leave stale frames behind when transparent.
+    win.setBackgroundMaterial(clear ? 'acrylic' : 'none')
   }
 }
 
