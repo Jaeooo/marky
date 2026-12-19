@@ -5,6 +5,7 @@
 
   --color-canvas: 255 255 255;
   --color-panel: 245 245 245;
+  --color-chrome: 235 235 235;
   --color-hover: 245 245 245;
   --color-ink: 23 23 23;
   --color-muted: 115 115 115;
@@ -36,16 +37,17 @@
 }
 
 .dark {
-  --color-canvas: 23 23 23;
-  --color-panel: 38 38 38;
-  --color-hover: 38 38 38;
-  --color-ink: 245 245 245;
+  --color-canvas: 40 40 40;
+  --color-panel: 50 50 50;
+  --color-chrome: 30 30 30;
+  --color-hover: 50 50 50;
+  --color-ink: 230 230 230;
   --color-muted: 163 163 163;
-  --color-subtle: 115 115 115;
-  --color-line: 38 38 38;
-  --color-control-line: 64 64 64;
+  --color-subtle: 128 128 128;
+  --color-line: 58 58 58;
+  --color-control-line: 76 76 76;
   --color-accent: 247 243 233;
-  --color-accent-ink: 23 23 23;
+  --color-accent-ink: 40 40 40;
   --color-accent-hover: 255 255 255;
   --color-brand: 247 243 233;
   --color-focus: 163 163 163;

@@ -38,14 +38,14 @@ export default function TabBar(): JSX.Element {
 
   return (
     <header
-      className="app-surface flex h-10 select-none items-stretch bg-panel text-ink"
+      className="flex h-10 select-none items-stretch bg-chrome text-ink"
       style={drag}
       onDoubleClick={(e) => {
         if (e.target === e.currentTarget) window.marky.tabCommand('maximize')
       }}
     >
       <div className="flex shrink-0 items-center gap-0.5 pl-2 pr-1" style={noDrag}>
-        <img src={logo} alt="" className="mr-1 h-5 w-5" draggable={false} />
+        <img src={logo} alt="" className="mr-1 h-5 w-5 dark:invert" draggable={false} />
         <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
           <MoreIcon />
         </IconButton>

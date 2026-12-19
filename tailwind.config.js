@@ -8,6 +8,7 @@ module.exports = {
         [
           'canvas',
           'panel',
+          'chrome',
           'hover',
           'ink',
           'muted',

@@ -146,7 +146,7 @@ function applyWindowMaterial(win: BrowserWindow): void {
   if (process.platform === 'darwin') {
     win.setVibrancy(clear ? 'under-window' : null)
   } else if (process.platform === 'win32') {
-    win.setBackgroundMaterial(clear ? 'acrylic' : 'none')
+    win.setBackgroundMaterial(clear && !TABBED ? 'acrylic' : 'none')
   }
 }
 
