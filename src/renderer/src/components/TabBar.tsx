@@ -19,6 +19,9 @@ const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path
 export default function TabBar(): JSX.Element {
   const { t } = useTranslation()
   const [state, setState] = useState<TabsState | null>(null)
+  // The home screen has no outline or document search, so their buttons step aside.
+  const home = Boolean(state && !state.tabs.find((tab) => tab.id === state.activeId)?.path)
+  const history = Boolean(state?.navigation.canGoBack || state?.navigation.canGoForward)
 
   useEffect(() => {
     void window.marky.getTheme().then(applyRootTheme)
@@ -71,29 +74,35 @@ export default function TabBar(): JSX.Element {
           <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
             <MoreIcon />
           </IconButton>
-          <IconButton
-            label={t('menu.toggleSidebar')}
-            title={`${t('menu.toggleSidebar')} (${formatShortcut(SHORTCUTS.sidebar, false)})`}
-            onClick={() => window.marky.tabCommand('sidebar')}
-          >
-            <SidebarIcon />
-          </IconButton>
-          <IconButton
-            label={t('navigation.back')}
-            title={`${t('navigation.back')} (${formatShortcut(SHORTCUTS.back, false)})`}
-            disabled={!state?.navigation.canGoBack}
-            onClick={() => window.marky.tabCommand('back')}
-          >
-            <ChevronLeftIcon />
-          </IconButton>
-          <IconButton
-            label={t('navigation.forward')}
-            title={`${t('navigation.forward')} (${formatShortcut(SHORTCUTS.forward, false)})`}
-            disabled={!state?.navigation.canGoForward}
-            onClick={() => window.marky.tabCommand('forward')}
-          >
-            <ChevronLeftIcon className="rotate-180" />
-          </IconButton>
+          {!home && (
+            <IconButton
+              label={t('menu.toggleSidebar')}
+              title={`${t('menu.toggleSidebar')} (${formatShortcut(SHORTCUTS.sidebar, false)})`}
+              onClick={() => window.marky.tabCommand('sidebar')}
+            >
+              <SidebarIcon />
+            </IconButton>
+          )}
+          {(!home || history) && (
+            <>
+              <IconButton
+                label={t('navigation.back')}
+                title={`${t('navigation.back')} (${formatShortcut(SHORTCUTS.back, false)})`}
+                disabled={!state?.navigation.canGoBack}
+                onClick={() => window.marky.tabCommand('back')}
+              >
+                <ChevronLeftIcon />
+              </IconButton>
+              <IconButton
+                label={t('navigation.forward')}
+                title={`${t('navigation.forward')} (${formatShortcut(SHORTCUTS.forward, false)})`}
+                disabled={!state?.navigation.canGoForward}
+                onClick={() => window.marky.tabCommand('forward')}
+              >
+                <ChevronLeftIcon className="rotate-180" />
+              </IconButton>
+            </>
+          )}
         </div>
       </div>
 
@@ -151,13 +160,15 @@ export default function TabBar(): JSX.Element {
         <div className="min-w-4 flex-1" data-titlebar />
 
         <div className="flex shrink-0 items-center pr-2" style={noDrag}>
-          <IconButton
-            label={t('quickOpen.title')}
-            title={`${t('quickOpen.title')} (${formatShortcut(SHORTCUTS.quickOpen, false)})`}
-            onClick={() => window.marky.tabCommand('quick-open')}
-          >
-            <SearchIcon />
-          </IconButton>
+          {!home && (
+            <IconButton
+              label={t('quickOpen.title')}
+              title={`${t('quickOpen.title')} (${formatShortcut(SHORTCUTS.quickOpen, false)})`}
+              onClick={() => window.marky.tabCommand('quick-open')}
+            >
+              <SearchIcon />
+            </IconButton>
+          )}
         </div>
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowButton
