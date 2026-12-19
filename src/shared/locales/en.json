@@ -138,7 +138,8 @@
       "remember": "Remember last size",
       "small": "Small",
       "medium": "Medium",
-      "large": "Large"
+      "large": "Large",
+      "full": "Maximized"
     },
     "reset": {
       "label": "Default settings",

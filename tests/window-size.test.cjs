@@ -23,6 +23,11 @@ test('presets take a share of the work area, clamped and centered', () => {
   assert.equal(bounds('medium', qhd, [qhd]).bounds.height, 1000)
   // Large has no ceiling.
   assert.equal(bounds('large', qhd, [qhd]).bounds.width, 2304)
+  // Full is Medium's bounds, maximized.
+  assert.deepEqual(bounds('full', laptop, [laptop]), {
+    ...bounds('medium', laptop, [laptop]),
+    maximized: true
+  })
   // Never bigger than the screen, even past the floor.
   const small = bounds('medium', tiny, [tiny]).bounds
   assert.deepEqual([small.width, small.height], [800, 560])

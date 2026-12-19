@@ -135,7 +135,8 @@
       "remember": "마지막 크기 기억",
       "small": "작게",
       "medium": "보통",
-      "large": "크게"
+      "large": "크게",
+      "full": "최대화"
     },
     "reset": {
       "label": "기본 설정",

@@ -11,7 +11,7 @@ export type LineSpacing = (typeof LINE_SPACINGS)[number]
 export const LANGUAGE_MODES = ['system', 'ko', 'en'] as const
 export type LanguageMode = (typeof LANGUAGE_MODES)[number]
 /** How big a new window opens: the last window's size, or a share of the screen. */
-export const WINDOW_SIZES = ['remember', 'small', 'medium', 'large'] as const
+export const WINDOW_SIZES = ['remember', 'small', 'medium', 'large', 'full'] as const
 export type WindowSize = (typeof WINDOW_SIZES)[number]
 export interface ThemeState {
   dark: boolean

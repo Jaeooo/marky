@@ -22,42 +22,44 @@ export default function GeneralSettings({ settings, onChange, onReset }: Props):
   const resetRef = useRef<HTMLButtonElement>(null)
   return (
     <>
-      <SettingsRow label={t('settings.language')} controlId="app-language">
-        <Select
-          id="app-language"
-          className="w-28"
-          value={settings.language}
-          onChange={(event) => onChange({ language: event.target.value as LanguageMode })}
+      <div className="space-y-6">
+        <SettingsRow label={t('settings.language')} controlId="app-language">
+          <Select
+            id="app-language"
+            className="w-28"
+            value={settings.language}
+            onChange={(event) => onChange({ language: event.target.value as LanguageMode })}
+          >
+            {LANGUAGE_MODES.map((language) => (
+              <option key={language} value={language}>
+                {language === 'system'
+                  ? t('settings.themes.system')
+                  : language === 'ko'
+                    ? '한국어'
+                    : 'English'}
+              </option>
+            ))}
+          </Select>
+        </SettingsRow>
+        <SettingsRow
+          label={t('settings.windowSize.label')}
+          description={t('settings.windowSize.hint')}
+          controlId="window-size"
         >
-          {LANGUAGE_MODES.map((language) => (
-            <option key={language} value={language}>
-              {language === 'system'
-                ? t('settings.themes.system')
-                : language === 'ko'
-                  ? '한국어'
-                  : 'English'}
-            </option>
-          ))}
-        </Select>
-      </SettingsRow>
-      <SettingsRow
-        label={t('settings.windowSize.label')}
-        description={t('settings.windowSize.hint')}
-        controlId="window-size"
-      >
-        <Select
-          id="window-size"
-          className="w-40"
-          value={settings.windowSize}
-          onChange={(event) => onChange({ windowSize: event.target.value as WindowSize })}
-        >
-          {WINDOW_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {t(`settings.windowSize.${size}`)}
-            </option>
-          ))}
-        </Select>
-      </SettingsRow>
+          <Select
+            id="window-size"
+            className="w-40"
+            value={settings.windowSize}
+            onChange={(event) => onChange({ windowSize: event.target.value as WindowSize })}
+          >
+            {WINDOW_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {t(`settings.windowSize.${size}`)}
+              </option>
+            ))}
+          </Select>
+        </SettingsRow>
+      </div>
       <ShortcutGuide />
       <div className="mt-8 border-t border-line pt-6">
         <SettingsRow

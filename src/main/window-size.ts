@@ -12,7 +12,7 @@ export interface SavedWindow extends Rect {
   maximized: boolean
 }
 
-type Preset = Exclude<WindowSize, 'remember'>
+type Preset = Exclude<WindowSize, 'remember' | 'full'>
 
 /** Share of the work area, then a floor and a ceiling so tiny and huge screens stay sensible. */
 const PRESETS: Record<
@@ -47,7 +47,8 @@ export function windowBounds(
     const { maximized, ...bounds } = saved
     return { bounds, maximized }
   }
-  const preset = PRESETS[mode === 'remember' ? 'medium' : mode]
+  // Full opens maximized; un-maximizing lands on Medium.
+  const preset = PRESETS[mode === 'remember' || mode === 'full' ? 'medium' : mode]
   const width = Math.round(
     Math.min(area.width, clamp(area.width * preset.share[0], preset.min[0], preset.max[0]))
   )
@@ -61,7 +62,7 @@ export function windowBounds(
       width,
       height
     },
-    maximized: false
+    maximized: mode === 'full'
   }
 }
 

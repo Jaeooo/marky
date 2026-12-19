@@ -63,6 +63,13 @@
     transition-duration: var(--duration-ui);
   }
 
+  /* The open list is drawn by the OS; without this it keeps a white
+     background under the theme's light text. */
+  .ui-select option {
+    background-color: rgb(var(--color-panel));
+    color: rgb(var(--color-ink));
+  }
+
   .ui-select-chevron {
     @apply pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 -rotate-90 text-muted;
   }

@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
-import appIcon from '../../build/icon.png?asset'
+import appIcon from '../../build/icon-win.png?asset'
 import { createI18n, resolveAppLanguage } from '../shared/i18n'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
@@ -612,7 +612,8 @@ function createWindow(filePath?: string): WebContents {
     show: false,
     autoHideMenuBar: false,
     // The Windows exe is stock Electron (Smart App Control), so it has no
-    // embedded app icon; give the window one for the taskbar and Alt+Tab.
+    // embedded app icon; give the window one for the taskbar and Alt+Tab,
+    // on a filled tile like the macOS icon so it reads on any taskbar.
     icon: process.platform === 'win32' ? appIcon : undefined,
     // macOS keeps its traffic lights over the toolbar; Windows draws its own
     // title bar (the tab bar), menu included.
