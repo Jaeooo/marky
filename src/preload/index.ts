@@ -31,6 +31,16 @@ export interface HtmlPayload {
 
 type Unsubscribe = () => void
 
+export interface TabsState {
+  tabs: { id: number; path: string | null }[]
+  activeId: number
+  navigation: NavigationState
+  maximized: boolean
+}
+
+export type TabCommand =
+  'new-tab' | 'back' | 'forward' | 'sidebar' | 'quick-open' | 'minimize' | 'maximize' | 'close'
+
 /** Language main picked for this window, handed over via additionalArguments. */
 const locale =
   process.argv.find((a) => a.startsWith('--app-locale='))?.slice('--app-locale='.length) ?? 'en'
@@ -44,6 +54,20 @@ const api = {
     return () => ipcRenderer.removeListener('locale:updated', listener)
   },
   isOutputWindow: process.argv.includes('--document-output'),
+  /** This page is a Windows window's title bar with tabs, not a document. */
+  isTabBar: process.argv.includes('--tab-bar'),
+  /** This document sits in a tab; the tab bar above it owns navigation and the sidebar toggle. */
+  tabbed: process.argv.includes('--tabbed'),
+  tabsReady: (): void => ipcRenderer.send('tabs:ready'),
+  onTabsUpdated: (cb: (state: TabsState) => void): Unsubscribe => {
+    const listener = (_e: unknown, state: TabsState): void => cb(state)
+    ipcRenderer.on('tabs:updated', listener)
+    return () => ipcRenderer.removeListener('tabs:updated', listener)
+  },
+  activateTab: (id: number): void => ipcRenderer.send('tabs:activate', id),
+  closeTab: (id: number): void => ipcRenderer.send('tabs:close', id),
+  tabCommand: (command: TabCommand): void => ipcRenderer.send('tabs:command', command),
+  showTabMenu: (x: number, y: number): void => ipcRenderer.send('tabs:menu', x, y),
   getOutputDocument: (): Promise<OutputDocument> => ipcRenderer.invoke('output:document'),
   outputReady: (error?: string): void => ipcRenderer.send('output:ready', error),
 

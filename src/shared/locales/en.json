@@ -2,6 +2,7 @@
   "menu": {
     "file": "File",
     "newWindow": "New Window",
+    "newTab": "New Tab",
     "open": "Open…",
     "close": "Close",
     "exit": "Exit",
@@ -202,5 +203,15 @@
     "noResults": "No matching files",
     "opening": "Opening…",
     "failed": "Could not open files. Try again."
+  },
+  "tabs": {
+    "newTab": "New Tab",
+    "untitled": "Home",
+    "close": "Close Tab",
+    "menu": "Menu",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore Down",
+    "closeWindow": "Close"
   }
 }

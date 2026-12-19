@@ -1,22 +1,26 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { dialog, ipcMain } from 'electron'
+import type { BrowserWindow, WebContents } from 'electron'
 import { DEFAULT_SETTINGS, type AppSettings } from '../shared/settings'
 
 interface Dependencies {
   updateSettings: (settings: AppSettings) => AppSettings
   broadcast: (channel: string, payload: unknown) => void
   t: (key: string) => string
+  /** The window a document renderer sits in; undefined for any other sender. */
+  windowOf: (sender: WebContents) => BrowserWindow | undefined
 }
 
 /** Use the normal save/apply path, then reset renderer-owned sidebar preferences. */
-export function registerSettingsResetHandler({ updateSettings, broadcast, t }: Dependencies): void {
+export function registerSettingsResetHandler({
+  updateSettings,
+  broadcast,
+  t,
+  windowOf
+}: Dependencies): void {
   const pending = new Set<number>()
   ipcMain.handle('settings:reset', async (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender)
-    if (
-      !win ||
-      event.sender !== win.webContents ||
-      event.senderFrame !== win.webContents.mainFrame
-    ) {
+    const win = windowOf(event.sender)
+    if (!win || event.senderFrame !== event.sender.mainFrame) {
       throw new Error('Invalid settings reset sender')
     }
     if (pending.has(win.id)) return null

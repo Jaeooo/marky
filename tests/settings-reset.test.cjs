@@ -34,7 +34,8 @@ function setup({ response = 1, saveError, dialogError } = {}) {
       saved = plain(next)
       return saved
     },
-    broadcast: (channel, payload) => calls.broadcasts.push({ channel, payload })
+    broadcast: (channel, payload) => calls.broadcasts.push({ channel, payload }),
+    windowOf: (sender) => (sender === window.webContents ? window : undefined)
   })
   return { handler, event, window, calls, saved: () => saved }
 }

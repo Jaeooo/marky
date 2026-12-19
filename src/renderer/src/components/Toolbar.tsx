@@ -93,7 +93,7 @@ export default function Toolbar({
         ref={leadingRef}
         className={`flex shrink-0 items-center gap-1 ${reserveLeftInset ? (isMac ? 'pl-16' : 'pl-1') : ''}`}
       >
-        {onNavigate && (
+        {onNavigate && !window.marky.tabbed && (
           <div className="flex" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
             <IconButton
               onClick={() => onNavigate('back')}
@@ -113,7 +113,7 @@ export default function Toolbar({
             </IconButton>
           </div>
         )}
-        {showSidebarToggle && (
+        {showSidebarToggle && !window.marky.tabbed && (
           <IconButton
             onClick={onToggleSidebar}
             label={t('viewer.openSidebar')}

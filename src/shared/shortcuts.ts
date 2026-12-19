@@ -2,6 +2,7 @@
 export const SHORTCUTS = {
   settings: 'CmdOrCtrl+,',
   newWindow: 'CmdOrCtrl+N',
+  newTab: 'CmdOrCtrl+T',
   open: 'CmdOrCtrl+O',
   quickOpen: 'CmdOrCtrl+K',
   print: 'CmdOrCtrl+P',
