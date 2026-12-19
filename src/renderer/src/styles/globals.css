@@ -48,6 +48,8 @@ html[data-clear='true'] .app-surface nav {
 body {
   margin: 0;
   font-family: var(--font-ui);
+  /* Unstyled UI text follows the body step of the scale. */
+  font-size: 0.8125rem;
 }
 
 ::highlight(marky-search-match) {

@@ -25,9 +25,10 @@ module.exports = {
       ),
       fontFamily: { sans: ['var(--font-ui)'] },
       fontSize: {
+        // UI type scale (documents use the prose scale instead): 12 / 13 / 20 px.
         'ui-caption': ['0.75rem', '1rem'],
-        'ui-body': ['0.875rem', '1.25rem'],
-        'ui-title': ['1.5rem', '2rem']
+        'ui-body': ['0.8125rem', '1.25rem'],
+        'ui-title': ['1.25rem', '1.75rem']
       },
       borderRadius: {
         control: 'var(--radius-control)',
