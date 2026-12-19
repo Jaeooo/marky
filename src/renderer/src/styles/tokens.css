@@ -3,20 +3,20 @@
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Pretendard, 'Apple SD Gothic Neo', Roboto,
     'Helvetica Neue', Arial, sans-serif;
 
-  --color-canvas: 250 248 244;
-  --color-panel: 243 240 234;
-  --color-chrome: 235 231 223;
-  --color-hover: 238 234 226;
-  --color-ink: 34 33 31;
-  --color-muted: 111 106 98;
-  --color-subtle: 163 157 147;
-  --color-line: 227 222 213;
-  --color-control-line: 214 208 197;
-  --color-accent: 34 33 31;
-  --color-accent-ink: 250 248 244;
-  --color-accent-hover: 58 56 53;
-  --color-brand: 34 33 31;
-  --color-focus: 111 106 98;
+  --color-canvas: 255 255 255;
+  --color-panel: 247 247 247;
+  --color-chrome: 242 242 242;
+  --color-hover: 239 239 239;
+  --color-ink: 17 17 17;
+  --color-muted: 92 92 92;
+  --color-subtle: 154 154 154;
+  --color-line: 230 230 230;
+  --color-control-line: 212 212 212;
+  --color-accent: 17 17 17;
+  --color-accent-ink: 255 255 255;
+  --color-accent-hover: 51 51 51;
+  --color-brand: 17 17 17;
+  --color-focus: 92 92 92;
   --color-danger: 220 38 38;
   --color-search-match: 244 233 199;
   --color-search-active: 231 199 135;
@@ -37,19 +37,19 @@
 }
 
 .dark {
-  --color-canvas: 38 37 35;
-  --color-panel: 47 45 42;
-  --color-chrome: 28 27 25;
-  --color-hover: 54 52 47;
-  --color-ink: 235 230 220;
-  --color-muted: 169 163 152;
-  --color-subtle: 117 112 106;
-  --color-line: 58 56 53;
-  --color-control-line: 75 72 68;
-  --color-accent: 235 230 220;
-  --color-accent-ink: 28 27 25;
-  --color-accent-hover: 247 243 233;
-  --color-brand: 235 230 220;
-  --color-focus: 169 163 152;
+  --color-canvas: 18 18 18;
+  --color-panel: 26 26 26;
+  --color-chrome: 8 8 8;
+  --color-hover: 32 32 32;
+  --color-ink: 242 242 242;
+  --color-muted: 166 166 166;
+  --color-subtle: 107 107 107;
+  --color-line: 36 36 36;
+  --color-control-line: 51 51 51;
+  --color-accent: 242 242 242;
+  --color-accent-ink: 18 18 18;
+  --color-accent-hover: 255 255 255;
+  --color-brand: 242 242 242;
+  --color-focus: 166 166 166;
   --color-danger: 248 113 113;
 }
