@@ -28,20 +28,20 @@
   },
   "updater": {
     "readyTitle": "{{name}} {{version}} 설치 준비 완료",
-    "readyDetail": "앱을 다시 시작하면 새 버전으로 열립니다.",
+    "readyDetail": "앱을 다시 시작하면 새 버전으로 열려요.",
     "restartNow": "지금 다시 시작",
     "later": "나중에",
-    "upToDateTitle": "최신 버전입니다",
+    "upToDateTitle": "최신 버전이에요",
     "downloadingTitle": "{{name}} {{version}} 내려받는 중",
-    "downloadingDetail": "완료되면 다시 시작할지 물어봅니다.",
-    "errorTitle": "업데이트를 확인할 수 없습니다",
-    "devTitle": "개발 빌드에서는 업데이트를 확인하지 않습니다",
-    "devDetail": "패키징된 앱에서만 동작합니다."
+    "downloadingDetail": "완료되면 다시 시작할지 물어볼게요.",
+    "errorTitle": "업데이트를 확인할 수 없어요",
+    "devTitle": "개발 빌드에서는 업데이트를 확인하지 않아요",
+    "devDetail": "패키징된 앱에서만 동작해요."
   },
   "home": {
     "tagline": "마크다운 · PDF · HTML 뷰어",
     "openFile": "파일 열기",
-    "dropHint": "창에 끌어다 놓아도 열립니다",
+    "dropHint": "창에 끌어다 놓아도 열려요",
     "recent": "최근 파일",
     "clearAll": "모두 지우기",
     "pinned": "고정됨",
@@ -134,7 +134,7 @@
     "language": "언어",
     "windowSize": {
       "label": "창 크기",
-      "hint": "새 창이 열릴 때의 크기예요. 화면 크기에 맞춰 조절돼요.",
+      "hint": "새 창을 이 크기로 열어요. 화면 크기에 맞춰 조절돼요.",
       "remember": "마지막 크기 기억",
       "small": "작게",
       "medium": "보통",
