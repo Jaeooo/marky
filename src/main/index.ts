@@ -1097,10 +1097,11 @@ function buildMenu(): Menu {
     {
       label: t('menu.edit'),
       submenu: [
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
+        // Explicit labels and keys: Windows shows role items in English with no shortcut.
+        { role: 'cut', label: t('menu.cut'), accelerator: 'CmdOrCtrl+X' },
+        { role: 'copy', label: t('menu.copy'), accelerator: 'CmdOrCtrl+C' },
+        { role: 'paste', label: t('menu.paste'), accelerator: 'CmdOrCtrl+V' },
+        { role: 'selectAll', label: t('menu.selectAll'), accelerator: 'CmdOrCtrl+A' },
         { type: 'separator' },
         {
           id: 'find-document',
@@ -1199,7 +1200,11 @@ function buildMenu(): Menu {
           click: () => focusedDoc()?.send('document:zoom', 'out')
         },
         { type: 'separator' },
-        { role: 'togglefullscreen' },
+        {
+          role: 'togglefullscreen',
+          label: t('menu.fullscreen'),
+          accelerator: isMac ? 'Ctrl+Cmd+F' : 'F11'
+        },
         ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' as const }])
       ]
     },
@@ -1207,7 +1212,16 @@ function buildMenu(): Menu {
       label: t('menu.window'),
       submenu: isMac
         ? [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }]
-        : [{ role: 'minimize' }, { role: 'close' }]
+        : [
+            { role: 'minimize', label: t('menu.minimize') },
+            // Ctrl+W closes the tab; Alt+F4 is the OS's own, shown here for reference.
+            {
+              role: 'close',
+              label: t('menu.closeWindow'),
+              accelerator: 'Alt+F4',
+              registerAccelerator: false
+            }
+          ]
     },
     ...(isMac
       ? []

@@ -21,7 +21,14 @@
       "light": "Light",
       "dark": "Dark",
       "clear": "Clear (see-through)"
-    }
+    },
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select All",
+    "fullscreen": "Full Screen",
+    "minimize": "Minimize",
+    "closeWindow": "Close Window"
   },
   "dialog": {
     "openFailedTitle": "Could not open the file"
