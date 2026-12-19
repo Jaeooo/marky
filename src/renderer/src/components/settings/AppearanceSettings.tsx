@@ -79,7 +79,7 @@ export default function AppearanceSettings({ settings, onChange: update }: Props
       <fieldset>
         <legend className="mb-3 text-ui-body font-medium">{t('settings.theme')}</legend>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {THEME_MODES.map((mode) => (
+          {THEME_MODES.filter((mode) => mode !== 'clear' || !window.marky.tabbed).map((mode) => (
             <RadioCard
               key={mode}
               name="theme"
@@ -112,30 +112,31 @@ export default function AppearanceSettings({ settings, onChange: update }: Props
         </div>
       )}
 
-      <div className={`mt-6 ${clear ? '' : 'opacity-50'}`}>
-        <div className="mb-2 flex items-center justify-between gap-4">
-          <label htmlFor="window-opacity" className="text-ui-body font-medium">
-            {t('settings.opacity')}
-          </label>
-          <output htmlFor="window-opacity" className="text-ui-caption tabular-nums text-muted">
-            {Math.round(settings.opacity * 100)}%
-          </output>
+      {!window.marky.tabbed && (
+        <div className={`mt-6 ${clear ? '' : 'opacity-50'}`}>
+          <div className="mb-2 flex items-center justify-between gap-4">
+            <label htmlFor="window-opacity" className="text-ui-body font-medium">
+              {t('settings.opacity')}
+            </label>
+            <output htmlFor="window-opacity" className="text-ui-caption tabular-nums text-muted">
+              {Math.round(settings.opacity * 100)}%
+            </output>
+          </div>
+          <Slider
+            id="window-opacity"
+            min={MIN_OPACITY * 100}
+            max={MAX_OPACITY * 100}
+            step={OPACITY_STEP * 100}
+            value={Math.round(settings.opacity * 100)}
+            disabled={!clear}
+            aria-describedby="opacity-hint"
+            onChange={(e) => update({ opacity: Number(e.target.value) / 100 })}
+          />
+          <p id="opacity-hint" className="mt-1 text-ui-caption text-muted">
+            {t('settings.opacityHint')}
+          </p>
         </div>
-        <Slider
-          id="window-opacity"
-          min={MIN_OPACITY * 100}
-          max={MAX_OPACITY * 100}
-          step={OPACITY_STEP * 100}
-          value={Math.round(settings.opacity * 100)}
-          disabled={!clear}
-          aria-describedby="opacity-hint"
-          onChange={(e) => update({ opacity: Number(e.target.value) / 100 })}
-        />
-        <p id="opacity-hint" className="mt-1 text-ui-caption text-muted">
-          {t('settings.opacityHint')}
-          {window.marky.tabbed && ` ${t('settings.clearWindowsHint')}`}
-        </p>
-      </div>
+      )}
     </>
   )
 }

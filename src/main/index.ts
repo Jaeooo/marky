@@ -136,10 +136,19 @@ let readingPositions: ReadingPositions
 let settingsFilePath = ''
 let settings: AppSettings = { ...DEFAULT_SETTINGS }
 
+/** Windows tabs are views stacked over the window; transparent, they leave
+ * stale frames behind (Electron/Chromium compositing), so there is no clear
+ * theme there: it falls back to its own light or dark. */
+const THEMES = TABBED ? THEME_MODES.filter((mode) => mode !== 'clear') : THEME_MODES
+const platformSettings = (s: AppSettings): AppSettings =>
+  TABBED && s.theme === 'clear' ? { ...s, theme: s.clearAppearance } : s
+
 function loadSettings(): void {
   settingsFilePath = join(app.getPath('userData'), 'settings.json')
   try {
-    settings = normalizeSettings(JSON.parse(readFileSync(settingsFilePath, 'utf-8')))
+    settings = platformSettings(
+      normalizeSettings(JSON.parse(readFileSync(settingsFilePath, 'utf-8')))
+    )
   } catch {
     /* first run, or unreadable — keep the defaults */
   }
@@ -164,9 +173,7 @@ function applyWindowMaterial(win: BrowserWindow): void {
   if (process.platform === 'darwin') {
     win.setVibrancy(clear ? 'under-window' : null)
   } else if (process.platform === 'win32') {
-    // With tabs, only the tab bar (the window's own page) goes translucent: the
-    // document views stacked over it leave stale frames behind when transparent.
-    win.setBackgroundMaterial(clear ? 'acrylic' : 'none')
+    win.setBackgroundMaterial(clear && !TABBED ? 'acrylic' : 'none')
   }
 }
 
@@ -180,7 +187,7 @@ function applyTheme(): void {
 }
 
 function updateSettings(patch: Partial<AppSettings>): AppSettings {
-  const next = normalizeSettings({ ...settings, ...patch })
+  const next = platformSettings(normalizeSettings({ ...settings, ...patch }))
   // Commit only after saving succeeds, so the page can report a save failure.
   writeFileSync(settingsFilePath, JSON.stringify(next, null, 2))
   const previous = settings
@@ -1143,7 +1150,7 @@ function buildMenu(): Menu {
         },
         {
           label: t('menu.theme'),
-          submenu: THEME_MODES.map((mode) => ({
+          submenu: THEMES.map((mode) => ({
             label: t(`menu.themeMode.${mode}`),
             type: 'radio' as const,
             checked: settings.theme === mode,
@@ -1153,6 +1160,7 @@ function buildMenu(): Menu {
         {
           label: t('settings.clearAppearance'),
           enabled: settings.theme === 'clear',
+          visible: !TABBED,
           submenu: CLEAR_APPEARANCES.map((appearance) => ({
             label: t(`settings.themes.${appearance}`),
             type: 'radio' as const,
@@ -1164,12 +1172,14 @@ function buildMenu(): Menu {
           label: t('menu.moreTransparent'),
           accelerator: SHORTCUTS.moreTransparent,
           enabled: settings.theme === 'clear',
+          visible: !TABBED,
           click: () => adjustOpacity(-OPACITY_STEP)
         },
         {
           label: t('menu.lessTransparent'),
           accelerator: SHORTCUTS.lessTransparent,
           enabled: settings.theme === 'clear',
+          visible: !TABBED,
           click: () => adjustOpacity(OPACITY_STEP)
         },
         { type: 'separator' },

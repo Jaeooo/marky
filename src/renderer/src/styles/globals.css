@@ -45,15 +45,6 @@ html[data-clear='true'] .app-surface nav {
   background-color: transparent;
 }
 
-/* Windows tab bar: the clear theme reaches the tab strip only (see applyWindowMaterial). */
-html[data-clear='true'] header[data-titlebar] {
-  background-color: rgb(var(--color-chrome) / var(--app-opacity));
-}
-
-html[data-clear='true'] header[data-titlebar] .bg-canvas {
-  background-color: rgb(var(--color-canvas) / var(--app-opacity));
-}
-
 body {
   margin: 0;
   font-family: var(--font-ui);
