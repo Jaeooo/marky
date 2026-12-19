@@ -48,7 +48,7 @@ import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
 import { clearConverted, CONVERT_EXTENSIONS, convertToHtml } from './convert'
-import { normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
+import { homeBounds, normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
   isDocumentOutputBusy,
   isDocumentOutputWindow,
@@ -332,6 +332,7 @@ async function loadFile(
       })
       watchFile(doc, filePath)
       addRecent(filePath)
+      growWindow(doc)
       return { position }
     }
 
@@ -354,6 +355,7 @@ async function loadFile(
       })
       openDocs.set(doc.id, filePath)
       addRecent(filePath)
+      growWindow(doc)
       return {}
     }
 
@@ -376,6 +378,7 @@ async function loadFile(
     })
     watchFile(doc, filePath)
     addRecent(filePath)
+    growWindow(doc)
     return { position }
   } catch (err) {
     if (isCurrent() && !doc.isDestroyed())
@@ -635,14 +638,33 @@ function saveWindow(win: BrowserWindow): void {
   }
 }
 
-/** Returns the new window's document renderer (its first tab on Windows). */
-function createWindow(filePath?: string): WebContents {
-  const { bounds, maximized } = windowBounds(
+/** Windows still at the home screen's compact size, waiting for their first file. */
+const homeSized = new WeakSet<BrowserWindow>()
+
+function settingBounds(area: Electron.Rectangle): ReturnType<typeof windowBounds> {
+  return windowBounds(
     settings.windowSize,
-    screen.getPrimaryDisplay().workArea,
+    area,
     screen.getAllDisplays().map((display) => display.workArea),
     settings.windowSize === 'remember' ? readSavedWindow() : null
   )
+}
+
+/** The first file opened from the home screen grows the window to the size setting. */
+function growWindow(doc: WebContents): void {
+  const win = docWindows.get(doc)
+  if (!win || !homeSized.delete(win) || win.isMaximized() || win.isFullScreen()) return
+  const { bounds, maximized } = settingBounds(screen.getDisplayMatching(win.getBounds()).workArea)
+  if (maximized) win.maximize()
+  else win.setBounds(bounds, true)
+}
+
+/** Returns the new window's document renderer (its first tab on Windows). */
+function createWindow(filePath?: string): WebContents {
+  const area = screen.getPrimaryDisplay().workArea
+  const { bounds, maximized } = filePath
+    ? settingBounds(area)
+    : { bounds: homeBounds(area), maximized: false }
   const win = new BrowserWindow({
     ...bounds,
     minWidth: 480,
@@ -669,7 +691,11 @@ function createWindow(filePath?: string): WebContents {
   applyWindowMaterial(win)
 
   win.once('ready-to-show', () => (maximized ? win.maximize() : win.show()))
-  win.on('close', () => saveWindow(win))
+  if (!filePath) homeSized.add(win)
+  // A window that never left the home screen would teach "remember" the home size.
+  win.on('close', () => {
+    if (!homeSized.has(win)) saveWindow(win)
+  })
   win.on('focus', syncDocumentMenu)
 
   if (!TABBED) {

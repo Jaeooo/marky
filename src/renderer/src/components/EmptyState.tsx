@@ -36,9 +36,9 @@ function relTime(ts: number, now: number, t: TFunction, locale: string): string 
 
 function kind(path: string): string {
   const ext = path.split('.').pop()?.toLowerCase() ?? ''
-  if (ext === 'pdf') return 'PDF'
-  if (ext === 'html' || ext === 'htm') return 'HTML'
-  return 'MD'
+  if (['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdx'].includes(ext)) return 'MD'
+  if (ext === 'htm') return 'HTML'
+  return ext.slice(0, 5).toUpperCase() || 'FILE'
 }
 
 /** Parent folder name, shown only to tell same-named files apart. */

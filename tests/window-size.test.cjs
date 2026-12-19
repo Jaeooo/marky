@@ -62,3 +62,9 @@ test('saved window file is validated', () => {
   ]
   for (const value of bad) assert.equal(normalizeSavedWindow(value), null)
 })
+
+test('home screen opens compact and centered, never past the screen', () => {
+  const { homeBounds } = loadTs(resolve('src/main/window-size.ts'))
+  assert.deepEqual(plain(homeBounds(laptop)), { x: 414, y: 214, width: 880, height: 640 })
+  assert.deepEqual(plain(homeBounds(tiny)), { x: 0, y: 0, width: 800, height: 560 })
+})
