@@ -63,18 +63,32 @@
     transition-duration: var(--duration-ui);
   }
 
-  /* The open list is drawn by the OS; without this it keeps a white
-     background under the theme's light text. */
-  .ui-select option {
-    background-color: rgb(var(--color-panel));
-    color: rgb(var(--color-ink));
+  .ui-select[aria-expanded='true'] {
+    @apply border-control-line/80 bg-ink/[0.08];
+  }
+
+  .ui-select-list {
+    @apply absolute right-0 top-full z-50 mt-1 max-h-72 min-w-full overflow-y-auto rounded-card border border-control-line/50 bg-panel p-1 text-ui-body text-ink;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  }
+
+  .ui-select-option {
+    @apply flex cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-field px-2.5 py-1.5;
+  }
+
+  .ui-select-option[data-active] {
+    @apply bg-hover;
+  }
+
+  .ui-select-option[aria-selected='true'] {
+    @apply font-medium;
   }
 
   .ui-select-chevron {
     @apply pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 -rotate-90 text-muted;
   }
 
-  .ui-select-field:has(select:disabled) .ui-select-chevron {
+  .ui-select-field:has(.ui-select:disabled) .ui-select-chevron {
     @apply opacity-50;
   }
 

@@ -1,11 +1,18 @@
 import {
+  Children,
   forwardRef,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
-  type ReactNode,
-  type SelectHTMLAttributes
+  type KeyboardEvent,
+  type OptionHTMLAttributes,
+  type ReactNode
 } from 'react'
-import { ChevronLeftIcon } from './Icons'
+import { CheckIcon, ChevronLeftIcon } from './Icons'
 
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function TextInput({ className = '', ...props }, ref) {
@@ -13,16 +20,123 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
   }
 )
 
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  function Select({ className = '', ...props }, ref) {
-    return (
-      <span className="ui-select-field">
-        <select {...props} ref={ref} className={`ui-select ${className}`} />
-        <ChevronLeftIcon className="ui-select-chevron" />
-      </span>
-    )
+interface SelectProps {
+  id?: string
+  className?: string
+  value: string | number
+  disabled?: boolean
+  'aria-describedby'?: string
+  /** Same shape as a native select's change event, so callers read `e.target.value`. */
+  onChange: (event: { target: { value: string } }) => void
+  /** `<option value>label</option>` elements, as for a native select. */
+  children: ReactNode
+}
+
+/** Listbox drawn by the app: the OS list ignores the theme's colors and shape. */
+export function Select({
+  id,
+  className = '',
+  value,
+  disabled,
+  onChange,
+  children,
+  ...aria
+}: SelectProps): JSX.Element {
+  const options = Children.toArray(children)
+    .filter(isValidElement<OptionHTMLAttributes<HTMLOptionElement>>)
+    .map((option) => ({ value: String(option.props.value), label: option.props.children }))
+  const selected = Math.max(
+    0,
+    options.findIndex((option) => option.value === String(value))
+  )
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(selected)
+  const field = useRef<HTMLSpanElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const listId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const close = (event: PointerEvent): void => {
+      if (!field.current?.contains(event.target as Node)) setOpen(false)
+    }
+    window.addEventListener('pointerdown', close)
+    return () => window.removeEventListener('pointerdown', close)
+  }, [open])
+
+  const show = (): void => {
+    setActive(selected)
+    setOpen(true)
   }
-)
+  const choose = (index: number): void => {
+    setOpen(false)
+    button.current?.focus()
+    if (index !== selected) onChange({ target: { value: options[index].value } })
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
+    const last = options.length - 1
+    const step: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 }
+    if (event.key in step) {
+      event.preventDefault()
+      if (!open) show()
+      else setActive((i) => Math.min(last, Math.max(0, i + step[event.key])))
+    } else if (open && (event.key === 'Home' || event.key === 'End')) {
+      event.preventDefault()
+      setActive(event.key === 'Home' ? 0 : last)
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      if (open) choose(active)
+      else show()
+    } else if (open && (event.key === 'Escape' || event.key === 'Tab')) {
+      if (event.key === 'Escape') event.preventDefault()
+      setOpen(false)
+    }
+  }
+
+  return (
+    <span ref={field} className="ui-select-field">
+      <button
+        {...aria}
+        ref={button}
+        id={id}
+        type="button"
+        disabled={disabled}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        aria-labelledby={id ? `${id}-label ${id}` : undefined}
+        className={`ui-select ${className}`}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={onKeyDown}
+      >
+        <span className="truncate">{options[selected]?.label}</span>
+      </button>
+      <ChevronLeftIcon className="ui-select-chevron" />
+      {open && (
+        <ul id={listId} role="listbox" className="ui-select-list">
+          {options.map((option, index) => (
+            <li
+              key={option.value}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === selected}
+              data-active={index === active || undefined}
+              className="ui-select-option"
+              onPointerEnter={() => setActive(index)}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => choose(index)}
+            >
+              <span className="truncate">{option.label}</span>
+              {index === selected && <CheckIcon className="h-3.5 w-3.5 shrink-0" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
+  )
+}
 
 export const Slider = forwardRef<
   HTMLInputElement,
