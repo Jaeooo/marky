@@ -1,10 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AppSettings } from '../../../shared/settings'
-import { Button, ChevronLeftIcon } from './ui'
+import { Button, ChevronLeftIcon, TextInput } from './ui'
 import AppearanceSettings from './settings/AppearanceSettings'
 import ReadingSettings from './settings/ReadingSettings'
 import GeneralSettings from './settings/GeneralSettings'
+import ShortcutGuide, { SHORTCUT_LABELS } from './settings/ShortcutGuide'
+
+const PAGES = ['general', 'appearance', 'reading', 'shortcuts'] as const
+type Page = (typeof PAGES)[number]
+const pageTitle = (page: Page): string =>
+  page === 'shortcuts' ? 'settings.shortcuts.title' : `settings.${page}`
+
+/** What the settings search can find: a label, its page, and the control to focus. */
+const SEARCHABLE: { page: Page; label: string; id?: string }[] = [
+  { page: 'general', label: 'settings.language', id: 'app-language' },
+  { page: 'general', label: 'settings.windowSize.label', id: 'window-size' },
+  { page: 'general', label: 'settings.reset.label', id: 'reset-settings' },
+  { page: 'appearance', label: 'settings.theme' },
+  ...(window.marky.tabbed
+    ? []
+    : [
+        { page: 'appearance' as const, label: 'settings.clearAppearance', id: 'clear-appearance' },
+        { page: 'appearance' as const, label: 'settings.opacity', id: 'window-opacity' }
+      ]),
+  { page: 'reading', label: 'settings.readingWidth', id: 'reading-width' },
+  { page: 'reading', label: 'settings.lineSpacing', id: 'line-spacing' },
+  { page: 'reading', label: 'settings.defaultZoom', id: 'default-zoom' },
+  { page: 'reading', label: 'settings.sidebar', id: 'sidebar-visible' },
+  ...[...new Set(SHORTCUT_LABELS)].map((label) => ({ page: 'shortcuts' as const, label }))
+]
 
 interface Props {
   settings: AppSettings
@@ -24,7 +49,17 @@ export default function SettingsPage({
   onClose
 }: Props): JSX.Element {
   const { t } = useTranslation()
-  const [page, setPage] = useState<'general' | 'appearance' | 'reading'>('general')
+  const [page, setPage] = useState<Page>('general')
+  const [query, setQuery] = useState('')
+  const [target, setTarget] = useState<string>()
+  const needle = query.trim().toLowerCase()
+  const results = needle
+    ? SEARCHABLE.filter(
+        (item) =>
+          t(item.label).toLowerCase().includes(needle) ||
+          t(pageTitle(item.page)).toLowerCase().includes(needle)
+      )
+    : []
   const [error, setError] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -33,6 +68,21 @@ export default function SettingsPage({
     mainRef.current?.scrollTo({ top: 0 })
     headingRef.current?.focus({ preventScroll: true })
   }, [page])
+
+  // A search hit lands on its control once the page has rendered.
+  useEffect(() => {
+    if (!target) return
+    const el = document.getElementById(target)
+    el?.scrollIntoView({ block: 'center' })
+    el?.focus()
+    setTarget(undefined)
+  }, [target, page])
+
+  const go = (item: (typeof SEARCHABLE)[number]): void => {
+    setPage(item.page)
+    setQuery('')
+    setTarget(item.id)
+  }
 
   const update = (patch: Partial<AppSettings>): void => {
     setError(false)
@@ -60,17 +110,49 @@ export default function SettingsPage({
             aria-label={t('settings.navigation')}
             className="flex flex-wrap gap-1 self-start md:sticky md:top-8 md:flex-col"
           >
-            {(['general', 'appearance', 'reading'] as const).map((category) => (
-              <Button
-                key={category}
-                aria-current={page === category ? 'page' : undefined}
-                aria-controls="settings-content"
-                onClick={() => setPage(category)}
-                className="justify-start"
-              >
-                {t(`settings.${category}`)}
-              </Button>
-            ))}
+            <TextInput
+              type="search"
+              value={query}
+              placeholder={t('settings.search')}
+              aria-label={t('settings.search')}
+              className="mb-2 w-full"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && results[0]) go(results[0])
+                if (e.key === 'Escape' && query) {
+                  e.preventDefault()
+                  setQuery('')
+                }
+              }}
+            />
+            {needle ? (
+              results.length ? (
+                results.map((item) => (
+                  <Button
+                    key={item.page + item.label}
+                    onClick={() => go(item)}
+                    className="flex-col items-start gap-0 text-left"
+                  >
+                    {t(item.label)}
+                    <span className="text-ui-caption text-muted">{t(pageTitle(item.page))}</span>
+                  </Button>
+                ))
+              ) : (
+                <p className="px-3 py-2 text-ui-caption text-muted">{t('settings.noResults')}</p>
+              )
+            ) : (
+              PAGES.map((category) => (
+                <Button
+                  key={category}
+                  aria-current={page === category ? 'page' : undefined}
+                  aria-controls="settings-content"
+                  onClick={() => setPage(category)}
+                  className="justify-start"
+                >
+                  {t(pageTitle(category))}
+                </Button>
+              ))
+            )}
           </nav>
 
           <section id="settings-content" aria-labelledby="settings-page-title" className="min-w-0">
@@ -80,11 +162,13 @@ export default function SettingsPage({
               tabIndex={-1}
               className="mb-8 text-ui-title font-semibold tracking-tight outline-none"
             >
-              {t(`settings.${page}`)}
+              {t(pageTitle(page))}
             </h1>
 
             {page === 'general' ? (
               <GeneralSettings settings={settings} onChange={update} onReset={reset} />
+            ) : page === 'shortcuts' ? (
+              <ShortcutGuide />
             ) : page === 'appearance' ? (
               <AppearanceSettings settings={settings} onChange={update} />
             ) : (

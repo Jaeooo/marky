@@ -276,6 +276,10 @@ export default function App(): JSX.Element {
   }, [title, settingsOpen, t])
 
   useEffect(() => {
+    if (settingsOpen) window.marky.growWindow()
+  }, [settingsOpen])
+
+  useEffect(() => {
     localStorage.setItem(SIDEBAR_PREF_KEY, sidebarOpen ? '1' : '0')
   }, [sidebarOpen])
 

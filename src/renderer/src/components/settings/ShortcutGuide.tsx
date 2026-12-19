@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { formatShortcut, SHORTCUTS } from '../../../../shared/shortcuts'
-import { Kbd, ChevronLeftIcon } from '../ui'
+import { Kbd } from '../ui'
 
 const groups = [
   {
@@ -25,8 +25,13 @@ const groups = [
       ['viewer.zoomReset', SHORTCUTS.zoomReset],
       ['menu.toggleSidebar', SHORTCUTS.sidebar],
       ['menu.toggleTheme', SHORTCUTS.theme],
-      ['menu.moreTransparent', SHORTCUTS.moreTransparent],
-      ['menu.lessTransparent', SHORTCUTS.lessTransparent]
+      // Windows has no clear theme, so no transparency keys.
+      ...(window.marky.tabbed
+        ? []
+        : ([
+            ['menu.moreTransparent', SHORTCUTS.moreTransparent],
+            ['menu.lessTransparent', SHORTCUTS.lessTransparent]
+          ] as const))
     ]
   },
   {
@@ -48,16 +53,15 @@ const groups = [
   }
 ] as const
 
+/** Searchable by the settings page: every shortcut label. */
+export const SHORTCUT_LABELS = groups.flatMap((group) => group.entries.map(([label]) => label))
+
 export default function ShortcutGuide(): JSX.Element {
   const { t } = useTranslation()
   const isMac = navigator.platform.toLowerCase().includes('mac')
   return (
-    <details className="group mt-8 border-t border-line pt-6">
-      <summary className="flex cursor-pointer list-none items-center justify-between rounded-control text-ui-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus/60 [&::-webkit-details-marker]:hidden">
-        {t('settings.shortcuts.title')}
-        <ChevronLeftIcon className="-rotate-90 text-muted group-open:rotate-90" />
-      </summary>
-      <p className="mt-3 text-ui-caption text-muted">{t('settings.shortcuts.hint')}</p>
+    <>
+      <p className="-mt-4 text-ui-caption text-muted">{t('settings.shortcuts.hint')}</p>
       <div className="mt-6 space-y-6">
         {groups.map((group) => (
           <section key={group.title} aria-label={t(group.title)}>
@@ -75,6 +79,6 @@ export default function ShortcutGuide(): JSX.Element {
           </section>
         ))}
       </div>
-    </details>
+    </>
   )
 }

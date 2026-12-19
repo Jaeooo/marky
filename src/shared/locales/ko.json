@@ -8,7 +8,7 @@
     "exit": "종료",
     "edit": "편집",
     "view": "보기",
-    "toggleSidebar": "사이드바 토글",
+    "toggleSidebar": "사이드바 전환",
     "toggleTheme": "테마 전환",
     "window": "창",
     "help": "도움말",
@@ -35,12 +35,12 @@
   },
   "updater": {
     "readyTitle": "{{name}} {{version}} 설치 준비 완료",
-    "readyDetail": "앱을 다시 시작하면 새 버전으로 열려요.",
+    "readyDetail": "다시 시작하면 새 버전이 열려요.",
     "restartNow": "지금 다시 시작",
     "later": "나중에",
     "upToDateTitle": "최신 버전이에요",
     "downloadingTitle": "{{name}} {{version}} 내려받는 중",
-    "downloadingDetail": "완료되면 다시 시작할지 물어볼게요.",
+    "downloadingDetail": "다 받으면 다시 시작할지 물어볼게요.",
     "errorTitle": "업데이트를 확인할 수 없어요",
     "devTitle": "개발 빌드에서는 업데이트를 확인하지 않아요",
     "devDetail": "패키징된 앱에서만 동작해요."
@@ -63,7 +63,7 @@
   },
   "viewer": {
     "dropHere": "여기에 파일을 놓으세요",
-    "pdfFailed": "PDF를 열 수 없습니다: {{error}}",
+    "pdfFailed": "PDF를 열 수 없어요: {{error}}",
     "zoomIn": "확대",
     "zoomOut": "축소",
     "zoomReset": "100%로 되돌리기",
@@ -105,7 +105,7 @@
   "code": {
     "copy": "코드 복사",
     "copied": "코드를 복사했어요",
-    "failed": "복사하지 못했어요. 다시 시도해 주세요.",
+    "failed": "복사하지 못했어요.",
     "plainText": "텍스트"
   },
   "output": {
@@ -113,7 +113,7 @@
     "exportPdf": "PDF로 내보내기…",
     "failedTitle": "문서를 출력하지 못했어요",
     "prepareFailed": "인쇄할 문서를 준비하지 못했어요.",
-    "prepareTimedOut": "문서를 준비하는 데 시간이 너무 오래 걸려요. 다시 시도해 주세요."
+    "prepareTimedOut": "준비가 너무 오래 걸려요. 다시 시도해 주세요."
   },
   "context": {
     "copy": "복사",
@@ -141,7 +141,7 @@
     "language": "언어",
     "windowSize": {
       "label": "창 크기",
-      "hint": "새 창을 이 크기로 열어요. 화면 크기에 맞춰 조절돼요.",
+      "hint": "새 창을 열 때 적용돼요.",
       "remember": "마지막 크기 기억",
       "small": "작게",
       "medium": "보통",
@@ -150,19 +150,19 @@
     },
     "reset": {
       "label": "기본 설정",
-      "hint": "최근 파일·핀·읽던 위치는 유지해요.",
+      "hint": "최근 파일과 읽던 위치는 남아요.",
       "action": "기본값 복원",
       "confirm": "설정을 기본값으로 복원할까요?",
-      "detail": "언어·화면·문서 보기·목차 설정을 기본값으로 되돌려요. 최근 파일·핀·읽던 위치는 유지해요.",
+      "detail": "모든 설정을 처음으로 되돌려요. 최근 파일과 읽던 위치는 남아요.",
       "cancel": "취소"
     },
     "shortcuts": {
       "title": "키보드 단축키",
-      "hint": "검색은 마크다운·텍스트·PDF·HTML에서, 인쇄는 마크다운·텍스트에서 사용할 수 있어요. 투명도 조절은 클리어 테마에서 가능해요.",
+      "hint": "인쇄는 마크다운·텍스트 문서에서만 돼요.",
       "files": "파일과 설정",
       "document": "문서와 화면",
       "search": "검색 중",
-      "preview": "이미지·다이어그램 확대 보기 중"
+      "preview": "확대 보기 중"
     },
     "appearance": "화면",
     "theme": "테마",
@@ -174,10 +174,10 @@
     },
     "opacity": "창 불투명도",
     "clearAppearance": "클리어 색상",
-    "opacityHint": "클리어 테마에서 조절할 수 있어요.",
+    "opacityHint": "클리어 테마에서만 조절돼요.",
     "reading": "문서 보기",
     "readingWidth": "본문 너비",
-    "readingLayoutHint": "마크다운·텍스트 문서에 적용해요.",
+    "readingLayoutHint": "마크다운·텍스트 문서에 적용돼요.",
     "readingWidths": {
       "narrow": "좁게",
       "standard": "기본",
@@ -196,11 +196,13 @@
       "secondParagraph": "작은 차이가 읽는 경험을 바꿉니다. 잠시 속도를 늦추고 한 줄씩 읽으며, 글이 전하는 이야기에 집중해 보세요."
     },
     "defaultZoom": "기본 확대 배율",
-    "zoomHint": "문서를 열 때 적용해요.",
+    "zoomHint": "새로 여는 문서에 적용돼요.",
     "sidebar": "목차 표시",
-    "sidebarHint": "제목이 있는 마크다운 문서에 표시해요.",
-    "autoSave": "변경사항은 자동으로 저장돼요.",
-    "saveFailed": "설정을 저장하지 못했어요. 다시 시도해 주세요."
+    "sidebarHint": "제목이 있는 문서에서 보여요.",
+    "autoSave": "자동으로 저장돼요.",
+    "saveFailed": "설정을 저장하지 못했어요.",
+    "search": "설정 검색",
+    "noResults": "결과 없음"
   },
   "media": {
     "title": "{{name}} 확대 보기",
@@ -215,10 +217,10 @@
     "placeholder": "최근·고정 파일 검색",
     "close": "빠르게 열기 닫기",
     "loading": "파일 목록 불러오는 중…",
-    "empty": "파일을 열면 여기에 표시돼요.",
+    "empty": "열었던 파일이 여기에 보여요.",
     "noResults": "일치하는 파일 없음",
     "opening": "여는 중…",
-    "failed": "파일을 열 수 없어요. 다시 시도해 주세요."
+    "failed": "파일을 열 수 없어요."
   },
   "tabs": {
     "newTab": "새 탭",

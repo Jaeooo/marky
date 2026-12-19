@@ -105,6 +105,8 @@ const api = {
     ipcRenderer.on('settings:updated', listener)
     return () => ipcRenderer.removeListener('settings:updated', listener)
   },
+  /** Settings needs room: a compact home window grows to the size setting. */
+  growWindow: (): void => ipcRenderer.send('window:grow'),
   onSettingsOpen: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('settings:open', listener)

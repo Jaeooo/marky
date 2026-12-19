@@ -144,7 +144,7 @@
     "language": "Language",
     "windowSize": {
       "label": "Window size",
-      "hint": "Size of a new window. Scales with your screen.",
+      "hint": "Used when a new window opens.",
       "remember": "Remember last size",
       "small": "Small",
       "medium": "Medium",
@@ -153,7 +153,7 @@
     },
     "reset": {
       "label": "Default settings",
-      "hint": "Keep recent files, pins and reading positions.",
+      "hint": "Recent files and reading positions stay.",
       "action": "Restore defaults",
       "confirm": "Restore default settings?",
       "detail": "Language, appearance, reading and sidebar settings will be restored. Recent files, pins and reading positions will be kept.",
@@ -161,11 +161,11 @@
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
-      "hint": "Find is available for Markdown, text, PDF and HTML; print for Markdown and text. Transparency controls require Clear.",
+      "hint": "Print works for Markdown and text only.",
       "files": "Files and settings",
       "document": "Document and appearance",
       "search": "While searching",
-      "preview": "While viewing an image or diagram"
+      "preview": "While zoomed in"
     },
     "appearance": "Appearance",
     "theme": "Theme",
@@ -203,7 +203,9 @@
     "sidebar": "Show table of contents",
     "sidebarHint": "For Markdown documents with headings.",
     "autoSave": "Changes are saved automatically.",
-    "saveFailed": "Could not save settings. Please try again."
+    "saveFailed": "Could not save settings. Please try again.",
+    "search": "Search settings",
+    "noResults": "No results"
   },
   "media": {
     "title": "Preview: {{name}}",

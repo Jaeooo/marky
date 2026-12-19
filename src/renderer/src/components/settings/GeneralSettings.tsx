@@ -8,7 +8,6 @@ import {
   type WindowSize
 } from '../../../../shared/settings'
 import { Button, Select, SettingsRow } from '../ui'
-import ShortcutGuide from './ShortcutGuide'
 
 interface Props {
   settings: AppSettings
@@ -60,7 +59,6 @@ export default function GeneralSettings({ settings, onChange, onReset }: Props):
           </Select>
         </SettingsRow>
       </div>
-      <ShortcutGuide />
       <div className="mt-8 border-t border-line pt-6">
         <SettingsRow
           label={t('settings.reset.label')}

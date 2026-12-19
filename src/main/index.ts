@@ -1318,6 +1318,10 @@ app.whenReady().then(() => {
     if (doc) await openFileDialog(doc)
   })
 
+  ipcMain.on('window:grow', (e) => {
+    const doc = senderDoc(e)
+    if (doc) growWindow(doc)
+  })
   ipcMain.on('document:view-state', (e, state: DocumentViewState) => {
     const doc = senderDoc(e)
     if (!doc || !state) return
