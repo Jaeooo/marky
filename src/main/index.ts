@@ -1017,9 +1017,13 @@ function buildMenu(): Menu {
       submenu: [
         ...(!isMac
           ? [
+              // Chromium spells the comma key out ("Ctrl+콤마", "Ctrl+Comma"), so the
+              // visible item shows no shortcut and a hidden twin keeps Ctrl+, working.
+              { label: t('settings.menu'), click: openSettings },
               {
                 label: t('settings.menu'),
                 accelerator: SHORTCUTS.settings,
+                visible: false,
                 click: openSettings
               },
               { type: 'separator' as const }
