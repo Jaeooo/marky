@@ -615,6 +615,14 @@ function createWindow(filePath?: string): WebContents {
   win.on('resize', () => layoutTabs(win))
   win.on('maximize', () => syncTabs(win))
   win.on('unmaximize', () => syncTabs(win))
+  // A view attached while the window was still hidden stays "hidden" and
+  // paints nothing; re-attach the active tab once the window shows.
+  win.once('show', () => {
+    const active = tabStrips.get(win.id)?.active
+    if (!active) return
+    win.contentView.removeChildView(active)
+    win.contentView.addChildView(active)
+  })
   win.on('closed', () => {
     // A view's renderer outlives its window unless closed explicitly.
     for (const view of tabStrips.get(win.id)?.views ?? []) view.webContents.close()
