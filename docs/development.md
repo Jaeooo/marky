@@ -13,7 +13,7 @@
 | 앱 크롬   | 공통 React 위젯 + Tailwind CSS 3                                             |
 | 본문 렌더 | react-markdown + `@tailwindcss/typography` (`prose`)                         |
 | 확장      | remark-gfm, remark-math + rehype-katex, Shiki, rehype-slug/autolink, mermaid |
-| 파일 감시 | chokidar (저장 시 자동 새로고침)                                             |
+| 파일 감시 | chokidar (저장 시 자동 새로고침, PDF는 쓰기 완료 대기)                       |
 
 ## 개발
 
@@ -51,7 +51,7 @@ npm run lint
 npm run test:search  # 본문 인덱스·가시성·갱신·문서 전환·HTML 검색 회귀 검사
 npm run test:headings # 목차 위치·마지막 절·확대 배율 회귀 검사
 npm run test:reading # 저장·재시작·스크롤 복원 회귀 검사
-npm run test:pdf # PDF 배율·회전·텍스트 레이어·검색 정규화·결과 순환·취소 회귀 검사
+npm run test:pdf # PDF 배율·회전·텍스트 레이어·검색 정규화·결과 순환·취소·쓰기 중 새로고침 회귀 검사
 npm run test:recent # 고정·해제·목록 정리·재시작 회귀 검사
 npm run test:settings # 기존 설정 호환·언어·단축키·복원 확인/취소/실패·IPC 입력 검사
 npm run test:output # 인쇄·PDF 준비·취소·실패·IPC·임시 창 정리 검사

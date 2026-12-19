@@ -36,6 +36,8 @@ export default function PdfView({
   const textRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLElement>(null)
+  const shownRef = useRef({ doc, pageNum, zoom })
+  shownRef.current = { doc, pageNum, zoom }
   const savePosition = useCallback(
     (position: ReadingPosition) => {
       window.marky.saveReadingPosition(path, { ...position, page: pageNum })
@@ -79,10 +81,22 @@ export default function PdfView({
   useEffect(() => {
     let cancelled = false
     let loadingTask: PDFDocumentLoadingTask | undefined
+    const shown = shownRef.current
+    const scroller = scrollRef.current
+    // New data for a loaded document is the file changed on disk: stay where the reader is.
+    const position =
+      shown.doc && scroller
+        ? {
+            zoom: shown.zoom,
+            scrollTop: scroller.scrollTop,
+            scrollLeft: scroller.scrollLeft,
+            page: shown.pageNum
+          }
+        : initialPosition
     setDoc(null)
     setError(null)
     setRendered(null)
-    setPagePosition(initialPosition)
+    setPagePosition(position)
     void (async () => {
       try {
         const pdfjs = await import('pdfjs-dist')
@@ -92,7 +106,7 @@ export default function PdfView({
         loadingTask = pdfjs.getDocument({ data: data.slice() })
         const loaded = await loadingTask.promise
         if (cancelled) return
-        setPageNum(restoredPage(initialPosition?.page, loaded.numPages))
+        setPageNum(restoredPage(position?.page, loaded.numPages))
         setDoc(loaded)
       } catch (err) {
         if (!cancelled) setError(String(err))

@@ -229,6 +229,10 @@ export default function App(): JSX.Element {
       setHtml(null)
       setHeadings([])
     })
+    // PdfView keeps the reader's page, scroll and zoom across the reload.
+    const offPdfChanged = window.marky.onPdfChanged((data) =>
+      setPdf((current) => (current?.path === data.path ? { ...current, data: data.data } : current))
+    )
     const offHtml = window.marky.onHtmlOpened((data) => {
       setQuickOpen(null)
       setSettingsOpen(false)
@@ -248,6 +252,7 @@ export default function App(): JSX.Element {
       offChanged()
       offClosed()
       offPdf()
+      offPdfChanged()
       offHtml()
     }
   }, [])
@@ -303,8 +308,9 @@ export default function App(): JSX.Element {
   const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setDragging(false)
-    const dropped = e.dataTransfer.files[0] as (File & { path?: string }) | undefined
-    if (dropped?.path) void window.marky.openPath(dropped.path)
+    const dropped = e.dataTransfer.files[0]
+    const path = dropped && window.marky.pathForFile(dropped)
+    if (path) void window.marky.openPath(path)
   }, [])
 
   const showSidebar = sidebarOpen && headings.length > 0

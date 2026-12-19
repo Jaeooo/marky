@@ -33,6 +33,7 @@ import { DocumentNavigation, type NavigationTarget } from './document-navigation
 import { OPEN_EXT, resolveDocumentLink } from './document-links'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import { ReadingPositions } from './reading-positions'
+import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
 import {
@@ -99,7 +100,7 @@ const docWindows = new Map<WebContents, BrowserWindow>()
 /** Tabs of each Windows window, keyed by BrowserWindow id. */
 const tabStrips = new Map<number, { views: WebContentsView[]; active: WebContentsView }>()
 
-/** One markdown/text file watcher per document renderer. */
+/** One markdown/text/PDF file watcher per document renderer. */
 const watchers = new Map<number, FSWatcher>()
 /** The open document path, owned by main, for each document renderer. */
 const openDocs = new Map<number, string>()
@@ -231,15 +232,29 @@ function broadcast(channel: string, payload: unknown): void {
 
 function watchFile(doc: WebContents, filePath: string): void {
   void watchers.get(doc.id)?.close()
-  const watcher = watch(filePath, { ignoreInitial: true })
-  watcher.on('change', async () => {
+  const pdf = PDF_EXT.test(filePath)
+  // Copy tools such as scp write a PDF in chunks: reload once its size settles.
+  const watcher = watch(filePath, {
+    ignoreInitial: true,
+    awaitWriteFinish: pdf && { stabilityThreshold: 1000 }
+  })
+  const reload = async (): Promise<void> => {
     try {
+      if (pdf) {
+        const data = await readFile(filePath)
+        // A write that stalled past the threshold is still partial: the next event brings the rest.
+        if (isCompletePdf(data) && !doc.isDestroyed())
+          doc.send('file:changed-pdf', { path: filePath, data })
+        return
+      }
       const content = await readFile(filePath, 'utf-8')
       if (!doc.isDestroyed()) doc.send('file:changed', { path: filePath, content })
     } catch {
       /* file briefly unavailable during save — ignore */
     }
-  })
+  }
+  // Replace-by-rename arrives as unlink then add (or change, depending on the platform).
+  watcher.on('change', reload).on('add', reload)
   watchers.set(doc.id, watcher)
 }
 
@@ -278,14 +293,13 @@ async function loadFile(
           scrollLeft: 0,
           page: 1
         }
-      void watchers.get(doc.id)?.close()
-      watchers.delete(doc.id)
       openDocs.set(doc.id, filePath)
       doc.send('file:opened-pdf', {
         path: filePath,
         data,
         position
       })
+      watchFile(doc, filePath)
       addRecent(filePath)
       return { position }
     }
@@ -336,7 +350,12 @@ async function openFileDialog(doc: WebContents): Promise<void> {
   if (!win) return
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
+    // The first filter is the one the dialog starts with: show every openable document.
     filters: [
+      {
+        name: 'Documents',
+        extensions: ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdx', 'txt', 'pdf', 'html', 'htm']
+      },
       { name: 'Markdown', extensions: ['md', 'markdown', 'mdown', 'mkd', 'mdx'] },
       { name: 'PDF', extensions: ['pdf'] },
       { name: 'HTML', extensions: ['html', 'htm'] },
