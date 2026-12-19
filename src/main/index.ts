@@ -616,6 +616,11 @@ function createWindow(filePath?: string): WebContents {
   // The window's own page is the tab bar; tabs are views stacked below it.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
+  // Some loads skip will-navigate (a link dropped on the bar); put the bar back.
+  win.webContents.on('did-navigate', (_event, url) => {
+    const own = process.env.ELECTRON_RENDERER_URL
+    if (own ? !url.startsWith(own) : !url.startsWith('file:')) loadRenderer(win.webContents)
+  })
   win.on('resize', () => layoutTabs(win))
   win.on('maximize', () => syncTabs(win))
   win.on('unmaximize', () => syncTabs(win))

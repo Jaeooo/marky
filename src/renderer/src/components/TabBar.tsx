@@ -25,9 +25,15 @@ export default function TabBar(): JSX.Element {
     const offTheme = window.marky.onThemeUpdated(applyRootTheme)
     const offTabs = window.marky.onTabsUpdated(setState)
     window.marky.tabsReady()
+    // A link or file dropped on the bar would otherwise navigate the bar itself away.
+    const block = (e: DragEvent): void => e.preventDefault()
+    window.addEventListener('dragover', block)
+    window.addEventListener('drop', block)
     return () => {
       offTheme()
       offTabs()
+      window.removeEventListener('dragover', block)
+      window.removeEventListener('drop', block)
     }
   }, [])
 
