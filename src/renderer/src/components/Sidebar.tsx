@@ -89,26 +89,33 @@ export default function Sidebar({
 
   return (
     <nav
-      className="relative flex h-full shrink-0 flex-col border-r border-line bg-panel/40 text-ui-body"
+      className={`relative flex h-full shrink-0 flex-col text-ui-body ${
+        window.marky.tabbed ? '' : 'border-r border-line bg-panel/40'
+      }`}
       style={{ width }}
     >
       {/* Clears the macOS traffic lights on the left and keeps the window
           draggable from here; same height as the toolbar so the divider
           lines up. The toggle sits at the right edge, next to the border
           with the content pane, so it reads as "close this panel". */}
-      <div
-        className={`flex h-10 shrink-0 items-center justify-end ${isMac ? 'pl-16' : 'pl-1'} pr-1`}
-        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-      >
-        <IconButton
-          onClick={onToggle}
-          label={t('viewer.closeSidebar')}
-          title={t('viewer.closeSidebarHint', { shortcut: '⌘B' })}
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+      {/* Windows' tab bar already holds the sidebar toggle. */}
+      {window.marky.tabbed ? (
+        <div className="h-2 shrink-0" />
+      ) : (
+        <div
+          className={`flex h-10 shrink-0 items-center justify-end ${isMac ? 'pl-16' : 'pl-1'} pr-1`}
+          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
         >
-          <SidebarIcon active />
-        </IconButton>
-      </div>
+          <IconButton
+            onClick={onToggle}
+            label={t('viewer.closeSidebar')}
+            title={t('viewer.closeSidebarHint', { shortcut: '⌘B' })}
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+          >
+            <SidebarIcon active />
+          </IconButton>
+        </div>
+      )}
 
       <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto pb-3">
         {headings.map((h, i) => (

@@ -431,7 +431,8 @@ export default function App(): JSX.Element {
 
   return (
     <div
-      className="app-surface relative flex h-screen bg-canvas text-ink"
+      // Windows: the sidebar sits on the title bar's color and the document is a card beside it.
+      className={`app-surface relative flex h-screen text-ink ${window.marky.tabbed ? 'bg-chrome' : 'bg-canvas'}`}
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -456,7 +457,13 @@ export default function App(): JSX.Element {
           />
         )}
 
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div
+          className={`relative flex min-w-0 flex-1 flex-col ${
+            window.marky.tabbed
+              ? `overflow-hidden bg-canvas ${showSidebar ? 'rounded-tl-xl border-l border-t border-line' : ''}`
+              : ''
+          }`}
+        >
           <Toolbar
             title={hasDocument ? title : ''}
             showDivider={hasDocument}
