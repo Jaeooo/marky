@@ -462,31 +462,38 @@ export default function App(): JSX.Element {
 
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
-            window.marky.tabbed ? `bg-canvas ${showSidebar ? '' : 'overflow-hidden rounded-t-xl'}` : ''
+            window.marky.tabbed
+              ? `bg-canvas ${showSidebar ? '' : 'overflow-hidden rounded-t-xl'}`
+              : ''
           }`}
         >
-          <Toolbar
-            title={hasDocument ? title : ''}
-            showDivider={hasDocument}
-            dark={theme.dark}
-            isMac={isMac}
-            onToggleTheme={toggleTheme}
-            showSidebarToggle={!showSidebar && headings.length > 0}
-            reserveLeftInset={!showSidebar}
-            onToggleSidebar={toggleSidebar}
-            navigation={navigation}
-            onNavigate={
-              hasDocument ? (direction) => void window.marky.navigateDocument(direction) : undefined
-            }
-            zoom={hasDocument ? zoom : undefined}
-            canZoomOut={zoomIndex > 0}
-            canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
-            onZoom={changeZoom}
-            onFind={hasDocument ? search.openSearch : undefined}
-            findOpen={search.isOpen}
-            settingsOpen={false}
-            onToggleSettings={() => setSettingsOpen((open) => !open)}
-          />
+          {/* Windows home screen: theme and settings live in the tab bar's ··· menu, so no toolbar. */}
+          {(hasDocument || !window.marky.tabbed) && (
+            <Toolbar
+              title={hasDocument ? title : ''}
+              showDivider={hasDocument}
+              dark={theme.dark}
+              isMac={isMac}
+              onToggleTheme={toggleTheme}
+              showSidebarToggle={!showSidebar && headings.length > 0}
+              reserveLeftInset={!showSidebar}
+              onToggleSidebar={toggleSidebar}
+              navigation={navigation}
+              onNavigate={
+                hasDocument
+                  ? (direction) => void window.marky.navigateDocument(direction)
+                  : undefined
+              }
+              zoom={hasDocument ? zoom : undefined}
+              canZoomOut={zoomIndex > 0}
+              canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
+              onZoom={changeZoom}
+              onFind={hasDocument ? search.openSearch : undefined}
+              findOpen={search.isOpen}
+              settingsOpen={false}
+              onToggleSettings={() => setSettingsOpen((open) => !open)}
+            />
+          )}
 
           {hasDocument && search.isOpen && (
             <div className="absolute right-3 top-12 z-20 w-80 max-w-[calc(100%-24px)]">
