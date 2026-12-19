@@ -10,6 +10,9 @@ export const LINE_SPACINGS = ['compact', 'standard', 'relaxed'] as const
 export type LineSpacing = (typeof LINE_SPACINGS)[number]
 export const LANGUAGE_MODES = ['system', 'ko', 'en'] as const
 export type LanguageMode = (typeof LANGUAGE_MODES)[number]
+/** How big a new window opens: the last window's size, or a share of the screen. */
+export const WINDOW_SIZES = ['remember', 'small', 'medium', 'large'] as const
+export type WindowSize = (typeof WINDOW_SIZES)[number]
 export interface ThemeState {
   dark: boolean
   mode: ThemeMode
@@ -24,6 +27,7 @@ export interface AppSettings {
   clearAppearance: ClearAppearance
   readingWidth: ReadingWidth
   lineSpacing: LineSpacing
+  windowSize: WindowSize
 }
 
 export const MIN_OPACITY = 0.2
@@ -36,7 +40,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultZoom: 1,
   clearAppearance: 'system',
   readingWidth: 'standard',
-  lineSpacing: 'standard'
+  lineSpacing: 'standard',
+  windowSize: 'remember'
 }
 
 export function normalizeSettings(value: unknown): AppSettings {
@@ -61,7 +66,10 @@ export function normalizeSettings(value: unknown): AppSettings {
       : DEFAULT_SETTINGS.readingWidth,
     lineSpacing: LINE_SPACINGS.includes(saved.lineSpacing!)
       ? saved.lineSpacing!
-      : DEFAULT_SETTINGS.lineSpacing
+      : DEFAULT_SETTINGS.lineSpacing,
+    windowSize: WINDOW_SIZES.includes(saved.windowSize!)
+      ? saved.windowSize!
+      : DEFAULT_SETTINGS.windowSize
   }
 }
 
@@ -75,6 +83,7 @@ export function isSettingsPatch(value: unknown): value is Partial<AppSettings> {
     if (key === 'clearAppearance') return CLEAR_APPEARANCES.includes(setting)
     if (key === 'readingWidth') return READING_WIDTHS.includes(setting)
     if (key === 'lineSpacing') return LINE_SPACINGS.includes(setting)
+    if (key === 'windowSize') return WINDOW_SIZES.includes(setting)
     return false
   })
 }

@@ -36,6 +36,7 @@ import { ReadingPositions } from './reading-positions'
 import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
+import { normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
   isDocumentOutputBusy,
   isDocumentOutputWindow,
@@ -576,12 +577,36 @@ function loadRenderer(contents: WebContents): void {
   }
 }
 
+const windowStatePath = (): string => join(app.getPath('userData'), 'window-state.json')
+
+function readSavedWindow(): SavedWindow | null {
+  try {
+    return normalizeSavedWindow(JSON.parse(readFileSync(windowStatePath(), 'utf-8')))
+  } catch {
+    return null
+  }
+}
+
+/** Remember the last window's size and place for the next one. */
+function saveWindow(win: BrowserWindow): void {
+  try {
+    const saved: SavedWindow = { ...win.getNormalBounds(), maximized: win.isMaximized() }
+    writeFileSync(windowStatePath(), JSON.stringify(saved))
+  } catch {
+    /* best effort: the next window falls back to the size preset */
+  }
+}
+
 /** Returns the new window's document renderer (its first tab on Windows). */
 function createWindow(filePath?: string): WebContents {
-  const { width, height } = screen.getPrimaryDisplay().workAreaSize
+  const { bounds, maximized } = windowBounds(
+    settings.windowSize,
+    screen.getPrimaryDisplay().workArea,
+    screen.getAllDisplays().map((display) => display.workArea),
+    settings.windowSize === 'remember' ? readSavedWindow() : null
+  )
   const win = new BrowserWindow({
-    width: Math.min(1200, Math.max(480, width - 64)),
-    height: Math.min(820, Math.max(360, height - 64)),
+    ...bounds,
     minWidth: 480,
     minHeight: 360,
     show: false,
@@ -604,7 +629,8 @@ function createWindow(filePath?: string): WebContents {
 
   applyWindowMaterial(win)
 
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => (maximized ? win.maximize() : win.show()))
+  win.on('close', () => saveWindow(win))
   win.on('focus', syncDocumentMenu)
 
   if (!TABBED) {

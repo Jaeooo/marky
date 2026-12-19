@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LANGUAGE_MODES, type AppSettings, type LanguageMode } from '../../../../shared/settings'
+import {
+  LANGUAGE_MODES,
+  WINDOW_SIZES,
+  type AppSettings,
+  type LanguageMode,
+  type WindowSize
+} from '../../../../shared/settings'
 import { Button, Select, SettingsRow } from '../ui'
 import ShortcutGuide from './ShortcutGuide'
 
@@ -30,6 +36,24 @@ export default function GeneralSettings({ settings, onChange, onReset }: Props):
                 : language === 'ko'
                   ? '한국어'
                   : 'English'}
+            </option>
+          ))}
+        </Select>
+      </SettingsRow>
+      <SettingsRow
+        label={t('settings.windowSize.label')}
+        description={t('settings.windowSize.hint')}
+        controlId="window-size"
+      >
+        <Select
+          id="window-size"
+          className="w-40"
+          value={settings.windowSize}
+          onChange={(event) => onChange({ windowSize: event.target.value as WindowSize })}
+        >
+          {WINDOW_SIZES.map((size) => (
+            <option key={size} value={size}>
+              {t(`settings.windowSize.${size}`)}
             </option>
           ))}
         </Select>

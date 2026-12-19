@@ -132,6 +132,14 @@
     "navigation": "Settings categories",
     "general": "General",
     "language": "Language",
+    "windowSize": {
+      "label": "Window size",
+      "hint": "Size of a new window. Scales with your screen.",
+      "remember": "Remember last size",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
     "reset": {
       "label": "Default settings",
       "hint": "Keep recent files, pins and reading positions.",

@@ -25,7 +25,8 @@ test('existing settings gain reading defaults without losing theme, opacity or z
     ...previous,
     language: 'system',
     readingWidth: 'standard',
-    lineSpacing: 'standard'
+    lineSpacing: 'standard',
+    windowSize: 'remember'
   })
 })
 

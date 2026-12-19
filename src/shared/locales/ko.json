@@ -129,6 +129,14 @@
     "navigation": "설정 분류",
     "general": "일반",
     "language": "언어",
+    "windowSize": {
+      "label": "창 크기",
+      "hint": "새 창이 열릴 때의 크기예요. 화면 크기에 맞춰 조절돼요.",
+      "remember": "마지막 크기 기억",
+      "small": "작게",
+      "medium": "보통",
+      "large": "크게"
+    },
     "reset": {
       "label": "기본 설정",
       "hint": "최근 파일·핀·읽던 위치는 유지해요.",
