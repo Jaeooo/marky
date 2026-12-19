@@ -13,20 +13,20 @@ const loadMermaid = (): Promise<typeof import('mermaid').default> =>
  */
 const DARK_THEME_VARS: Record<string, string> = {
   darkMode: 'true',
-  background: '#18181b',
+  background: '#171717',
   primaryColor: '#312e81',
   primaryBorderColor: '#818cf8',
   primaryTextColor: '#e0e7ff',
-  secondaryColor: '#3f3f46',
-  tertiaryColor: '#27272a',
+  secondaryColor: '#404040',
+  tertiaryColor: '#262626',
   lineColor: '#a5b4fc',
-  textColor: '#d4d4d8',
+  textColor: '#d4d4d4',
   mainBkg: '#312e81',
   nodeBorder: '#818cf8',
-  clusterBkg: '#27272a',
-  clusterBorder: '#52525b',
-  titleColor: '#e4e4e7',
-  edgeLabelBackground: '#27272a',
+  clusterBkg: '#262626',
+  clusterBorder: '#525252',
+  titleColor: '#e5e5e5',
+  edgeLabelBackground: '#262626',
   noteBkgColor: '#422006',
   noteTextColor: '#fde68a',
   noteBorderColor: '#a16207',
@@ -34,15 +34,15 @@ const DARK_THEME_VARS: Record<string, string> = {
   actorBorder: '#818cf8',
   actorTextColor: '#e0e7ff',
   actorLineColor: '#a5b4fc',
-  signalColor: '#d4d4d8',
-  signalTextColor: '#d4d4d8',
+  signalColor: '#d4d4d4',
+  signalTextColor: '#d4d4d4',
   labelBoxBkgColor: '#312e81',
   labelBoxBorderColor: '#818cf8',
   labelTextColor: '#e0e7ff',
-  loopTextColor: '#d4d4d8',
+  loopTextColor: '#d4d4d4',
   activationBkgColor: '#3730a3',
   activationBorderColor: '#818cf8',
-  sequenceNumberColor: '#18181b'
+  sequenceNumberColor: '#171717'
 }
 
 /** Track the app's dark-mode class so diagrams re-render on theme toggle. */

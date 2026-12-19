@@ -45,22 +45,22 @@ function ThemePreview({ mode }: { mode: ThemeMode }): JSX.Element {
                 {[0, 1, 2].map((dot) => (
                   <span
                     key={dot}
-                    className={`h-1 w-1 rounded-full ${dark ? 'bg-white/25' : 'bg-zinc-600/25'}`}
+                    className={`h-1 w-1 rounded-full ${dark ? 'bg-white/25' : 'bg-neutral-600/25'}`}
                   />
                 ))}
               </span>
               <span
-                className={`absolute bottom-0 left-0 top-3 w-1/5 border-r ${dark ? 'border-white/5 bg-black/10' : 'border-black/5 bg-zinc-500/5'}`}
+                className={`absolute bottom-0 left-0 top-3 w-1/5 border-r ${dark ? 'border-white/5 bg-black/10' : 'border-black/5 bg-neutral-500/5'}`}
               />
               <span className="absolute bottom-0 left-[20%] right-0 top-3 flex flex-col gap-1 p-2">
                 <span
-                  className={`h-1 w-3/4 shrink-0 rounded-full ${dark ? 'bg-white/35' : 'bg-zinc-700/35'}`}
+                  className={`h-1 w-3/4 shrink-0 rounded-full ${dark ? 'bg-white/35' : 'bg-neutral-700/35'}`}
                 />
                 <span
-                  className={`h-0.5 w-full shrink-0 rounded-full ${dark ? 'bg-white/20' : 'bg-zinc-700/20'}`}
+                  className={`h-0.5 w-full shrink-0 rounded-full ${dark ? 'bg-white/20' : 'bg-neutral-700/20'}`}
                 />
                 <span
-                  className={`h-0.5 w-2/3 shrink-0 rounded-full ${dark ? 'bg-white/20' : 'bg-zinc-700/20'}`}
+                  className={`h-0.5 w-2/3 shrink-0 rounded-full ${dark ? 'bg-white/20' : 'bg-neutral-700/20'}`}
                 />
               </span>
             </span>

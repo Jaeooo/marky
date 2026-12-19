@@ -64,8 +64,8 @@ body {
 .dark .prose {
   --tw-prose-invert-links: #7aa2f7;
   --tw-prose-invert-bold: #ededf0;
-  --tw-prose-invert-quote-borders: #3f3f46;
-  --tw-prose-invert-bullets: #71717a;
+  --tw-prose-invert-quote-borders: #404040;
+  --tw-prose-invert-bullets: #737373;
 }
 
 /* anchor links injected by rehype-autolink-headings */

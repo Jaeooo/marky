@@ -6,7 +6,7 @@ import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { usePdfSearch, type RenderedPdfPage } from '../pdf/usePdfSearch'
 import type { DocumentSearchController } from '../search/search-controller'
-import { Button } from './ui'
+import { ChevronLeftIcon, IconButton } from './ui'
 import './PdfView.css'
 
 interface Props {
@@ -167,29 +167,29 @@ export default function PdfView({
     )
 
   return (
-    <div className="flex h-full flex-col bg-panel">
-      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line bg-panel/40 py-1 text-ui-meta text-muted">
-        <Button
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
+        <IconButton
           size="sm"
           disabled={!doc || pageNum <= 1}
           onClick={() => changePage(-1)}
-          aria-label={t('viewer.previousPage')}
+          label={t('viewer.previousPage')}
         >
-          ‹
-        </Button>
+          <ChevronLeftIcon />
+        </IconButton>
         <span className="tabular-nums">
           {pageNum} / {doc?.numPages ?? '–'}
         </span>
-        <Button
+        <IconButton
           size="sm"
           disabled={!doc || pageNum >= doc.numPages}
           onClick={() => changePage(1)}
-          aria-label={t('viewer.nextPage')}
+          label={t('viewer.nextPage')}
         >
-          ›
-        </Button>
+          <ChevronLeftIcon className="rotate-180" />
+        </IconButton>
       </div>
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-panel/40">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         <div className="flex min-h-full min-w-fit justify-center p-6">
           <article
             ref={pageRef}

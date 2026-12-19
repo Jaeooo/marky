@@ -90,6 +90,9 @@ const HTML_VIEW_PARTITION = 'html-viewer'
 /** Windows draws its own title bar, with one document renderer per tab. */
 const TABBED = process.platform === 'win32'
 const TAB_BAR_HEIGHT = 40
+// Native occlusion tracking can leave a tab view "hidden" after the window
+// shows, painting a black document until the window is resized.
+if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
 /**
  * Every document renderer and the window it sits in: the window's own page on
@@ -615,14 +618,6 @@ function createWindow(filePath?: string): WebContents {
   win.on('resize', () => layoutTabs(win))
   win.on('maximize', () => syncTabs(win))
   win.on('unmaximize', () => syncTabs(win))
-  // A view attached while the window was still hidden stays "hidden" and
-  // paints nothing; re-attach the active tab once the window shows.
-  win.once('show', () => {
-    const active = tabStrips.get(win.id)?.active
-    if (!active) return
-    win.contentView.removeChildView(active)
-    win.contentView.addChildView(active)
-  })
   win.on('closed', () => {
     // A view's renderer outlives its window unless closed explicitly.
     for (const view of tabStrips.get(win.id)?.views ?? []) view.webContents.close()
