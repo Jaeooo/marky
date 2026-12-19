@@ -178,3 +178,26 @@ test('text and code files open as one fenced block that their own backticks cann
   assert.equal(OPEN_EXT.test('a.exe'), false)
   assert.equal(MEDIA_EXT.test('a.mp4'), true)
 })
+
+test('notebooks become Markdown with code, text output and inline images', () => {
+  const { asMarkdown } = loadTs(resolve('src/main/document-links.ts'))
+  const nb = {
+    cells: [
+      { cell_type: 'markdown', source: ['# T'] },
+      {
+        cell_type: 'code',
+        source: 'x',
+        outputs: [
+          { output_type: 'stream', text: 'out' },
+          { output_type: 'display_data', data: { 'image/png': 'AA\n' } },
+          { output_type: 'error', traceback: ['\u001b[31mBoom\u001b[0m'] }
+        ]
+      }
+    ]
+  }
+  assert.equal(
+    asMarkdown('n.ipynb', JSON.stringify(nb)),
+    '# T\n\n```python\nx\n```\n\n```text\nout\n```\n\n![](data:image/png;base64,AA)\n```text\nBoom\n```\n'
+  )
+  assert.equal(asMarkdown('n.ipynb', '{bad'), '```json\n{bad\n```\n')
+})

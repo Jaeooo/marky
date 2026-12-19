@@ -1,0 +1,114 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
+import { dirname, join, posix } from 'path'
+
+/** Office and e-book files, converted to a static HTML page for the sandboxed HTML viewer. */
+export const CONVERT_EXTENSIONS = ['docx', 'xlsx', 'xls', 'xlsm', 'ods', 'csv', 'tsv', 'epub']
+
+const escapeHtml = (text: string): string =>
+  text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+const STYLE = `
+:root { color-scheme: light dark; background: Canvas; color: CanvasText; }
+body { margin: 0 auto; max-width: 52rem; padding: 40px 48px 80px; font: 15px/1.7 'Segoe UI', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+body.wide { max-width: none; padding: 24px; }
+img { max-width: 100%; height: auto; }
+table { border-collapse: collapse; font-size: 13px; line-height: 1.4; }
+td, th { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding: 4px 8px; vertical-align: top; white-space: pre-wrap; }
+h2.sheet { font-size: 13px; font-weight: 600; opacity: .6; margin: 32px 0 8px; }
+h2.sheet:first-child { margin-top: 0; }
+section.chapter + section.chapter { margin-top: 48px; }
+`
+
+function page(title: string, body: string, head = '', wide = false): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${head}<style>${STYLE}</style></head><body${wide ? ' class="wide"' : ''}>${body}</body></html>`
+}
+
+async function docx(path: string): Promise<string> {
+  const mammoth = await import('mammoth')
+  const { value } = await mammoth.convertToHtml({ path })
+  return page(path, value)
+}
+
+async function sheets(path: string): Promise<string> {
+  const XLSX = await import('xlsx')
+  const book = XLSX.read(await readFile(path), { type: 'buffer', dense: true })
+  const single = book.SheetNames.length === 1
+  const body = book.SheetNames.map(
+    (name) =>
+      (single ? '' : `<h2 class="sheet">${escapeHtml(name)}</h2>`) +
+      XLSX.utils.sheet_to_html(book.Sheets[name], { header: '', footer: '' })
+  ).join('')
+  return page(path, body, '', true)
+}
+
+/** Writes the book's files next to one page holding every spine chapter in order. */
+async function epub(path: string, dir: string): Promise<{ target: string; html: string }> {
+  const { default: JSZip } = await import('jszip')
+  const zip = await JSZip.loadAsync(await readFile(path))
+  const text = (name: string): Promise<string> =>
+    zip.file(name)?.async('string') ?? Promise.reject(new Error(`Missing ${name}`))
+  const opfPath = /full-path="([^"]+)"/.exec(await text('META-INF/container.xml'))?.[1]
+  if (!opfPath) throw new Error('Not an EPUB')
+  const opf = await text(opfPath)
+  const items = new Map<string, string>()
+  for (const tag of opf.match(/<item\b[^>]*>/g) ?? []) {
+    const id = /\bid="([^"]+)"/.exec(tag)?.[1]
+    const href = /\bhref="([^"]+)"/.exec(tag)?.[1]
+    if (id && href) items.set(id, posix.join(posix.dirname(opfPath), decodeURIComponent(href)))
+  }
+  const spine = [...opf.matchAll(/<itemref\b[^>]*\bidref="([^"]+)"/g)]
+    .map((m) => items.get(m[1]))
+    .filter((p): p is string => Boolean(p))
+  if (!spine.length) throw new Error('Empty EPUB')
+
+  // Extract everything (images, fonts, CSS) so relative links resolve on disk.
+  await Promise.all(
+    Object.values(zip.files)
+      // Zip-slip: no parent segments, and no backslashes Windows would treat as separators.
+      .filter(
+        (entry) => !entry.dir && !entry.name.includes('\\') && !entry.name.split('/').includes('..')
+      )
+      .map(async (entry) => {
+        const target = join(dir, ...entry.name.split('/'))
+        await mkdir(dirname(target), { recursive: true })
+        await writeFile(target, await entry.async('nodebuffer'))
+      })
+  )
+
+  // shortcut: chapters are inlined into a page in the first chapter's folder, so
+  // relative links only resolve when every chapter shares that folder (the usual layout).
+  const base = posix.dirname(spine[0])
+  let head = ''
+  const chapters = await Promise.all(
+    spine.map(async (name, index) => {
+      const xhtml = await text(name)
+      if (index === 0) head = (xhtml.match(/<link\b[^>]*stylesheet[^>]*>/gi) ?? []).join('')
+      const body = /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(xhtml)?.[1] ?? ''
+      return `<section class="chapter">${body}</section>`
+    })
+  )
+  return {
+    target: join(dir, ...base.split('/').filter(Boolean), '.marky-book.html'),
+    html: page(path, chapters.join(''), head)
+  }
+}
+
+/** Converts a file to an HTML page on disk and returns the page's path. */
+export async function convertToHtml(path: string, tempDir: string): Promise<string> {
+  const root = join(tempDir, 'marky-preview')
+  await mkdir(root, { recursive: true })
+  const dir = await mkdtemp(join(root, 'doc-'))
+  const ext = /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase()
+  let target = join(dir, 'index.html')
+  let html: string
+  if (ext === 'docx') html = await docx(path)
+  else if (ext === 'epub') ({ target, html } = await epub(path, dir))
+  else html = await sheets(path)
+  await writeFile(target, html)
+  return target
+}
+
+/** Removes every converted page; called on quit. */
+export function clearConverted(tempDir: string): Promise<void> {
+  return rm(join(tempDir, 'marky-preview'), { recursive: true, force: true })
+}

@@ -11,9 +11,9 @@ import {
   WebContentsView
 } from 'electron'
 import type { MenuItemConstructorOptions, WebContents, WebPreferences } from 'electron'
-import { join, resolve } from 'path'
-import { readFile, stat } from 'fs/promises'
-import { readFileSync, writeFileSync } from 'fs'
+import { dirname, join, resolve } from 'path'
+import { readdir, readFile, stat } from 'fs/promises'
+import { readFileSync, rmSync, writeFileSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { check as checkForUpdates, initUpdater } from './updater'
@@ -33,6 +33,8 @@ import { DocumentNavigation, type NavigationTarget } from './document-navigation
 import {
   asMarkdown,
   CODE_EXTENSIONS,
+  CONVERT_EXT,
+  IMAGE_EXT,
   MARKDOWN_EXTENSIONS,
   MEDIA_EXT,
   MEDIA_EXTENSIONS,
@@ -45,6 +47,7 @@ import { ReadingPositions } from './reading-positions'
 import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
+import { clearConverted, CONVERT_EXTENSIONS, convertToHtml } from './convert'
 import { normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
   isDocumentOutputBusy,
@@ -90,8 +93,12 @@ function t(key: string, values?: Record<string, unknown>): string {
 }
 
 const PDF_EXT = /\.pdf$/i
-// Images, audio and video share the HTML path: a webview shows them with Chromium's own viewers.
-const HTML_EXT = { test: (path: string): boolean => /\.html?$/i.test(path) || MEDIA_EXT.test(path) }
+// Media and converted documents share the HTML path: images get Marky's image viewer, audio
+// and video Chromium's players, office files and e-books a generated page in the webview.
+const HTML_EXT = {
+  test: (path: string): boolean =>
+    /\.html?$/i.test(path) || MEDIA_EXT.test(path) || CONVERT_EXT.test(path)
+}
 
 /** Session partition the sandboxed HTML <webview> renders under. Not
  * "persist:"-prefixed, so it's in-memory only and gone when the app quits —
@@ -291,6 +298,15 @@ function openInDoc(doc: WebContents, filePath: string): void {
   else pendingFiles.set(doc.id, filePath)
 }
 
+/** The images in a file's folder, in Explorer/Finder order, for previous and next. */
+async function siblingImages(filePath: string): Promise<string[]> {
+  const dir = dirname(filePath)
+  const names = (await readdir(dir)).filter((name) => IMAGE_EXT.test(name))
+  return names
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+    .map((name) => join(dir, name))
+}
+
 async function loadFile(
   doc: WebContents,
   target: NavigationTarget,
@@ -324,9 +340,17 @@ async function loadFile(
       if (!isCurrent() || doc.isDestroyed()) return null
       void watchers.get(doc.id)?.close()
       watchers.delete(doc.id)
+      const image = IMAGE_EXT.test(filePath)
+        ? { data: await readFile(filePath), siblings: await siblingImages(filePath) }
+        : undefined
+      const page = CONVERT_EXT.test(filePath)
+        ? await convertToHtml(filePath, app.getPath('temp'))
+        : filePath
+      if (!isCurrent() || doc.isDestroyed()) return null
       doc.send('file:opened-html', {
         path: filePath,
-        url: pathToFileURL(filePath).href + (target.hash ?? '')
+        url: pathToFileURL(page).href + (target.hash ?? ''),
+        image
       })
       openDocs.set(doc.id, filePath)
       addRecent(filePath)
@@ -376,6 +400,7 @@ async function openFileDialog(doc: WebContents): Promise<void> {
       { name: 'HTML', extensions: ['html', 'htm'] },
       { name: 'Text & Code', extensions: Object.keys(CODE_EXTENSIONS) },
       { name: 'Images, Audio & Video', extensions: MEDIA_EXTENSIONS },
+      { name: 'Office & E-books', extensions: [...CONVERT_EXTENSIONS, 'ipynb'] },
       { name: 'All Files', extensions: ['*'] }
     ]
   })
@@ -1173,6 +1198,8 @@ app.on('web-contents-created', (_event, contents) => {
 
 app.whenReady().then(() => {
   loadSettings()
+  // Sync, so a file opened at launch cannot be converted before the sweep.
+  rmSync(join(app.getPath('temp'), 'marky-preview'), { recursive: true, force: true })
   recentFiles = new RecentFiles(join(app.getPath('userData'), 'recent.json'))
   readingPositions = new ReadingPositions(join(app.getPath('userData'), 'reading-positions.json'))
   initI18n()
@@ -1390,3 +1417,4 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', () => readingPositions?.flush())
+app.on('will-quit', () => void clearConverted(app.getPath('temp')))

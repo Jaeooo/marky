@@ -62,9 +62,13 @@ export default function CodeBlock({ text, language, children, ...props }: Props)
   )
 
   return (
-    <div className="code-block">
+    <div className="code-block" data-language={language}>
       <div className="code-block-toolbar not-prose" data-document-ui="true">
-        <span>{language ? (LANGUAGE_NAMES[language] ?? language) : t('code.plainText')}</span>
+        <span>
+          {language && language !== 'text'
+            ? (LANGUAGE_NAMES[language] ?? language)
+            : t('code.plainText')}
+        </span>
         <IconButton
           size="sm"
           label={label}

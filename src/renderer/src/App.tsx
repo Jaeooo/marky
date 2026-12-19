@@ -7,6 +7,7 @@ import MediaPreview from './components/MediaPreview'
 import QuickOpen from './components/QuickOpen'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import PdfView from './components/PdfView'
+import ImageView from './components/ImageView'
 import HtmlView from './components/HtmlView'
 import SettingsPage from './components/SettingsPage'
 import DocumentSearchBar from './components/DocumentSearchBar'
@@ -47,6 +48,7 @@ interface OpenPdf {
 interface OpenHtml {
   path: string
   url: string
+  image?: { data: Uint8Array; siblings: string[] }
 }
 
 function basename(p: string): string {
@@ -518,6 +520,14 @@ export default function App(): JSX.Element {
                 zoom={zoom}
                 suspended={settingsOpen}
                 onSearchChange={handleEmbeddedSearchChange}
+              />
+            ) : html?.image ? (
+              <ImageView
+                key={html.path}
+                path={html.path}
+                data={html.image.data}
+                siblings={html.image.siblings}
+                zoom={zoom}
               />
             ) : html ? (
               <HtmlView

@@ -24,6 +24,12 @@
   color: rgb(var(--color-ink));
 }
 
+/* Prose-like text (plain text files, logs) wraps instead of scrolling sideways. */
+.prose .code-block:is([data-language='text'], [data-language='log']) pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .code-block-copy {
   opacity: 0;
 }

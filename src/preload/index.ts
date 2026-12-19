@@ -27,6 +27,8 @@ export interface PdfPayload {
 export interface HtmlPayload {
   path: string
   url: string
+  /** Set for image files, which Marky's own viewer shows. */
+  image?: { data: Uint8Array; siblings: string[] }
 }
 
 type Unsubscribe = () => void

@@ -1,4 +1,5 @@
 import { fileURLToPath, pathToFileURL } from 'url'
+import { CONVERT_EXTENSIONS } from './convert'
 
 export const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdx']
 
@@ -8,8 +9,6 @@ export const CODE_EXTENSIONS: Record<string, string> = {
   txt: 'text',
   log: 'log',
   text: 'text',
-  csv: 'csv',
-  tsv: 'tsv',
   env: 'dotenv',
   ini: 'ini',
   cfg: 'ini',
@@ -94,8 +93,8 @@ export const CODE_EXTENSIONS: Record<string, string> = {
   org: ''
 }
 
-/** Opened by Chromium's own image, audio and video viewers. */
-export const MEDIA_EXTENSIONS = [
+/** Shown in Marky's image viewer. */
+export const IMAGE_EXTENSIONS = [
   'png',
   'jpg',
   'jpeg',
@@ -105,7 +104,12 @@ export const MEDIA_EXTENSIONS = [
   'bmp',
   'ico',
   'apng',
-  'svg',
+  'svg'
+]
+
+/** Images, plus audio and video for Chromium's own players. */
+export const MEDIA_EXTENSIONS = [
+  ...IMAGE_EXTENSIONS,
   'mp4',
   'webm',
   'mov',
@@ -125,6 +129,8 @@ export const OPEN_EXTENSIONS = [
   ...MARKDOWN_EXTENSIONS,
   ...Object.keys(CODE_EXTENSIONS),
   ...MEDIA_EXTENSIONS,
+  ...CONVERT_EXTENSIONS,
+  'ipynb',
   'pdf',
   'html',
   'htm'
@@ -135,18 +141,72 @@ const extension = (path: string): string => /\.([^.\\/]+)$/.exec(path)?.[1].toLo
 export const OPEN_EXT = {
   test: (path: string): boolean => OPEN_EXTENSIONS.includes(extension(path))
 }
+export const IMAGE_EXT = {
+  test: (path: string): boolean => IMAGE_EXTENSIONS.includes(extension(path))
+}
+export const CONVERT_EXT = {
+  test: (path: string): boolean => CONVERT_EXTENSIONS.includes(extension(path))
+}
 export const MEDIA_EXT = {
   test: (path: string): boolean => MEDIA_EXTENSIONS.includes(extension(path))
+}
+
+const fenced = (lang: string, content: string): string => {
+  const fence = '`'.repeat(
+    Math.max(3, ...(content.match(/`+/g) ?? []).map((run) => run.length + 1))
+  )
+  return `${fence}${lang}\n${content.replace(/\n$/, '')}\n${fence}\n`
+}
+
+const ANSI = new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g')
+
+interface NotebookCell {
+  cell_type?: string
+  source?: string | string[]
+  outputs?: {
+    output_type?: string
+    text?: string | string[]
+    data?: Record<string, string | string[]>
+    traceback?: string[]
+  }[]
+}
+
+/** Jupyter notebook: Markdown cells as-is, code cells and text outputs as code blocks, images inline. */
+function notebook(content: string): string {
+  const join = (value?: string | string[]): string =>
+    Array.isArray(value) ? value.join('') : (value ?? '')
+  let book: { cells?: NotebookCell[]; metadata?: { kernelspec?: { language?: string } } }
+  try {
+    book = JSON.parse(content)
+  } catch {
+    return fenced('json', content)
+  }
+  const lang = book.metadata?.kernelspec?.language ?? 'python'
+  return (book.cells ?? [])
+    .map((cell) => {
+      const source = join(cell.source)
+      if (cell.cell_type === 'markdown') return source
+      if (cell.cell_type !== 'code') return fenced('text', source)
+      const outputs = (cell.outputs ?? []).map((out) => {
+        if (out.output_type === 'stream') return fenced('text', join(out.text))
+        if (out.output_type === 'error')
+          return fenced('text', (out.traceback ?? []).join('\n').replace(ANSI, ''))
+        const data = out.data ?? {}
+        for (const type of ['image/png', 'image/jpeg', 'image/gif'])
+          if (data[type]) return `![](data:${type};base64,${join(data[type]).replace(/\s/g, '')})`
+        return data['text/plain'] ? fenced('text', join(data['text/plain'])) : ''
+      })
+      return [fenced(lang, source), ...outputs].join('\n')
+    })
+    .join('\n\n')
 }
 
 /** Wraps a non-Markdown text file as a fenced code block; Markdown passes through. */
 export function asMarkdown(path: string, content: string): string {
   const ext = extension(path)
+  if (ext === 'ipynb') return notebook(content)
   if (!Object.hasOwn(CODE_EXTENSIONS, ext)) return content
-  const fence = '`'.repeat(
-    Math.max(3, ...(content.match(/`+/g) ?? []).map((run) => run.length + 1))
-  )
-  return `${fence}${CODE_EXTENSIONS[ext] || ext}\n${content.replace(/\n$/, '')}\n${fence}\n`
+  return fenced(CODE_EXTENSIONS[ext] || ext, content)
 }
 
 export type DocumentLink =

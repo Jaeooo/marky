@@ -70,6 +70,9 @@
     "lightModeHint": "라이트 모드 ({{shortcut}})",
     "darkModeHint": "다크 모드 ({{shortcut}})",
     "untitledHeading": "(제목 없음)",
+    "previousImage": "이전 이미지",
+    "nextImage": "다음 이미지",
+    "rotate": "회전 (R)",
     "previousPage": "이전 페이지",
     "nextPage": "다음 페이지",
     "pdfPage": "PDF {{page}}페이지"

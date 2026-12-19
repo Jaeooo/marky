@@ -73,6 +73,9 @@
     "lightModeHint": "Light mode ({{shortcut}})",
     "darkModeHint": "Dark mode ({{shortcut}})",
     "untitledHeading": "(untitled)",
+    "previousImage": "Previous image",
+    "nextImage": "Next image",
+    "rotate": "Rotate (R)",
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "pdfPage": "PDF page {{page}}"
