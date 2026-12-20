@@ -213,8 +213,8 @@ export default function App(): JSX.Element {
 
   const applyTheme = useCallback((state: ThemeState) => {
     setTheme(state)
-    // Tell main when this page's sweep started; the tab bar plays its own in step.
-    void applyRootTheme(state).then((startedAt) => window.marky.themePainted(startedAt))
+    // Windows: main uncovers the window once this page and the tab bar have drawn it.
+    void applyRootTheme(state).then(() => window.marky.themePainted())
   }, [])
 
   useEffect(() => {

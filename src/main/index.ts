@@ -51,6 +51,7 @@ import { ReadingPositions } from './reading-positions'
 import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
+import { coverForTheme, notePainted, prepareThemeSweep } from './theme-sweep'
 import { Bookmarks } from './bookmarks'
 import { Highlights } from './highlights'
 import { normalizeNewHighlight } from '../shared/highlight'
@@ -195,14 +196,33 @@ function applyWindowMaterial(win: BrowserWindow): void {
 
 /** Send the theme to every renderer, once per change (the OS reports its own change too). */
 let lastThemeSent = ''
-function broadcastTheme(dark?: boolean): void {
+/** Light or dark as last sent; set at launch. */
+let shownDark: boolean | undefined
+let themeSeq = 0
+async function broadcastTheme(dark?: boolean): Promise<void> {
   const state = dark === undefined ? themeState() : { ...themeState(), dark }
   const key = JSON.stringify(state)
   if (key === lastThemeSent) return
   lastThemeSent = key
-  // Documents and tab bars get the theme together; a tab bar holds its sweep
-  // at its start until the tab below starts its own ('theme:painted' -> 'theme:reveal').
-  broadcast('theme:updated', state)
+  const flip = shownDark !== undefined && shownDark !== state.dark
+  shownDark = state.dark
+  const seq = ++themeSeq
+  if (!TABBED || !flip) {
+    broadcast('theme:updated', state)
+    return
+  }
+  // Windows: the tab bar and the document are separate views and cannot animate in
+  // step, so each window is covered by one picture of its old look that sweeps away
+  // once both have drawn the new theme (theme-sweep.ts).
+  const uncovers = await Promise.all(
+    [...tabStrips.keys()].map((id) => {
+      const win = BrowserWindow.fromId(id)
+      return win ? coverForTheme(win, activeDoc(win)) : undefined
+    })
+  )
+  // A newer change came in while covering; it has sent its own theme.
+  if (seq === themeSeq) broadcast('theme:updated', state)
+  for (const uncover of uncovers) void uncover?.()
 }
 
 /** Push the current theme to the OS, every window's chrome, and the menu. */
@@ -212,14 +232,15 @@ function applyTheme(): void {
   // hold up our own message behind it. For an explicit light or dark the pages get the
   // new theme first; 'system' has to ask the OS, so it goes in order.
   if (source === 'system') nativeTheme.themeSource = source
-  broadcastTheme(source === 'system' ? undefined : source === 'dark')
   for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
   // Menu work is not needed for the new colors; keep it off the repaint path.
-  setImmediate(() => {
-    nativeTheme.themeSource = source
-    rebuildMenu()
-    syncDocumentMenu()
-  })
+  void broadcastTheme(source === 'system' ? undefined : source === 'dark').then(() =>
+    setImmediate(() => {
+      nativeTheme.themeSource = source
+      rebuildMenu()
+      syncDocumentMenu()
+    })
+  )
 }
 
 function updateSettings(patch: Partial<AppSettings>): AppSettings {
@@ -236,7 +257,7 @@ function updateSettings(patch: Partial<AppSettings>): AppSettings {
   }
   if (next.theme !== previous.theme || next.clearAppearance !== previous.clearAppearance)
     applyTheme()
-  else if (next.opacity !== previous.opacity) broadcastTheme()
+  else if (next.opacity !== previous.opacity) void broadcastTheme()
   broadcast('settings:updated', settings)
   return settings
 }
@@ -763,6 +784,7 @@ function createWindow(filePath?: string): WebContents {
   })
 
   applyWindowMaterial(win)
+  if (TABBED) prepareThemeSweep(win)
 
   win.once('ready-to-show', () => (maximized ? win.maximize() : win.show()))
   if (!filePath) homeSized.add(win)
@@ -1112,6 +1134,7 @@ app.whenReady().then(() => {
   initI18n()
   nativeTheme.themeSource =
     settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system'
+  shownDark = nativeTheme.shouldUseDarkColors
   rebuildMenu()
   registerDocumentOutputHandlers()
   registerSettingsResetHandler({
@@ -1393,13 +1416,8 @@ app.whenReady().then(() => {
       Menu.getApplicationMenu()?.popup({ window: win, x: Math.round(x), y: Math.round(y) })
   })
 
-  nativeTheme.on('updated', () => broadcastTheme())
-  ipcMain.on('theme:painted', (e, startedAt: unknown) => {
-    // Only the tab on screen counts; a hidden tab switches without drawing.
-    const win = docWindows.get(e.sender)
-    if (win && tabStrips.has(win.id) && activeDoc(win) === e.sender)
-      win.webContents.send('theme:reveal', typeof startedAt === 'number' ? startedAt : undefined)
-  })
+  nativeTheme.on('updated', () => void broadcastTheme())
+  ipcMain.on('theme:painted', (e) => notePainted(e.sender))
 
   app.on('activate', () => {
     if (docWindows.size === 0) createWindow()
