@@ -60,6 +60,7 @@ import { listFolder } from './folder-listing'
 import { searchFolder } from './folder-search'
 import { clearConverted, CONVERT_EXTENSIONS } from './convert'
 import { convertedPage } from './convert-cache'
+import { runTabCommand } from './tab-commands'
 import { homeBounds, normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
   isDocumentOutputBusy,
@@ -1585,7 +1586,9 @@ app.whenReady().then(() => {
     if (!doc || typeof p !== 'string') return
     return navigation.get(doc.id)?.open(resolve(p))
   })
-  ipcMain.handle('recent:remove', (_e, p: string) => removeRecent(p))
+  ipcMain.handle('recent:remove', (e, path: unknown) => {
+    if (senderDoc(e) && typeof path === 'string') removeRecent(path)
+  })
   ipcMain.handle('recent:set-pinned', (e, path: unknown, pinned: unknown) => {
     if (
       !senderDoc(e) ||
@@ -1639,24 +1642,20 @@ app.whenReady().then(() => {
     const win = senderTabBar(e)
     const doc = activeDoc(win)
     if (!win || !doc) return
-    if (command === 'new-tab') addTab(win)
-    else if (command === 'back' || command === 'forward') navigateDocument(doc, command)
-    else if (command === 'sidebar') doc.send('sidebar:toggle')
-    else if (command === 'open-folder' && readyDocs.has(doc.id)) doc.send('folder:pick-request')
-    else if (command === 'quick-open' && readyDocs.has(doc.id)) {
-      doc.focus()
-      doc.send('recent:quick-open')
-    } else if (command === 'theme') toggleTheme()
-    else if (command === 'settings') openSettings()
-    else if (command === 'minimize') win.minimize()
-    else if (command === 'maximize') {
-      if (win.isMaximized()) win.unmaximize()
-      else win.maximize()
-    } else if (command === 'close') win.close()
-    // A click on the bar focuses the bar's page; give the keys back to the document
-    // (arrows turn pages there). new-tab and settings focus their own tab.
-    if (!['new-tab', 'settings', 'minimize', 'close'].includes(command as string))
-      activeDoc(win)?.focus()
+    const ready = readyDocs.has(doc.id)
+    runTabCommand(command, {
+      newTab: () => addTab(win),
+      navigate: (direction) => navigateDocument(doc, direction),
+      toggleSidebar: () => doc.send('sidebar:toggle'),
+      pickFolder: () => ready && doc.send('folder:pick-request'),
+      quickOpen: () => ready && doc.send('recent:quick-open'),
+      toggleTheme,
+      openSettings,
+      minimize: () => win.minimize(),
+      toggleMaximize: () => (win.isMaximized() ? win.unmaximize() : win.maximize()),
+      close: () => win.close(),
+      focusDocument: () => activeDoc(win)?.focus()
+    })
   })
   ipcMain.on('tabs:menu', (e, x: unknown, y: unknown) => {
     const win = senderTabBar(e)

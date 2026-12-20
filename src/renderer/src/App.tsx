@@ -73,6 +73,30 @@ function basename(p: string): string {
 // traffic lights. Other platforms keep their native title bar above it.
 const isMac = navigator.platform.toLowerCase().includes('mac')
 
+/**
+ * A yes/no preference kept in this page's localStorage under `key` as `on` or `off`;
+ * anything else stored (or nothing) reads as `initial`.
+ */
+function useStoredFlag(
+  key: string,
+  initial: boolean,
+  on = '1',
+  off = '0'
+): [boolean, (value: boolean) => void] {
+  const [value, setValue] = useState(() => {
+    const saved = localStorage.getItem(key)
+    return saved === on ? true : saved === off ? false : initial
+  })
+  const change = useCallback(
+    (next: boolean) => {
+      setValue(next)
+      localStorage.setItem(key, next ? on : off)
+    },
+    [key, on, off]
+  )
+  return [value, change]
+}
+
 export default function App(): JSX.Element {
   const { t } = useTranslation()
   const [file, setFile] = useState<OpenFile | null>(null)
@@ -88,32 +112,14 @@ export default function App(): JSX.Element {
   // This tab was opened just for settings: leaving them closes it, unless a file took its place.
   const settingsTabRef = useRef(window.marky.settingsTab)
   // shortcut: kept in localStorage, not in the settings file; move it there if it needs syncing.
-  const [pdfSpread, setPdfSpread] = useState(() => localStorage.getItem('pdfSpread') === '1')
-  const changeSpread = useCallback((spread: boolean) => {
-    setPdfSpread(spread)
-    localStorage.setItem('pdfSpread', spread ? '1' : '0')
-  }, [])
+  const [pdfSpread, changeSpread] = useStoredFlag('pdfSpread', false)
   useEffect(() => window.marky.onPdfSpread(changeSpread), [changeSpread])
-  const [pdfContinuous, setPdfContinuous] = useState(
-    () => localStorage.getItem('pdfContinuous') !== '0'
-  )
-  const changeContinuous = useCallback((continuous: boolean) => {
-    setPdfContinuous(continuous)
-    localStorage.setItem('pdfContinuous', continuous ? '1' : '0')
-  }, [])
+  const [pdfContinuous, changeContinuous] = useStoredFlag('pdfContinuous', true)
   useEffect(() => window.marky.onPdfContinuous(changeContinuous), [changeContinuous])
-  const [pdfFit, setPdfFit] = useState<'page' | 'width'>(() =>
-    localStorage.getItem('pdfFit') === 'width' ? 'width' : 'page'
-  )
-  const changeFit = useCallback((fit: 'page' | 'width') => {
-    setPdfFit(fit)
-    localStorage.setItem('pdfFit', fit)
-  }, [])
-  const [pdfInvert, setPdfInvert] = useState(() => localStorage.getItem('pdfInvert') === '1')
-  const changeInvert = useCallback((invert: boolean) => {
-    setPdfInvert(invert)
-    localStorage.setItem('pdfInvert', invert ? '1' : '0')
-  }, [])
+  const [pdfFitWidth, changeFitWidth] = useStoredFlag('pdfFit', false, 'width', 'page')
+  const pdfFit = pdfFitWidth ? 'width' : 'page'
+  const changeFit = useCallback((fit: 'page' | 'width') => changeFitWidth(fit === 'width'), [changeFitWidth])
+  const [pdfInvert, changeInvert] = useStoredFlag('pdfInvert', false)
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [quickOpen, setQuickOpen] = useState<{
     trigger: HTMLElement | null
