@@ -1,15 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
 import EmptyState from './components/EmptyState'
-import MarkdownView from './components/MarkdownView'
-import MediaPreview from './components/MediaPreview'
-import QuickOpen from './components/QuickOpen'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
-import PdfView from './components/PdfView'
-import ImageView from './components/ImageView'
-import HtmlView from './components/HtmlView'
-import SettingsPage from './components/SettingsPage'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import { useDocumentSearch } from './search/useDocumentSearch'
 import type { DocumentSearchController } from './search/search-controller'
@@ -25,6 +18,15 @@ import {
   DOCUMENT_ZOOM_STEPS,
   type ZoomAction
 } from '../../shared/zoom'
+// Each viewer loads when a document needs it, so the home screen opens without the
+// Markdown, PDF and settings code.
+const MarkdownView = lazy(() => import('./components/MarkdownView'))
+const MediaPreview = lazy(() => import('./components/MediaPreview'))
+const QuickOpen = lazy(() => import('./components/QuickOpen'))
+const PdfView = lazy(() => import('./components/PdfView'))
+const ImageView = lazy(() => import('./components/ImageView'))
+const HtmlView = lazy(() => import('./components/HtmlView'))
+const SettingsPage = lazy(() => import('./components/SettingsPage'))
 import Sidebar, { type Heading, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH } from './components/Sidebar'
 
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
@@ -560,54 +562,56 @@ export default function App(): JSX.Element {
             onAuxClick={onDocumentLink}
             className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
           >
-            {pdf ? (
-              <PdfView
-                key={pdf.path}
-                data={pdf.data}
-                path={pdf.path}
-                initialPosition={pdf.position}
-                zoom={zoom}
-                spread={pdfSpread}
-                onSpreadChange={changeSpread}
-                continuous={pdfContinuous}
-                onContinuousChange={changeContinuous}
-                fit={pdfFit}
-                onFitChange={changeFit}
-                suspended={settingsOpen}
-                onSearchChange={handleEmbeddedSearchChange}
-              />
-            ) : html?.image ? (
-              <ImageView
-                key={html.path}
-                path={html.path}
-                data={html.image.data}
-                siblings={html.image.siblings}
-                zoom={zoom}
-              />
-            ) : html ? (
-              <HtmlView
-                key={html.path}
-                url={html.url}
-                path={html.path}
-                zoom={zoom}
-                suspended={settingsOpen}
-                onSearchChange={handleEmbeddedSearchChange}
-              />
-            ) : file ? (
-              <MarkdownView
-                key={file.path}
-                source={file.content}
-                articleRef={articleRef}
-                onHeadings={handleHeadings}
-                zoom={zoom}
-                readingWidth={settings.readingWidth}
-                lineSpacing={settings.lineSpacing}
-                baseUrl={file.baseUrl}
-                onPreview={openMediaPreview}
-              />
-            ) : (
-              <EmptyState />
-            )}
+            <Suspense fallback={null}>
+              {pdf ? (
+                <PdfView
+                  key={pdf.path}
+                  data={pdf.data}
+                  path={pdf.path}
+                  initialPosition={pdf.position}
+                  zoom={zoom}
+                  spread={pdfSpread}
+                  onSpreadChange={changeSpread}
+                  continuous={pdfContinuous}
+                  onContinuousChange={changeContinuous}
+                  fit={pdfFit}
+                  onFitChange={changeFit}
+                  suspended={settingsOpen}
+                  onSearchChange={handleEmbeddedSearchChange}
+                />
+              ) : html?.image ? (
+                <ImageView
+                  key={html.path}
+                  path={html.path}
+                  data={html.image.data}
+                  siblings={html.image.siblings}
+                  zoom={zoom}
+                />
+              ) : html ? (
+                <HtmlView
+                  key={html.path}
+                  url={html.url}
+                  path={html.path}
+                  zoom={zoom}
+                  suspended={settingsOpen}
+                  onSearchChange={handleEmbeddedSearchChange}
+                />
+              ) : file ? (
+                <MarkdownView
+                  key={file.path}
+                  source={file.content}
+                  articleRef={articleRef}
+                  onHeadings={handleHeadings}
+                  zoom={zoom}
+                  readingWidth={settings.readingWidth}
+                  lineSpacing={settings.lineSpacing}
+                  baseUrl={file.baseUrl}
+                  onPreview={openMediaPreview}
+                />
+              ) : (
+                <EmptyState />
+              )}
+            </Suspense>
 
             {dragging && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-indigo-400 bg-indigo-50/70 text-lg font-medium text-indigo-600 dark:bg-indigo-950/40">
@@ -635,21 +639,25 @@ export default function App(): JSX.Element {
             settingsOpen
             onToggleSettings={() => setSettingsOpen(false)}
           />
-          <SettingsPage
-            settings={settings}
-            sidebarOpen={sidebarOpen}
-            onChange={async (patch) => applySettings(await window.marky.updateSettings(patch))}
-            onReset={async () => {
-              const restored = await window.marky.resetSettings()
-              if (restored) applySettings(restored)
-            }}
-            onSidebarChange={setSidebarOpen}
-            onClose={() => setSettingsOpen(false)}
-          />
+          <Suspense fallback={null}>
+            <SettingsPage
+              settings={settings}
+              sidebarOpen={sidebarOpen}
+              onChange={async (patch) => applySettings(await window.marky.updateSettings(patch))}
+              onReset={async () => {
+                const restored = await window.marky.resetSettings()
+                if (restored) applySettings(restored)
+              }}
+              onSidebarChange={setSidebarOpen}
+              onClose={() => setSettingsOpen(false)}
+            />
+          </Suspense>
         </div>
       )}
-      {mediaPreview && <MediaPreview {...mediaPreview} onClose={closeMediaPreview} />}
-      {quickOpen && <QuickOpen {...quickOpen} onClose={closeQuickOpen} />}
+      <Suspense fallback={null}>
+        {mediaPreview && <MediaPreview {...mediaPreview} onClose={closeMediaPreview} />}
+        {quickOpen && <QuickOpen {...quickOpen} onClose={closeQuickOpen} />}
+      </Suspense>
     </div>
   )
 }
