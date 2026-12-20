@@ -32,17 +32,25 @@ export function useActiveHeading({
 
     const ids = new Set(headings.map((heading) => heading.id))
     let elements: HTMLElement[] = []
+    // Each heading's top in scroll coordinates, measured when the layout changes, so a
+    // scroll frame does arithmetic instead of measuring every heading.
+    let offsets: number[] | null = null
     let frame = 0
     let mutationTimer: ReturnType<typeof setTimeout> | undefined
     const collectHeadings = (): void => {
       elements = Array.from(article.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')).filter(
         (heading) => ids.has(heading.id)
       )
+      offsets = null
     }
     const update = (): void => {
       frame = 0
+      offsets ??= elements.map(
+        (heading) => heading.getBoundingClientRect().top + scroller.scrollTop
+      )
+      const measured = offsets
       const id = findActiveHeading(
-        elements.map((heading) => ({ id: heading.id, top: heading.getBoundingClientRect().top })),
+        elements.map((heading, i) => ({ id: heading.id, top: measured[i] - scroller.scrollTop })),
         {
           top: scroller.getBoundingClientRect().top + scroller.clientTop,
           height: scroller.clientHeight,
@@ -61,7 +69,10 @@ export function useActiveHeading({
     collectHeadings()
     schedule()
     scroller.addEventListener('scroll', schedule, { passive: true })
-    const resize = new ResizeObserver(schedule)
+    const resize = new ResizeObserver(() => {
+      offsets = null
+      schedule()
+    })
     resize.observe(scroller)
     resize.observe(article)
     // Coalesce token/diagram DOM bursts; scrolling and actual size changes stay immediate.

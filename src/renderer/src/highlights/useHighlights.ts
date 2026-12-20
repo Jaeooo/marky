@@ -6,7 +6,7 @@ import {
   type NewHighlight
 } from '../../../shared/highlight'
 import type { HighlightMenuState } from '../../../shared/context-menu'
-import { buildTextIndex, offsetIn, rangeAt } from './text-index'
+import { buildTextIndex, offsetIn, rangeAt, type TextIndex } from './text-index'
 
 const NAME = 'muni-highlight'
 
@@ -81,13 +81,14 @@ export function useHighlights({ containerRef, articleRef, path }: Options): {
     }
   }, [containerRef, paint])
 
-  const selectionFields = useCallback((): NewHighlight | null => {
+  // `built`: an index the caller already has, so a right-click walks the document once.
+  const selectionFields = useCallback((built?: TextIndex): NewHighlight | null => {
     const article = articleRef.current
     const selection = window.getSelection()
     if (!article || !selection || selection.isCollapsed || !selection.rangeCount) return null
     const range = selection.getRangeAt(0)
     if (!article.contains(range.commonAncestorContainer)) return null
-    const index = buildTextIndex(article)
+    const index = built ?? buildTextIndex(article)
     const start = offsetIn(index, range.startContainer, range.startOffset)
     const end = offsetIn(index, range.endContainer, range.endOffset)
     if (start < 0 || end <= start) return null
@@ -116,13 +117,14 @@ export function useHighlights({ containerRef, articleRef, path }: Options): {
       const article = articleRef.current
       clickedRef.current = null
       if (!path || !article) return { canAdd: false, canRemove: false }
+      const index = buildTextIndex(article)
       const caret = document.caretRangeFromPoint?.(x, y)
       if (caret && article.contains(caret.startContainer)) {
-        const at = offsetIn(buildTextIndex(article), caret.startContainer, caret.startOffset)
+        const at = offsetIn(index, caret.startContainer, caret.startOffset)
         clickedRef.current =
           located.current.find((item) => at >= item.start && at < item.end)?.id ?? null
       }
-      return { canAdd: selectionFields() !== null, canRemove: clickedRef.current !== null }
+      return { canAdd: selectionFields(index) !== null, canRemove: clickedRef.current !== null }
     },
     [articleRef, path, selectionFields]
   )

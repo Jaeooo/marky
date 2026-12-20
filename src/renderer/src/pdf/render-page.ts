@@ -1,5 +1,8 @@
 import type { PDFPageProxy, TextLayer } from 'pdfjs-dist'
 
+/** pdf.js's own viewer caps a page canvas at 2^25 pixels; so does Muni. */
+const MAX_CANVAS_PIXELS = 2 ** 25
+
 /** Canvas pixels and selectable text share one CSS viewport, including rotation. */
 export function renderPdfPage(
   page: PDFPageProxy,
@@ -8,7 +11,12 @@ export function renderPdfPage(
   zoom: number
 ): { promise: Promise<TextLayer | undefined>; cancel: () => void } {
   const viewport = page.getViewport({ scale: zoom })
-  const pixelRatio = window.devicePixelRatio || 1
+  // A big zoom on a HiDPI screen can ask for a canvas past what Chromium will draw
+  // (blank page) or hold several of; past the cap, draw fewer pixels and let CSS scale.
+  const pixelRatio = Math.min(
+    window.devicePixelRatio || 1,
+    Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height))
+  )
   canvas.width = Math.ceil(viewport.width * pixelRatio)
   canvas.height = Math.ceil(viewport.height * pixelRatio)
   canvas.style.width = `${viewport.width}px`

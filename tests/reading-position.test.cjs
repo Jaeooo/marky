@@ -129,6 +129,9 @@ function scrollHarness(initialPosition, initialAnchor) {
     { react },
     {
       window,
+      // Saves are throttled by a timer; here it fires at once.
+      setTimeout: (fn) => void fn(),
+      clearTimeout: () => {},
       document: { getElementById: (id) => (id === '읽기-설정' ? anchor : null) },
       ResizeObserver: class {
         constructor(fn) {

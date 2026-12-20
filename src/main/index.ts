@@ -13,7 +13,7 @@ import {
 import type { WebContents, WebPreferences } from 'electron'
 import { dirname, join, resolve } from 'path'
 import { readdir, readFile, stat } from 'fs/promises'
-import { readFileSync, rmSync, writeFileSync } from 'fs'
+import { copyFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { watch, type FSWatcher } from 'chokidar'
 import { initUpdater } from './updater'
@@ -58,7 +58,8 @@ import { Highlights } from './highlights'
 import { normalizeNewHighlight } from '../shared/highlight'
 import { listFolder } from './folder-listing'
 import { searchFolder } from './folder-search'
-import { clearConverted, CONVERT_EXTENSIONS, convertToHtml } from './convert'
+import { clearConverted, CONVERT_EXTENSIONS } from './convert'
+import { convertedPage } from './convert-cache'
 import { homeBounds, normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
   isDocumentOutputBusy,
@@ -164,7 +165,13 @@ function loadSettings(): void {
       normalizeSettings(JSON.parse(readFileSync(settingsFilePath, 'utf-8')))
     )
   } catch {
-    /* first run, or unreadable — keep the defaults */
+    // First run keeps the defaults. A damaged file is set aside first, so the next
+    // save does not destroy what could still be recovered by hand.
+    try {
+      if (existsSync(settingsFilePath)) copyFileSync(settingsFilePath, `${settingsFilePath}.damaged`)
+    } catch {
+      /* nothing more to keep */
+    }
   }
 }
 
@@ -247,7 +254,9 @@ function applyTheme(): void {
 function updateSettings(patch: Partial<AppSettings>): AppSettings {
   const next = platformSettings(normalizeSettings({ ...settings, ...patch }))
   // Commit only after saving succeeds, so the page can report a save failure.
-  writeFileSync(settingsFilePath, JSON.stringify(next, null, 2))
+  // Written beside and renamed over, so a crash mid-write never leaves half a file.
+  writeFileSync(`${settingsFilePath}.tmp`, JSON.stringify(next, null, 2))
+  renameSync(`${settingsFilePath}.tmp`, settingsFilePath)
   const previous = settings
   settings = next
   if (next.language !== previous.language) {
@@ -292,6 +301,8 @@ function adjustOpacity(delta: number): void {
 
 let recentFiles: RecentFiles
 let bookmarks: Bookmarks
+/** Latest folder search per document; each keystroke stops the walk before it. */
+const folderSearches = new Map<number, number>()
 let highlights: Highlights
 
 /**
@@ -459,7 +470,7 @@ async function loadFile(
         ? { data: await readFile(filePath), siblings: await siblingImages(filePath) }
         : undefined
       const page = CONVERT_EXT.test(filePath)
-        ? await convertToHtml(filePath, app.getPath('temp'))
+        ? await convertedPage(filePath, app.getPath('temp'))
         : filePath
       if (!isCurrent() || doc.isDestroyed()) return null
       doc.send('file:opened-html', {
@@ -912,6 +923,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     watchers.delete(id)
     openDocs.delete(id)
     bookmarkHereSent.delete(id)
+    folderSearches.delete(id)
     documentViews.delete(id)
     readyDocs.delete(id)
     pendingFiles.delete(id)
@@ -1336,11 +1348,13 @@ app.whenReady().then(() => {
       return null // gone or unreadable: the sidebar tells the reader
     }
   })
-  ipcMain.handle('folder:search', (_e, dir: unknown, query: unknown) =>
-    typeof dir === 'string' && typeof query === 'string'
-      ? searchFolder(resolve(dir), query).catch(() => [])
-      : []
-  )
+  ipcMain.handle('folder:search', (e, dir: unknown, query: unknown) => {
+    if (typeof dir !== 'string' || typeof query !== 'string') return []
+    const id = e.sender.id
+    const run = (folderSearches.get(id) ?? 0) + 1
+    folderSearches.set(id, run)
+    return searchFolder(resolve(dir), query, () => folderSearches.get(id) === run).catch(() => [])
+  })
   const sendHighlights = (path: string): void =>
     broadcast('highlights:updated', { path, list: highlights.list(path) })
   ipcMain.handle('highlights:list', (_e, path: unknown) =>

@@ -99,7 +99,7 @@ test('missing headings and hidden viewports have no current location', () => {
   assert.equal(findActiveHeading([{ id: 'title', top: 80 }], { ...viewport, height: 0 }), null)
 })
 
-test('async DOM bursts share one heading refresh while scrolling stays immediate and cleanup cancels work', () => {
+test('async DOM bursts share one heading refresh; scrolling updates from measured positions; cleanup cancels work', () => {
   let effect,
     mutation,
     scroll,
@@ -192,13 +192,15 @@ test('async DOM bursts share one heading refresh while scrolling stays immediate
   assert.equal(timers.size, 1)
   assert.equal(collections, 1, 'tokens do not force a full heading scan each time')
   scroll()
+  assert.equal(frames.size, 1, 'scrolling still updates on the next frame')
   flushFrames()
-  assert.equal(measurements, 2, 'scrolling still measures immediately')
+  assert.equal(measurements, 1, 'scrolling reuses the measured positions')
   const [timer] = timers.values()
   timers.clear()
   timer()
   flushFrames()
   assert.equal(collections, 2)
+  assert.equal(measurements, 2, 'a changed document is measured again')
   mutation()
   cleanup()
   assert.equal(timers.size, 0)

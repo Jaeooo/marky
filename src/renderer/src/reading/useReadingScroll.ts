@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { ReadingPosition } from '../../../shared/reading-position'
 
+/** Scrolling saves at most this often; each save goes to main and the bookmark check. */
+const SAVE_INTERVAL_MS = 150
+
 interface Options {
   scrollRef: RefObject<HTMLDivElement>
   contentRef: RefObject<HTMLElement>
@@ -71,6 +74,15 @@ export function useReadingScroll({
       appliedLeft = scroller.scrollLeft
       if (anchorRestored) save()
     }
+    // shortcut: a switch to another document within SAVE_INTERVAL_MS of the last scroll
+    // drops that last bit; flushing on cleanup could save it under the next file's path.
+    let saveTimer: ReturnType<typeof setTimeout> | undefined
+    const saveSoon = (): void => {
+      saveTimer ??= setTimeout(() => {
+        saveTimer = undefined
+        save()
+      }, SAVE_INTERVAL_MS)
+    }
     const stopRestoring = (): void => {
       restoring = false
     }
@@ -82,7 +94,7 @@ export function useReadingScroll({
       )
         stopRestoring()
       if (anchorRestored || !restoring || scroller.scrollTop >= (initialPosition?.scrollTop ?? 0))
-        save()
+        saveSoon()
     }
     restore()
     scroller.addEventListener('scroll', onScroll, { passive: true })
@@ -94,6 +106,7 @@ export function useReadingScroll({
     resize.observe(scroller)
     return () => {
       scroller.removeEventListener('scroll', onScroll)
+      clearTimeout(saveTimer)
       for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
         window.removeEventListener(event, stopRestoring)
       resize.disconnect()

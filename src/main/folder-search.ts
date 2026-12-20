@@ -15,7 +15,12 @@ const extensionOf = (name: string): string => /\.([^.]+)$/.exec(name)?.[1].toLow
  * One result per file: the first matching line. shortcut: reads files one by one with no index,
  * fine for a notes folder; build an index if folders reach tens of thousands of files.
  */
-export async function searchFolder(root: string, query: string): Promise<FolderMatch[]> {
+export async function searchFolder(
+  root: string,
+  query: string,
+  /** False once a newer search replaced this one: the walk stops early. */
+  isCurrent: () => boolean = () => true
+): Promise<FolderMatch[]> {
   const needle = query.trim().toLowerCase()
   if (!needle) return []
   const results: FolderMatch[] = []
@@ -29,7 +34,7 @@ export async function searchFolder(root: string, query: string): Promise<FolderM
     }
     entries.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
     for (const entry of entries) {
-      if (results.length >= MAX_RESULTS || scanned >= MAX_FILES) return
+      if (results.length >= MAX_RESULTS || scanned >= MAX_FILES || !isCurrent()) return
       if (entry.name.startsWith('.')) continue
       const path = join(dir, entry.name)
       if (entry.isDirectory()) {
