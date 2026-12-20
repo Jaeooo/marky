@@ -215,7 +215,8 @@ export default function PdfView({
           <ChevronLeftIcon className="rotate-180" />
         </IconButton>
       </div>
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+      {/* Light theme: a gray desk, so the white paper reads as a page and not as more screen. */}
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-ink/[0.06] dark:bg-transparent">
         <div className="flex min-h-full min-w-fit justify-center p-6">
           <article
             ref={pageRef}
