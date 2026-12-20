@@ -23,6 +23,7 @@ const groups = [
       ['viewer.zoomIn', SHORTCUTS.zoomIn],
       ['viewer.zoomOut', SHORTCUTS.zoomOut],
       ['viewer.zoomReset', SHORTCUTS.zoomReset],
+      ['menu.addBookmark', SHORTCUTS.bookmark],
       ['menu.toggleSidebar', SHORTCUTS.sidebar],
       ['menu.toggleTheme', SHORTCUTS.theme],
       // Windows has no clear theme, so no transparency keys.

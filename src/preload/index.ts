@@ -5,6 +5,7 @@ import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
+import type { Bookmark } from '../shared/bookmark'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
@@ -178,6 +179,22 @@ const api = {
     const listener = (): void => cb()
     ipcRenderer.on('folder:pick-request', listener)
     return () => ipcRenderer.removeListener('folder:pick-request', listener)
+  },
+
+  listBookmarks: (): Promise<Bookmark[]> => ipcRenderer.invoke('bookmarks:list'),
+  /** Bookmark the open document where the reader is. False when it cannot be bookmarked. */
+  addBookmark: (label: string): Promise<boolean> => ipcRenderer.invoke('bookmarks:add', label),
+  removeBookmark: (id: string): Promise<void> => ipcRenderer.invoke('bookmarks:remove', id),
+  openBookmark: (id: string): Promise<void> => ipcRenderer.invoke('bookmarks:open', id),
+  onBookmarksUpdated: (cb: (bookmarks: Bookmark[]) => void): Unsubscribe => {
+    const listener = (_e: unknown, bookmarks: Bookmark[]): void => cb(bookmarks)
+    ipcRenderer.on('bookmarks:updated', listener)
+    return () => ipcRenderer.removeListener('bookmarks:updated', listener)
+  },
+  onBookmarkAddRequest: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('bookmark:add-request', listener)
+    return () => ipcRenderer.removeListener('bookmark:add-request', listener)
   },
 
   listRecent: (): Promise<RecentEntry[]> => ipcRenderer.invoke('recent:list'),

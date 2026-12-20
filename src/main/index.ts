@@ -47,6 +47,7 @@ import { ReadingPositions } from './reading-positions'
 import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
+import { Bookmarks } from './bookmarks'
 import { listFolder } from './folder-listing'
 import { searchFolder } from './folder-search'
 import { clearConverted, CONVERT_EXTENSIONS, convertToHtml } from './convert'
@@ -248,6 +249,7 @@ function adjustOpacity(delta: number): void {
 // ─── recent files ────────────────────────────────────────────────────────────
 
 let recentFiles: RecentFiles
+let bookmarks: Bookmarks
 
 function listRecent(): RecentEntry[] {
   return recentFiles.list()
@@ -1080,6 +1082,7 @@ app.whenReady().then(() => {
   // Sync, so a file opened at launch cannot be converted before the sweep.
   rmSync(join(app.getPath('temp'), 'marky-preview'), { recursive: true, force: true })
   recentFiles = new RecentFiles(join(app.getPath('userData'), 'recent.json'))
+  bookmarks = new Bookmarks(join(app.getPath('userData'), 'bookmarks.json'))
   readingPositions = new ReadingPositions(join(app.getPath('userData'), 'reading-positions.json'))
   initI18n()
   nativeTheme.themeSource =
@@ -1232,6 +1235,30 @@ app.whenReady().then(() => {
       ? searchFolder(resolve(dir), query).catch(() => [])
       : []
   )
+  ipcMain.handle('bookmarks:list', () => bookmarks.list())
+  ipcMain.handle('bookmarks:add', (e, label: unknown) => {
+    const doc = senderDoc(e)
+    const path = doc && openDocs.get(doc.id)
+    // HTML pages keep no reading position, so there is nothing to come back to.
+    if (!path || HTML_EXT.test(path) || documentViews.get(doc.id)?.settingsOpen) return false
+    const position = readingPositions.get(path) ?? { zoom: 1, scrollTop: 0, scrollLeft: 0 }
+    bookmarks.add(path, position, typeof label === 'string' ? label : '')
+    broadcast('bookmarks:updated', bookmarks.list())
+    return true
+  })
+  ipcMain.handle('bookmarks:remove', (e, id: unknown) => {
+    if (!senderDoc(e) || typeof id !== 'string') return
+    bookmarks.remove(id)
+    broadcast('bookmarks:updated', bookmarks.list())
+  })
+  ipcMain.handle('bookmarks:open', async (e, id: unknown) => {
+    const doc = senderDoc(e)
+    const bookmark = typeof id === 'string' ? bookmarks.get(id) : undefined
+    if (!doc || !bookmark) return
+    // Opening restores the saved reading position, so the bookmark becomes it first.
+    readingPositions.set(bookmark.path, bookmark.position)
+    await navigation.get(doc.id)?.open(bookmark.path)
+  })
   ipcMain.handle('recent:list', () => listRecent())
   ipcMain.handle('recent:open', (e, p: unknown) => {
     const doc = senderDoc(e)

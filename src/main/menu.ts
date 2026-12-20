@@ -120,6 +120,14 @@ export function buildMenu(actions: MenuActions): Menu {
           click: () => openFileDialog(focusedOrNewDoc())
         },
         {
+          label: t('menu.addBookmark'),
+          accelerator: SHORTCUTS.bookmark,
+          click: () => {
+            const doc = focusedDoc()
+            if (doc && isReady(doc)) doc.send('bookmark:add-request')
+          }
+        },
+        {
           label: t('menu.openFolder'),
           click: () => {
             const doc = focusedDoc()

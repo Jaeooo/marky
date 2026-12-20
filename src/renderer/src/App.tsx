@@ -419,6 +419,20 @@ export default function App(): JSX.Element {
     zoom,
     suspended: settingsOpen
   })
+  const bookmarkLabelRef = useRef('')
+  bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
+  useEffect(
+    () =>
+      window.marky.onBookmarkAddRequest(() => {
+        if (!(file || pdf) || settingsOpen) return
+        void window.marky.addBookmark(bookmarkLabelRef.current).then((added) => {
+          if (!added) return
+          setSidebarTab('bookmarks')
+          setSidebarOpen(true)
+        })
+      }),
+    [file, pdf, settingsOpen]
+  )
   const changeZoom = useCallback((action: ZoomAction) => {
     setZoomIndex((index) => {
       if (action === 'reset') return DEFAULT_DOCUMENT_ZOOM_INDEX
@@ -538,6 +552,7 @@ export default function App(): JSX.Element {
             onTabChange={setSidebarTab}
             onPickFolder={() => void chooseFolder()}
             onCloseFolder={closeFolder}
+            canBookmark={Boolean(file || pdf)}
             activeHeadingId={activeHeadingId}
             onSelect={scrollToHeading}
             onToggle={toggleSidebar}

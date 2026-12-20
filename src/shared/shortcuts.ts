@@ -5,6 +5,7 @@ export const SHORTCUTS = {
   newTab: 'CmdOrCtrl+T',
   open: 'CmdOrCtrl+O',
   quickOpen: 'CmdOrCtrl+K',
+  bookmark: 'CmdOrCtrl+D',
   print: 'CmdOrCtrl+P',
   close: 'CmdOrCtrl+W',
   find: 'CmdOrCtrl+F',
