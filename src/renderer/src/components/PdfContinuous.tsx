@@ -14,8 +14,10 @@ import { renderPdfPage } from '../pdf/render-page'
 
 /** The page's p-6 breathing room on both sides. */
 export const PAGE_MARGIN = 48
-/** Space between the two pages of a spread, and between rows (gap-4). */
-const GAP = 16
+/** Space between the two pages of a spread: a book's gutter, not a gap. */
+const PAIR_GAP = 4
+/** Space between rows. */
+const ROW_GAP = 12
 const PAD = PAGE_MARGIN / 2
 
 export interface PdfContinuousHandle {
@@ -142,7 +144,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     const dims = (row: number): { width: number; height: number } => {
       const pages = pagesOf(row).map(sizeOf)
       return {
-        width: pages.reduce((sum, [w]) => sum + w, 0) + (pages.length - 1) * GAP,
+        width: pages.reduce((sum, [w]) => sum + w, 0) + (pages.length - 1) * PAIR_GAP,
         height: Math.max(...pages.map(([, h]) => h))
       }
     }
@@ -159,7 +161,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
       // Gaps between the pages of a row are in CSS px; only the pages scale.
       rowHeights.push(Math.max(...pages.map(([, h]) => h)) * scale)
       tops.push(y)
-      y += rowHeights[row] + GAP
+      y += rowHeights[row] + ROW_GAP
     }
     return { scale, tops, rowHeights }
   }, [area.width, area.height, fit, zoom, rows, pagesOf, sizeOf])
@@ -260,14 +262,14 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
       ref={contentRef}
       tabIndex={-1}
       className="flex min-w-fit flex-col items-center outline-none"
-      style={{ gap: GAP, padding: PAD }}
+      style={{ gap: ROW_GAP, padding: PAD }}
     >
       {Array.from({ length: rows }, (_, row) => (
         <div
           key={row}
           data-row={row}
           className="flex shrink-0"
-          style={{ gap: GAP, height: rowHeights[row] }}
+          style={{ gap: PAIR_GAP, height: rowHeights[row] }}
         >
           {pagesOf(row).map((page) => {
             const [w, h] = sizeOf(page)

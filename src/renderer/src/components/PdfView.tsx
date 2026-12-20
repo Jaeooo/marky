@@ -39,8 +39,8 @@ interface Props {
   onSearchChange: (path: string, search: DocumentSearchController) => void
 }
 
-/** Space between the two pages of a spread (gap-4). */
-const PAGE_GAP = 16
+/** Space between the two pages of a spread (gap-1). */
+const PAGE_GAP = 4
 
 export default function PdfView({
   data,
@@ -375,7 +375,7 @@ export default function PdfView({
           <div className="flex min-h-full min-w-fit justify-center p-6">
             <article
               ref={pageRef}
-              className="flex h-fit shrink-0 gap-4 outline-none"
+              className="flex h-fit shrink-0 gap-1 outline-none"
               tabIndex={-1}
               aria-label={t('viewer.pdfPage', { page: start })}
             >
