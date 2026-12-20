@@ -10,12 +10,12 @@
   src: url('pretendard/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2-variations');
 }
 
-/* App name only: Instrument Serif for "Muni", Gowun Batang for "무늬" (just the
+/* App name only: Geist Serif for "Muni", Gowun Batang for "무늬" (just the
    two syllables, so each is a ~20 KB slice). Both OFL-1.1, licenses in brand/. */
 @font-face {
   font-family: 'Muni Latin';
   font-display: swap;
-  src: url('./brand/instrument-serif-latin-400-normal.woff2') format('woff2');
+  src: url('./brand/geist-serif-regular.woff2') format('woff2');
 }
 
 @font-face {
