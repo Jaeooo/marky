@@ -65,6 +65,14 @@ export default function TabBar(): JSX.Element {
   // With the outline open, the bar splits like the window below it: the left
   // column matches the sidebar, the tabs sit over the document.
   const sidebarWidth = state?.sidebarWidth ?? null
+  // Keep the split look while the column slides shut (globals.css: 180ms), so the
+  // curved corner travels with the sidebar instead of vanishing at the first frame.
+  const [split, setSplit] = useState(sidebarWidth !== null)
+  useEffect(() => {
+    if (sidebarWidth !== null) return setSplit(true)
+    const timer = setTimeout(() => setSplit(false), 180)
+    return () => clearTimeout(timer)
+  }, [sidebarWidth])
 
   return (
     <header
@@ -132,7 +140,7 @@ export default function TabBar(): JSX.Element {
 
       {/* Over the document column, with a curved corner where it meets the sidebar. */}
       <div
-        className={`flex min-w-0 flex-1 items-stretch ${sidebarWidth === null ? '' : 'rounded-tl-xl bg-canvas'}`}
+        className={`flex min-w-0 flex-1 items-stretch ${split ? 'rounded-tl-xl bg-canvas' : ''}`}
         data-titlebar
       >
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">

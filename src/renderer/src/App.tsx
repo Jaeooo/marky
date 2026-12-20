@@ -607,7 +607,8 @@ export default function App(): JSX.Element {
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
             window.marky.tabbed
-              ? `bg-canvas ${showSidebar ? '' : 'overflow-hidden rounded-t-xl'}`
+              ? // The corner appears once the closing slide ends, as in the tab bar above.
+                `bg-canvas ${showSidebar || sliding ? '' : 'overflow-hidden rounded-t-xl'}`
               : ''
           }`}
         >
