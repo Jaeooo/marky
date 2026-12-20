@@ -1,24 +1,10 @@
-import {
-  app,
-  shell,
-  BrowserWindow,
-  ipcMain,
-  dialog,
-  nativeTheme,
-  Menu,
-  screen,
-  session
-} from 'electron'
+import { app, shell, BrowserWindow, ipcMain, nativeTheme, Menu, screen, session } from 'electron'
 import type { WebContents, WebPreferences } from 'electron'
-import { dirname, join, resolve } from 'path'
-import { readdir, readFile, stat } from 'fs/promises'
-import { copyFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
-import { pathToFileURL } from 'url'
-import { watch, type FSWatcher } from 'chokidar'
+import { join, resolve } from 'path'
+import { rmSync } from 'fs'
 import { initUpdater } from './updater'
 import { buildMenu } from './menu'
 import appIcon from '../../build/icon-win.png?asset'
-import { createI18n, resolveAppLanguage } from '../shared/i18n'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type {
   ContextMenuRequest,
@@ -32,38 +18,66 @@ import {
   type NavigationDirection,
   type NavigationState
 } from '../shared/navigation'
-import { DocumentNavigation, type NavigationTarget } from './document-navigation'
-import {
-  asMarkdown,
-  CODE_EXTENSIONS,
-  CONVERT_EXT,
-  IMAGE_EXT,
-  MARKDOWN_EXTENSIONS,
-  MEDIA_EXT,
-  MEDIA_EXTENSIONS,
-  OPEN_EXT,
-  OPEN_EXTENSIONS,
-  resolveDocumentLink
-} from './document-links'
-import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
-import { ReadingPositions } from './reading-positions'
-import { isCompletePdf } from './pdf-file'
-import { RecentFiles } from './recent-files'
+import { DocumentNavigation } from './document-navigation'
+import { OPEN_EXT, resolveDocumentLink } from './document-links'
 import { registerSettingsResetHandler } from './settings-reset'
-import { coverForTheme, notePainted, prepareThemeSweep } from './theme-sweep'
-import { Bookmarks } from './bookmarks'
-import type { Bookmark } from '../shared/bookmark'
-import { Highlights } from './highlights'
-import { normalizeNewHighlight } from '../shared/highlight'
-import { listFolder } from './folder-listing'
-import { searchFolder } from './folder-search'
-import { clearConverted, CONVERT_EXTENSIONS } from './convert'
-import { convertedPage } from './convert-cache'
+import { notePainted, prepareThemeSweep } from './theme-sweep'
+import { clearConverted } from './convert'
 import { runTabCommand } from './tab-commands'
-import { errorText } from './error-text'
+import {
+  adjustOpacity,
+  applyWindowMaterial,
+  broadcastTheme,
+  i18n,
+  initI18n,
+  loadSettings,
+  registerSettingsIpc,
+  setClearAppearance,
+  setMenuRefresh,
+  setTheme,
+  settings,
+  startTheme,
+  t,
+  THEMES,
+  toggleTheme,
+  updateSettings
+} from './app-settings'
+import {
+  activeDoc,
+  broadcast,
+  docWindows,
+  documentViews,
+  focusedDoc,
+  HTML_EXT,
+  HTML_VIEW_PARTITION,
+  navigation,
+  openDocs,
+  PAGE_EXT,
+  PDF_EXT,
+  pendingFiles,
+  pendingSettings,
+  readyDocs,
+  senderDoc,
+  settingsTabs,
+  TABBED,
+  watchers
+} from './docs'
+import { followGuestScroll, forgetGuest } from './html-pages'
+import {
+  bookmarkHere,
+  forgetDoc,
+  listRecent,
+  openLibrary,
+  readingPositions,
+  registerLibraryIpc,
+  removeRecent,
+  setRecentPinned,
+  syncBookmarkHere
+} from './library'
+import { loadFile, openFileDialog, openInDoc } from './open-file'
+import { growHome, growWindow, homeSized, saveWindow, settingBounds } from './window-frame'
 import {
   activateTab,
-  activeTab,
   addTab,
   closeTab,
   closeTabs,
@@ -74,11 +88,10 @@ import {
   senderTabBar,
   switchTab,
   syncTabs,
-  tabbedWindows,
   tabById,
   tabsOf
 } from './tabs'
-import { homeBounds, normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
+import { homeBounds } from './window-size'
 import {
   isDocumentOutputBusy,
   isDocumentOutputWindow,
@@ -86,581 +99,20 @@ import {
   registerDocumentOutputHandlers
 } from './document-output'
 import type { DocumentOutputAction } from '../shared/document-output'
-import type { RecentEntry } from '../shared/recent-files'
-import {
-  DEFAULT_SETTINGS,
-  THEME_MODES,
-  isSettingsPatch,
-  normalizeSettings,
-  type AppSettings,
-  type ClearAppearance,
-  type ThemeMode,
-  type ThemeState
-} from '../shared/settings'
-
-/**
- * UI language for this run (see src/shared/i18n.ts). app.getLocale() is only
- * meaningful once the app is ready, so the real instance is built in
- * initI18n() and everything reads it through t().
- */
-let i18n = createI18n(undefined)
-
-function initI18n(): void {
-  i18n = createI18n(settingsLanguage())
-}
-
-function settingsLanguage(): string {
-  return resolveAppLanguage(
-    settings.language,
-    app.getLocale() || app.getPreferredSystemLanguages()[0]
-  )
-}
-
-function t(key: string, values?: Record<string, unknown>): string {
-  return i18n.t(key, values ?? {})
-}
-
-const PDF_EXT = /\.pdf$/i
-// Media and converted documents share the HTML path: images get Marky's image viewer, audio
-// and video Chromium's players, office files and e-books a generated page in the webview.
-const HTML_EXT = {
-  test: (path: string): boolean =>
-    /\.html?$/i.test(path) || MEDIA_EXT.test(path) || CONVERT_EXT.test(path)
-}
-
-/** HTML pages, office files and e-books: they scroll in the webview and keep a reading position. */
-const PAGE_EXT = {
-  test: (path: string): boolean => /\.html?$/i.test(path) || CONVERT_EXT.test(path)
-}
-
-/** Session partition the sandboxed HTML <webview> renders under. Not
- * "persist:"-prefixed, so it's in-memory only and gone when the app quits —
- * opened HTML files get no cookies/storage that outlive the window. */
-const HTML_VIEW_PARTITION = 'html-viewer'
 
 // The app was called Marky; keep reading settings, recents and positions from there.
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   app.setPath('userData', join(app.getPath('appData'), 'marky'))
 }
 
-/** Windows draws its own title bar, with one document renderer per tab. */
-const TABBED = process.platform === 'win32'
 // Native occlusion tracking can leave a tab view "hidden" after the window
 // shows, painting a black document until the window is resized.
 if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
-/**
- * Every document renderer and the window it sits in: the window's own page on
- * macOS, each tab's view on Windows. Per-document state below is keyed by the
- * renderer's WebContents id.
- */
-const docWindows = new Map<WebContents, BrowserWindow>()
-
-/** One markdown/text/PDF file watcher per document renderer. */
-const watchers = new Map<number, FSWatcher>()
-/** The open document path, owned by main, for each document renderer. */
-const openDocs = new Map<number, string>()
-const documentViews = new Map<number, DocumentViewState>()
-const navigation = new Map<number, DocumentNavigation>()
 /** Files handed to us (Finder "open with", CLI args) before the app is ready. */
 const pendingOpenPaths: string[] = []
-let readingPositions: ReadingPositions
-
-// ─── settings (theme, transparency) ─────────────────────────────────────────
-
-let settingsFilePath = ''
-let settings: AppSettings = { ...DEFAULT_SETTINGS }
-
-/** Windows tabs are views stacked over the window; transparent, they leave
- * stale frames behind (Electron/Chromium compositing), so there is no clear
- * theme there: it falls back to its own light or dark. */
-const THEMES = TABBED ? THEME_MODES.filter((mode) => mode !== 'clear') : THEME_MODES
-const platformSettings = (s: AppSettings): AppSettings =>
-  TABBED && s.theme === 'clear' ? { ...s, theme: s.clearAppearance } : s
-
-function loadSettings(): void {
-  settingsFilePath = join(app.getPath('userData'), 'settings.json')
-  try {
-    settings = platformSettings(
-      normalizeSettings(JSON.parse(readFileSync(settingsFilePath, 'utf-8')))
-    )
-  } catch {
-    // First run keeps the defaults. A damaged file is set aside first, so the next
-    // save does not destroy what could still be recovered by hand.
-    try {
-      if (existsSync(settingsFilePath))
-        copyFileSync(settingsFilePath, `${settingsFilePath}.damaged`)
-    } catch {
-      /* nothing more to keep */
-    }
-  }
-}
-
-function themeState(): ThemeState {
-  return {
-    dark: nativeTheme.shouldUseDarkColors,
-    mode: settings.theme,
-    opacity: settings.opacity
-  }
-}
-
-/**
- * macOS draws the blur behind the window (vibrancy); Windows 11 has an
- * equivalent in acrylic. Elsewhere the window simply stays see-through and
- * the renderer's alpha is all there is.
- */
-const appliedMaterial = new WeakMap<BrowserWindow, boolean>()
-function applyWindowMaterial(win: BrowserWindow): void {
-  if (isDocumentOutputWindow(win)) return
-  const clear = settings.theme === 'clear'
-  // Each call makes the OS recompose the window; skip it for light <-> dark.
-  if (appliedMaterial.get(win) === clear) return
-  appliedMaterial.set(win, clear)
-  if (process.platform === 'darwin') {
-    win.setVibrancy(clear ? 'under-window' : null)
-  } else if (process.platform === 'win32') {
-    win.setBackgroundMaterial(clear && !TABBED ? 'acrylic' : 'none')
-  }
-}
-
-/** Send the theme to every renderer, once per change (the OS reports its own change too). */
-let lastThemeSent = ''
-/** Light or dark as last sent; set at launch. */
-let shownDark: boolean | undefined
-let themeSeq = 0
-async function broadcastTheme(dark?: boolean): Promise<void> {
-  const state = dark === undefined ? themeState() : { ...themeState(), dark }
-  const key = JSON.stringify(state)
-  if (key === lastThemeSent) return
-  lastThemeSent = key
-  const flip = shownDark !== undefined && shownDark !== state.dark
-  shownDark = state.dark
-  const seq = ++themeSeq
-  if (!TABBED || !flip) {
-    broadcast('theme:updated', state)
-    return
-  }
-  // Windows: the tab bar and the document are separate views and cannot animate in
-  // step, so each window is covered by one picture of its old look that sweeps away
-  // once both have drawn the new theme (theme-sweep.ts).
-  const uncovers = await Promise.all(
-    tabbedWindows().map((win) => coverForTheme(win, activeDoc(win)))
-  )
-  // A newer change came in while covering; it has sent its own theme.
-  if (seq === themeSeq) broadcast('theme:updated', state)
-  for (const uncover of uncovers) void uncover?.()
-}
-
-/** Push the current theme to the OS, every window's chrome, and the menu. */
-function applyTheme(): void {
-  const source = settings.theme === 'clear' ? settings.clearAppearance : settings.theme
-  // Setting themeSource makes every page restyle for the OS color scheme, which would
-  // hold up our own message behind it. For an explicit light or dark the pages get the
-  // new theme first; 'system' has to ask the OS, so it goes in order.
-  if (source === 'system') nativeTheme.themeSource = source
-  for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
-  // Menu work is not needed for the new colors; keep it off the repaint path.
-  void broadcastTheme(source === 'system' ? undefined : source === 'dark').then(() =>
-    setImmediate(() => {
-      nativeTheme.themeSource = source
-      rebuildMenu()
-      syncDocumentMenu()
-    })
-  )
-}
-
-function updateSettings(patch: Partial<AppSettings>): AppSettings {
-  const next = platformSettings(normalizeSettings({ ...settings, ...patch }))
-  // Commit only after saving succeeds, so the page can report a save failure.
-  // Written beside and renamed over, so a crash mid-write never leaves half a file.
-  writeFileSync(`${settingsFilePath}.tmp`, JSON.stringify(next, null, 2))
-  renameSync(`${settingsFilePath}.tmp`, settingsFilePath)
-  const previous = settings
-  settings = next
-  if (next.language !== previous.language) {
-    void i18n.changeLanguage(settingsLanguage())
-    broadcast('locale:updated', i18n.language)
-    rebuildMenu()
-    syncDocumentMenu()
-  }
-  if (next.theme !== previous.theme || next.clearAppearance !== previous.clearAppearance)
-    applyTheme()
-  else if (next.opacity !== previous.opacity) void broadcastTheme()
-  broadcast('settings:updated', settings)
-  return settings
-}
-
-function setTheme(mode: ThemeMode): void {
-  try {
-    updateSettings({ theme: mode })
-  } catch (err) {
-    dialog.showErrorBox(t('settings.saveFailed'), errorText(err, t, 'write'))
-  }
-}
-
-function setClearAppearance(appearance: ClearAppearance): void {
-  try {
-    updateSettings({ clearAppearance: appearance })
-  } catch (err) {
-    dialog.showErrorBox(t('settings.saveFailed'), errorText(err, t, 'write'))
-  }
-}
-
-/** Step the clear theme's background alpha. Only meaningful while it's on. */
-function adjustOpacity(delta: number): void {
-  try {
-    updateSettings({ opacity: settings.opacity + delta })
-  } catch (err) {
-    dialog.showErrorBox(t('settings.saveFailed'), errorText(err, t, 'write'))
-  }
-}
-
-// ─── recent files ────────────────────────────────────────────────────────────
-
-let recentFiles: RecentFiles
-let bookmarks: Bookmarks
-/** Latest folder search per document; each keystroke stops the walk before it. */
-const folderSearches = new Map<number, number>()
-let highlights: Highlights
-
-/**
- * The spot a bookmark in this document would mark: where the reader is, or the top
- * of `page` (a PDF page right-clicked, such as the other page of a spread).
- */
-function bookmarkSpot(path: string, page?: unknown): ReadingPosition {
-  const position = readingPositions.get(path) ?? { zoom: 1, scrollTop: 0, scrollLeft: 0 }
-  if (!position.page || !Number.isSafeInteger(page) || (page as number) < 1) return position
-  if (page === position.page) return position
-  return { zoom: position.zoom, scrollTop: 0, scrollLeft: 0, page: page as number }
-}
-
-/**
- * Whether `page`, or else the spot the reader is at, has a bookmark. In a PDF spread
- * the reader is at both pages on screen, so either one counts.
- */
-function bookmarkOnScreen(doc: WebContents, path: string, page?: unknown): Bookmark | undefined {
-  const own = bookmarks.at(path, bookmarkSpot(path, page))
-  const reading = readingPositions.get(path)?.page
-  if (own || page !== undefined || !reading || !documentViews.get(doc.id)?.pdfSpread) return own
-  // The spread's left page is the odd one (PdfView's `start`).
-  const partner = reading % 2 === 1 ? reading + 1 : reading - 1
-  return bookmarks.at(path, bookmarkSpot(path, partner))
-}
-
-function bookmarkHere(doc: WebContents, page?: number): boolean {
-  const path = openDocs.get(doc.id)
-  return Boolean(path && bookmarkOnScreen(doc, path, page))
-}
-
-/**
- * Pages in the webview run no script of their own, so main keeps their reading position:
- * it restores the saved scroll once a page loads, then reads the scroll once a second
- * from an isolated world (which works with the page's JavaScript off).
- */
-const guestRestores = new Map<number, ReadingPosition>()
-/** Each document's webview guest, for reloading a page that changed on disk. */
-const guests = new Map<number, WebContents>()
-
-/** A page changed on disk: show the new version where the reader was. */
-function reloadPage(doc: WebContents, path: string): void {
-  if (doc.isDestroyed() || openDocs.get(doc.id) !== path) return
-  const position = readingPositions.get(path)
-  if (CONVERT_EXT.test(path)) {
-    // A converted file gets a new page (and webview); opening it again restores the spot.
-    void navigation.get(doc.id)?.open(path)
-    return
-  }
-  const guest = guests.get(doc.id)
-  if (!guest || guest.isDestroyed()) return
-  if (position) guestRestores.set(doc.id, position)
-  guest.reload()
-}
-const GUEST_SCROLL_POLL_MS = 1000
-
-function followGuestScroll(doc: WebContents, guest: WebContents): void {
-  const id = doc.id
-  guests.set(id, guest)
-  const run = (code: string): Promise<unknown> =>
-    guest.executeJavaScriptInIsolatedWorld(GUEST_WORLD_ID, [{ code }])
-  let last = ''
-  let timer: ReturnType<typeof setInterval> | undefined
-  const poll = async (): Promise<void> => {
-    const path = openDocs.get(id)
-    if (!path || !PAGE_EXT.test(path) || guest.isDestroyed() || doc.isDestroyed()) return
-    const value = await run(
-      '[document.scrollingElement?.scrollTop ?? 0, document.scrollingElement?.scrollLeft ?? 0]'
-    ).catch(() => null)
-    if (!Array.isArray(value) || openDocs.get(id) !== path) return
-    const key = value.join(',')
-    if (key === last) return
-    last = key
-    const position = normalizeReadingPosition({
-      zoom: documentViews.get(id)?.zoom ?? 1,
-      scrollTop: value[0],
-      scrollLeft: value[1]
-    })
-    if (!position) return
-    readingPositions.set(path, position)
-    navigation.get(id)?.updatePosition(path, position)
-    syncBookmarkHere(doc)
-  }
-  guest.on('did-finish-load', () => {
-    const position = guestRestores.get(id)
-    guestRestores.delete(id)
-    const restored = position
-      ? run(`document.scrollingElement?.scrollTo(${position.scrollLeft}, ${position.scrollTop})`)
-      : Promise.resolve()
-    // Polling starts after the restore, so it never saves the page's first scroll of 0.
-    void restored
-      .catch(() => undefined)
-      .then(() => {
-        clearInterval(timer)
-        timer = setInterval(() => void poll(), GUEST_SCROLL_POLL_MS)
-      })
-  })
-  guest.once('destroyed', () => {
-    clearInterval(timer)
-    if (guests.get(id) === guest) guests.delete(id)
-  })
-}
-
-/** Isolated world main uses to read a page's scroll; any id but 0 (the page's own). */
-const GUEST_WORLD_ID = 1001
-
-/** Last "bookmarked here" each document was told, so a scroll sends only changes. */
-const bookmarkHereSent = new Map<number, boolean>()
-function syncBookmarkHere(doc: WebContents): void {
-  const here = bookmarkHere(doc)
-  if (bookmarkHereSent.get(doc.id) === here) return
-  bookmarkHereSent.set(doc.id, here)
-  doc.send('bookmark:here', here)
-}
-
-function bookmarksChanged(): void {
-  broadcast('bookmarks:updated', bookmarks.list())
-  for (const doc of docWindows.keys()) syncBookmarkHere(doc)
-}
-
-function listRecent(): RecentEntry[] {
-  return recentFiles.list()
-}
-
-function addRecent(filePath: string): void {
-  recentFiles.add(filePath)
-  app.addRecentDocument(filePath)
-  broadcast('recent:updated', listRecent())
-}
-
-function removeRecent(filePath: string): void {
-  recentFiles.remove(filePath)
-  broadcast('recent:updated', listRecent())
-}
-
-function setRecentPinned(filePath: string, pinned: boolean): void {
-  recentFiles.setPinned(filePath, pinned)
-  broadcast('recent:updated', listRecent())
-}
-
-function broadcast(channel: string, payload: unknown): void {
-  for (const doc of docWindows.keys()) doc.send(channel, payload)
-  // Windows' tab bars follow the theme and language too.
-  for (const win of tabbedWindows()) win.webContents.send(channel, payload)
-}
-
-/** How long a deleted file may stay gone before the reader is told (save-by-rename comes back). */
-const MISSING_GRACE_MS = 1500
-
-function watchFile(doc: WebContents, filePath: string): void {
-  void watchers.get(doc.id)?.close()
-  const pdf = PDF_EXT.test(filePath)
-  let missing: ReturnType<typeof setTimeout> | undefined
-  const setMissing = (gone: boolean): void => {
-    // A timer can outlive this watcher; the file's state on disk decides.
-    if (gone && existsSync(filePath)) return
-    if (!doc.isDestroyed() && openDocs.get(doc.id) === filePath) doc.send('file:missing', gone)
-  }
-  // Copy tools such as scp write a PDF in chunks: reload once its size settles.
-  const watcher = watch(filePath, {
-    ignoreInitial: true,
-    awaitWriteFinish: pdf && { stabilityThreshold: 1000 }
-  })
-  const reload = async (): Promise<void> => {
-    clearTimeout(missing)
-    setMissing(false)
-    try {
-      if (PAGE_EXT.test(filePath)) {
-        reloadPage(doc, filePath)
-        return
-      }
-      if (pdf) {
-        const data = await readFile(filePath)
-        // A write that stalled past the threshold is still partial: the next event brings the rest.
-        if (isCompletePdf(data) && !doc.isDestroyed())
-          doc.send('file:changed-pdf', { path: filePath, data })
-        return
-      }
-      const content = await readFile(filePath, 'utf-8')
-      if (!doc.isDestroyed())
-        doc.send('file:changed', { path: filePath, content: asMarkdown(filePath, content) })
-    } catch {
-      /* file briefly unavailable during save — ignore */
-    }
-  }
-  // Replace-by-rename arrives as unlink then add (or change, depending on the platform).
-  watcher.on('change', reload).on('add', reload)
-  // Deleted or moved away: the reader keeps the last copy, with a note that it is gone.
-  watcher.on('unlink', () => {
-    clearTimeout(missing)
-    missing = setTimeout(() => setMissing(true), MISSING_GRACE_MS)
-  })
-  watchers.set(doc.id, watcher)
-}
 
 // ─── opening files ──────────────────────────────────────────────────────────
-
-/**
- * Document renderers that have registered their IPC listeners, and files
- * waiting for that to happen. `send` drops messages that arrive before the
- * renderer is listening, which is why a cold-start open used to land on the
- * home screen until the file was opened a second time.
- */
-const readyDocs = new Set<number>()
-const pendingFiles = new Map<number, string>()
-const pendingSettings = new Set<number>()
-/** Tabs made to hold the settings page; closing the page closes the tab. */
-const settingsTabs = new Set<number>()
-
-/** Open a file in a document renderer now, or as soon as it is listening. */
-function openInDoc(doc: WebContents, filePath: string): void {
-  if (readyDocs.has(doc.id)) void navigation.get(doc.id)?.open(resolve(filePath))
-  else pendingFiles.set(doc.id, filePath)
-}
-
-/** The images in a file's folder, in Explorer/Finder order, for previous and next. */
-async function siblingImages(filePath: string): Promise<string[]> {
-  const dir = dirname(filePath)
-  const names = (await readdir(dir)).filter((name) => IMAGE_EXT.test(name))
-  return names
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-    .map((name) => join(dir, name))
-}
-
-async function loadFile(
-  doc: WebContents,
-  target: NavigationTarget,
-  isCurrent: () => boolean
-): Promise<{ position?: ReadingPosition } | null> {
-  const filePath = target.path
-  try {
-    if (PDF_EXT.test(filePath)) {
-      const data = await readFile(filePath)
-      if (!isCurrent() || doc.isDestroyed()) return null
-      const position = target.position ??
-        readingPositions.get(filePath) ?? {
-          zoom: settings.defaultZoom,
-          scrollTop: 0,
-          scrollLeft: 0,
-          page: 1
-        }
-      openDocs.set(doc.id, filePath)
-      doc.send('file:opened-pdf', {
-        path: filePath,
-        data,
-        position
-      })
-      watchFile(doc, filePath)
-      addRecent(filePath)
-      growWindow(doc)
-      return { position }
-    }
-
-    if (HTML_EXT.test(filePath)) {
-      if (!(await stat(filePath)).isFile()) throw new Error(t('dialog.notAFile'))
-      if (!isCurrent() || doc.isDestroyed()) return null
-      const image = IMAGE_EXT.test(filePath)
-        ? { data: await readFile(filePath), siblings: await siblingImages(filePath) }
-        : undefined
-      const page = CONVERT_EXT.test(filePath)
-        ? await convertedPage(filePath, app.getPath('temp'))
-        : filePath
-      if (!isCurrent() || doc.isDestroyed()) return null
-      // Pages scroll inside the webview; it restores this once the page has loaded.
-      const position = PAGE_EXT.test(filePath)
-        ? (target.position ?? readingPositions.get(filePath))
-        : undefined
-      if (position && !target.hash) guestRestores.set(doc.id, position)
-      else guestRestores.delete(doc.id)
-      doc.send('file:opened-html', {
-        path: filePath,
-        url: pathToFileURL(page).href + (target.hash ?? ''),
-        image
-      })
-      openDocs.set(doc.id, filePath)
-      if (PAGE_EXT.test(filePath)) watchFile(doc, filePath)
-      else {
-        void watchers.get(doc.id)?.close()
-        watchers.delete(doc.id)
-      }
-      addRecent(filePath)
-      growWindow(doc)
-      return { position }
-    }
-
-    const content = asMarkdown(filePath, await readFile(filePath, 'utf-8'))
-    if (!isCurrent() || doc.isDestroyed()) return null
-    const position = target.position ??
-      readingPositions.get(filePath) ?? {
-        zoom: settings.defaultZoom,
-        scrollTop: 0,
-        scrollLeft: 0
-      }
-    openDocs.set(doc.id, filePath)
-    doc.send('file:opened', {
-      path: filePath,
-      content,
-      baseUrl: pathToFileURL(filePath).href,
-      position,
-      // A new link targets its fragment; back/forward restores that visit's position.
-      hash: target.position ? undefined : target.hash
-    })
-    watchFile(doc, filePath)
-    addRecent(filePath)
-    growWindow(doc)
-    return { position }
-  } catch (err) {
-    if (isCurrent() && !doc.isDestroyed())
-      dialog.showErrorBox(t('dialog.openFailedTitle'), openErrorText(err, filePath))
-    return null
-  }
-}
-
-/** A reader-facing reason a file could not be opened, in the app's language. */
-function openErrorText(err: unknown, path: string): string {
-  const known = (err as NodeJS.ErrnoException | null)?.code !== undefined
-  // A converter's own error is about the file's contents, not the disk.
-  const reason = !known && CONVERT_EXT.test(path) ? t('dialog.convertFailed') : errorText(err, t)
-  return `${reason}\n\n${path}`
-}
-
-async function openFileDialog(doc: WebContents): Promise<void> {
-  const win = docWindows.get(doc)
-  if (!win) return
-  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    properties: ['openFile'],
-    // The first filter is the one the dialog starts with: show every openable document.
-    filters: [
-      { name: t('dialog.filters.documents'), extensions: OPEN_EXTENSIONS },
-      { name: t('dialog.filters.markdown'), extensions: MARKDOWN_EXTENSIONS },
-      { name: t('dialog.filters.pdf'), extensions: ['pdf'] },
-      { name: t('dialog.filters.html'), extensions: ['html', 'htm'] },
-      { name: t('dialog.filters.code'), extensions: Object.keys(CODE_EXTENSIONS) },
-      { name: t('dialog.filters.media'), extensions: MEDIA_EXTENSIONS },
-      { name: t('dialog.filters.office'), extensions: [...CONVERT_EXTENSIONS, 'ipynb'] },
-      { name: t('dialog.filters.all'), extensions: ['*'] }
-    ]
-  })
-  if (!canceled && filePaths[0]) await navigation.get(doc.id)?.open(resolve(filePaths[0]))
-}
 
 /**
  * Cmd/Ctrl+W. With a file open, close the document and drop back to the home screen
@@ -686,24 +138,6 @@ function closeOrHome(doc: WebContents): void {
   } else {
     docWindows.get(doc)?.close()
   }
-}
-
-function toggleTheme(): void {
-  const appearance = nativeTheme.shouldUseDarkColors ? 'light' : 'dark'
-  if (settings.theme === 'clear') setClearAppearance(appearance)
-  else setTheme(appearance)
-}
-
-/** The document renderer a window shows: its own page, or its active tab. */
-function activeDoc(win: BrowserWindow | null | undefined): WebContents | undefined {
-  if (!win || win.isDestroyed()) return undefined
-  const tab = activeTab(win)
-  if (tab) return tab
-  return docWindows.has(win.webContents) ? win.webContents : undefined
-}
-
-function focusedDoc(): WebContents | undefined {
-  return activeDoc(BrowserWindow.getFocusedWindow())
 }
 
 function focusedOrNewDoc(): WebContents {
@@ -900,51 +334,6 @@ function loadRenderer(contents: WebContents): void {
   }
 }
 
-const windowStatePath = (): string => join(app.getPath('userData'), 'window-state.json')
-
-function readSavedWindow(): SavedWindow | null {
-  try {
-    return normalizeSavedWindow(JSON.parse(readFileSync(windowStatePath(), 'utf-8')))
-  } catch {
-    return null
-  }
-}
-
-/** Remember the last window's size and place for the next one. */
-function saveWindow(win: BrowserWindow): void {
-  try {
-    const saved: SavedWindow = { ...win.getNormalBounds(), maximized: win.isMaximized() }
-    writeFileSync(windowStatePath(), JSON.stringify(saved))
-  } catch {
-    /* best effort: the next window falls back to the size preset */
-  }
-}
-
-/** Windows still at the home screen's compact size, waiting for their first file. */
-const homeSized = new WeakSet<BrowserWindow>()
-
-function settingBounds(area: Electron.Rectangle): ReturnType<typeof windowBounds> {
-  return windowBounds(
-    settings.windowSize,
-    area,
-    screen.getAllDisplays().map((display) => display.workArea),
-    settings.windowSize === 'remember' ? readSavedWindow() : null
-  )
-}
-
-/** The first file opened from the home screen grows the window to the size setting. */
-function growWindow(doc: WebContents): void {
-  const win = docWindows.get(doc)
-  if (win) growHome(win)
-}
-
-function growHome(win: BrowserWindow): void {
-  if (!homeSized.delete(win) || win.isMaximized() || win.isFullScreen()) return
-  const { bounds, maximized } = settingBounds(screen.getDisplayMatching(win.getBounds()).workArea)
-  if (maximized) win.maximize()
-  else win.setBounds(bounds, true)
-}
-
 /** Returns the new window's document renderer (its first tab on Windows). */
 function createWindow(filePath?: string): WebContents {
   const area = screen.getPrimaryDisplay().workArea
@@ -1052,9 +441,8 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     void watchers.get(id)?.close()
     watchers.delete(id)
     openDocs.delete(id)
-    guestRestores.delete(id)
-    bookmarkHereSent.delete(id)
-    folderSearches.delete(id)
+    forgetGuest(id)
+    forgetDoc(id)
     documentViews.delete(id)
     readyDocs.delete(id)
     pendingFiles.delete(id)
@@ -1268,14 +656,13 @@ app.whenReady().then(() => {
   loadSettings()
   // Sync, so a file opened at launch cannot be converted before the sweep.
   rmSync(join(app.getPath('temp'), 'marky-preview'), { recursive: true, force: true })
-  recentFiles = new RecentFiles(join(app.getPath('userData'), 'recent.json'))
-  highlights = new Highlights(join(app.getPath('userData'), 'highlights.json'))
-  bookmarks = new Bookmarks(join(app.getPath('userData'), 'bookmarks.json'))
-  readingPositions = new ReadingPositions(join(app.getPath('userData'), 'reading-positions.json'))
+  openLibrary(app.getPath('userData'))
   initI18n()
-  nativeTheme.themeSource =
-    settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system'
-  shownDark = nativeTheme.shouldUseDarkColors
+  startTheme()
+  setMenuRefresh(() => {
+    rebuildMenu()
+    syncDocumentMenu()
+  })
   rebuildMenu()
   registerDocumentOutputHandlers()
   registerSettingsResetHandler({
@@ -1357,18 +744,6 @@ app.whenReady().then(() => {
     syncTabs(docWindows.get(doc))
   })
 
-  ipcMain.on('reading:save', (e, path: string, value: unknown) => {
-    const doc = senderDoc(e)
-    if (typeof path !== 'string' || !doc || openDocs.get(doc.id) !== path || HTML_EXT.test(path))
-      return
-    const position = normalizeReadingPosition(value)
-    if (position && Boolean(position.page) === PDF_EXT.test(path)) {
-      readingPositions.set(path, position)
-      navigation.get(doc.id)?.updatePosition(path, position)
-      syncBookmarkHere(doc)
-    }
-  })
-
   ipcMain.on('context-menu:show', (e, request: ContextMenuRequest) => {
     const doc = senderDoc(e)
     const win = doc && docWindows.get(doc)
@@ -1411,129 +786,8 @@ app.whenReady().then(() => {
     }
   })
 
-  ipcMain.handle('folder:pick', async (e) => {
-    const doc = senderDoc(e)
-    const win = doc && docWindows.get(doc)
-    if (!win) return null
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      properties: ['openDirectory']
-    })
-    return canceled || !filePaths[0] ? null : resolve(filePaths[0])
-  })
-  ipcMain.handle('folder:list', async (_e, dir: unknown) => {
-    if (typeof dir !== 'string') return []
-    try {
-      return await listFolder(resolve(dir))
-    } catch {
-      return null // gone or unreadable: the sidebar tells the reader
-    }
-  })
-  ipcMain.handle('folder:search', (e, dir: unknown, query: unknown) => {
-    if (typeof dir !== 'string' || typeof query !== 'string') return []
-    const id = e.sender.id
-    const run = (folderSearches.get(id) ?? 0) + 1
-    folderSearches.set(id, run)
-    return searchFolder(resolve(dir), query, () => folderSearches.get(id) === run).catch(() => [])
-  })
-  const sendHighlights = (path: string): void =>
-    broadcast('highlights:updated', { path, list: highlights.list(path) })
-  ipcMain.handle('highlights:list', (_e, path: unknown) =>
-    typeof path === 'string' ? highlights.list(path) : []
-  )
-  ipcMain.handle('highlights:add', (e, value: unknown) => {
-    const doc = senderDoc(e)
-    const path = doc && openDocs.get(doc.id)
-    const fields = normalizeNewHighlight(value)
-    if (!path || !fields || PDF_EXT.test(path) || HTML_EXT.test(path)) return
-    highlights.add(path, fields)
-    sendHighlights(path)
-  })
-  ipcMain.handle('highlights:remove', (e, id: unknown) => {
-    const doc = senderDoc(e)
-    const path = doc && openDocs.get(doc.id)
-    if (!path || typeof id !== 'string') return
-    highlights.remove(path, id)
-    sendHighlights(path)
-  })
-  ipcMain.handle('bookmarks:list', () => bookmarks.list())
-  // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or remove the
-  // bookmark already here.
-  ipcMain.handle('bookmarks:toggle', (e, label: unknown, page: unknown) => {
-    const doc = senderDoc(e)
-    const path = doc && openDocs.get(doc.id)
-    // Images and media keep no reading position, so there is nothing to come back to.
-    if (!path || (HTML_EXT.test(path) && !PAGE_EXT.test(path))) return false
-    if (documentViews.get(doc.id)?.settingsOpen) return false
-    const position = bookmarkSpot(path, page)
-    // The toolbar shows filled for either page of a spread; pressing it removes that one.
-    const existing = bookmarkOnScreen(doc, path, page)
-    // The section name belongs to where the reader is, not to another page.
-    const elsewhere = position.page !== readingPositions.get(path)?.page
-    if (existing) bookmarks.remove(existing.id)
-    else bookmarks.add(path, position, !elsewhere && typeof label === 'string' ? label : '')
-    bookmarksChanged()
-    return existing ? 'removed' : 'added'
-  })
-  ipcMain.handle('bookmarks:remove', (e, id: unknown) => {
-    if (!senderDoc(e) || typeof id !== 'string') return
-    bookmarks.remove(id)
-    bookmarksChanged()
-  })
-  ipcMain.handle('bookmarks:here', (e) => {
-    const doc = senderDoc(e)
-    if (!doc) return false
-    const here = bookmarkHere(doc)
-    // What the page now knows; later changes go out from here.
-    bookmarkHereSent.set(doc.id, here)
-    return here
-  })
-  ipcMain.handle('bookmarks:open', async (e, id: unknown) => {
-    const doc = senderDoc(e)
-    const bookmark = typeof id === 'string' ? bookmarks.get(id) : undefined
-    if (!doc || !bookmark) return
-    // Opening restores the saved reading position, so the bookmark becomes it first.
-    readingPositions.set(bookmark.path, bookmark.position)
-    await navigation.get(doc.id)?.open(bookmark.path)
-  })
-  ipcMain.handle('recent:list', () => listRecent())
-  ipcMain.handle('recent:open', (e, p: unknown) => {
-    const doc = senderDoc(e)
-    if (!doc || typeof p !== 'string') return
-    return navigation.get(doc.id)?.open(resolve(p))
-  })
-  ipcMain.handle('recent:remove', (e, path: unknown) => {
-    if (senderDoc(e) && typeof path === 'string') removeRecent(path)
-  })
-  ipcMain.handle('recent:set-pinned', (e, path: unknown, pinned: unknown) => {
-    if (
-      !senderDoc(e) ||
-      typeof path !== 'string' ||
-      typeof pinned !== 'boolean' ||
-      !listRecent().some((entry) => entry.path === path)
-    )
-      return
-    setRecentPinned(path, pinned)
-  })
-  ipcMain.handle('recent:clear', () => {
-    recentFiles.clear()
-    broadcast('recent:updated', listRecent())
-  })
-
-  ipcMain.handle('theme:get', () => themeState())
-  ipcMain.handle('settings:get', (e) => {
-    if (!senderDoc(e)) throw new Error('Invalid settings sender')
-    return settings
-  })
-  ipcMain.handle('settings:update', (e, patch: unknown) => {
-    if (!senderDoc(e) || !isSettingsPatch(patch)) {
-      throw new Error('Invalid settings update')
-    }
-    return updateSettings(patch)
-  })
-  ipcMain.handle('theme:toggle', () => {
-    toggleTheme()
-    return themeState()
-  })
+  registerLibraryIpc()
+  registerSettingsIpc()
 
   // The Windows tab bar: tab switching and its title bar buttons.
   ipcMain.on('tabs:ready', (e) => syncTabs(senderTabBar(e)))
@@ -1585,11 +839,6 @@ app.whenReady().then(() => {
     if (docWindows.size === 0) createWindow()
   })
 })
-
-/** The document renderer behind an IPC message, if it came from one (not a tab bar or an HTML guest). */
-function senderDoc(e: { sender: WebContents }): WebContents | undefined {
-  return docWindows.has(e.sender) ? e.sender : undefined
-}
 
 app.on('window-all-closed', () => {
   for (const w of watchers.values()) void w.close()

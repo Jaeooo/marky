@@ -68,7 +68,8 @@
     "downloadingDetail": "You'll be asked to restart once it finishes.",
     "errorTitle": "Could not check for updates",
     "devTitle": "Updates are not checked in development builds",
-    "devDetail": "This only runs in a packaged app."
+    "devDetail": "This only runs in a packaged app.",
+    "offline": "Check your internet connection and try again."
   },
   "home": {
     "openFile": "Open File",

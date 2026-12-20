@@ -120,7 +120,11 @@ export function buildMenu(actions: MenuActions): Menu {
                 accelerator: SHORTCUTS.reopenClosed,
                 click: reopenClosed
               },
-              { label: t('menu.nextTab'), accelerator: SHORTCUTS.nextTab, click: () => switchTab(1) },
+              {
+                label: t('menu.nextTab'),
+                accelerator: SHORTCUTS.nextTab,
+                click: () => switchTab(1)
+              },
               {
                 label: t('menu.previousTab'),
                 accelerator: SHORTCUTS.previousTab,

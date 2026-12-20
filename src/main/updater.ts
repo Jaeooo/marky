@@ -1,5 +1,6 @@
 import { app, dialog } from 'electron'
 import electronUpdater, { type UpdateInfo } from 'electron-updater'
+import { updateErrorText } from './error-text'
 /** Same shape as the main process's t() helper. */
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -64,7 +65,7 @@ export function initUpdater(translate: Translate): void {
     void dialog.showMessageBox({
       type: 'error',
       message: t('updater.errorTitle'),
-      detail: String(err instanceof Error ? err.message : err)
+      detail: updateErrorText(err, t)
     })
   })
 
