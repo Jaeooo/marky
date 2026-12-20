@@ -446,24 +446,24 @@ async function openFileDialog(doc: WebContents): Promise<void> {
 }
 
 /**
- * Cmd/Ctrl+W. On Windows it closes the tab, like a browser tab, and the window
- * goes with its last tab. On macOS, if the window has a file open, close the
- * document and drop back to the home screen (recent files) — keep the window
- * itself around. Only close the actual OS window once it's already at home.
+ * Cmd/Ctrl+W. With a file open, close the document and drop back to the home screen
+ * (recent files), keeping the window or tab. Only from the home screen does it close
+ * the tab (Windows; the window goes with its last tab) or the window (macOS).
  */
 function closeOrHome(doc: WebContents): void {
   if (documentViews.get(doc.id)?.settingsOpen) {
     doc.send('settings:close')
     return
   }
-  if (TABBED) {
-    closeTab(doc)
-  } else if (openDocs.has(doc.id)) {
+  if (openDocs.has(doc.id)) {
     navigation.get(doc.id)?.clear()
     void watchers.get(doc.id)?.close()
     watchers.delete(doc.id)
     openDocs.delete(doc.id)
     doc.send('file:closed')
+    if (TABBED) syncTabs(docWindows.get(doc))
+  } else if (TABBED) {
+    closeTab(doc)
   } else {
     docWindows.get(doc)?.close()
   }
