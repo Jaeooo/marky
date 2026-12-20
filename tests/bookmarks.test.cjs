@@ -44,3 +44,16 @@ test('bookmarks of files that no longer exist drop out; damaged entries are igno
   )
   assert.deepEqual(plain(new Bookmarks(store).list().map((b) => b.id)), ['ok'])
 })
+
+test('finds the bookmark at a spot: same PDF page, or text within two lines at any zoom', (t) => {
+  const { file, store } = setup(t)
+  const bookmarks = new Bookmarks(store)
+  bookmarks.add(file, position, 'Intro')
+  assert.equal(bookmarks.at(file, { ...position, scrollTop: 150 })?.label, 'Intro')
+  assert.equal(bookmarks.at(file, { zoom: 2, scrollTop: 260, scrollLeft: 0 })?.label, 'Intro')
+  assert.equal(bookmarks.at(file, { ...position, scrollTop: 400 }), undefined)
+  assert.equal(bookmarks.at(file + 'x', position), undefined)
+  bookmarks.add(file, { zoom: 1, scrollTop: 0, scrollLeft: 0, page: 3 }, 'P3')
+  assert.equal(bookmarks.at(file, { zoom: 2, scrollTop: 5000, scrollLeft: 0, page: 3 })?.label, 'P3')
+  assert.equal(bookmarks.at(file, { zoom: 1, scrollTop: 0, scrollLeft: 0, page: 4 }), undefined)
+})

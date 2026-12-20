@@ -208,8 +208,19 @@ const api = {
     return () => ipcRenderer.removeListener('highlight:request', listener)
   },
   listBookmarks: (): Promise<Bookmark[]> => ipcRenderer.invoke('bookmarks:list'),
-  /** Bookmark the open document where the reader is. False when it cannot be bookmarked. */
-  addBookmark: (label: string): Promise<boolean> => ipcRenderer.invoke('bookmarks:add', label),
+  /**
+   * Bookmark the open document where the reader is, or remove the bookmark already
+   * there. False when it cannot be bookmarked.
+   */
+  toggleBookmark: (label: string): Promise<'added' | 'removed' | false> =>
+    ipcRenderer.invoke('bookmarks:toggle', label),
+  /** Whether the reader's spot in the open document has a bookmark. */
+  bookmarkHere: (): Promise<boolean> => ipcRenderer.invoke('bookmarks:here'),
+  onBookmarkHere: (cb: (here: boolean) => void): Unsubscribe => {
+    const listener = (_e: unknown, here: boolean): void => cb(here)
+    ipcRenderer.on('bookmark:here', listener)
+    return () => ipcRenderer.removeListener('bookmark:here', listener)
+  },
   removeBookmark: (id: string): Promise<void> => ipcRenderer.invoke('bookmarks:remove', id),
   openBookmark: (id: string): Promise<void> => ipcRenderer.invoke('bookmarks:open', id),
   onBookmarksUpdated: (cb: (bookmarks: Bookmark[]) => void): Unsubscribe => {

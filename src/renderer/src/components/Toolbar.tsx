@@ -4,6 +4,7 @@ import type { ZoomAction } from '../../../shared/zoom'
 import type { NavigationDirection, NavigationState } from '../../../shared/navigation'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import {
+  BookmarkIcon,
   BookmarkPlusIcon,
   Button,
   ChevronLeftIcon,
@@ -34,8 +35,10 @@ interface Props {
   onToggleSettings: () => void
   showDivider?: boolean
   onFind?: () => void
-  /** Bookmark the reading spot; absent for documents that cannot be bookmarked. */
+  /** Bookmark the reading spot, or remove its bookmark; absent for documents that cannot be bookmarked. */
   onBookmark?: () => void
+  /** The reading spot has a bookmark: the button shows filled and removes it. */
+  bookmarked?: boolean
   findOpen?: boolean
   navigation?: NavigationState
   onNavigate?: (direction: NavigationDirection) => void
@@ -62,6 +65,7 @@ export default function Toolbar({
   onToggleSettings,
   onFind,
   onBookmark,
+  bookmarked = false,
   findOpen = false,
   navigation,
   onNavigate,
@@ -196,10 +200,11 @@ export default function Toolbar({
         {onBookmark && (
           <IconButton
             onClick={onBookmark}
-            label={t('viewer.addBookmarkHere')}
-            title={`${t('viewer.addBookmarkHere')} (${formatShortcut(SHORTCUTS.bookmark, isMac)})`}
+            label={t(bookmarked ? 'viewer.removeBookmark' : 'viewer.addBookmarkHere')}
+            aria-pressed={bookmarked}
+            title={`${t(bookmarked ? 'viewer.removeBookmark' : 'viewer.addBookmarkHere')} (${formatShortcut(SHORTCUTS.bookmark, isMac)})`}
           >
-            <BookmarkPlusIcon />
+            {bookmarked ? <BookmarkIcon filled /> : <BookmarkPlusIcon />}
           </IconButton>
         )}
         {/* Windows: theme and settings sit in the tab bar, beside the window controls. */}

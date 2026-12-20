@@ -293,6 +293,27 @@ let recentFiles: RecentFiles
 let bookmarks: Bookmarks
 let highlights: Highlights
 
+/** Whether the spot the reader is at in this document has a bookmark. */
+function bookmarkHere(doc: WebContents): boolean {
+  const path = openDocs.get(doc.id)
+  const position = path && readingPositions.get(path)
+  return Boolean(path && position && bookmarks.at(path, position))
+}
+
+/** Last "bookmarked here" each document was told, so a scroll sends only changes. */
+const bookmarkHereSent = new Map<number, boolean>()
+function syncBookmarkHere(doc: WebContents): void {
+  const here = bookmarkHere(doc)
+  if (bookmarkHereSent.get(doc.id) === here) return
+  bookmarkHereSent.set(doc.id, here)
+  doc.send('bookmark:here', here)
+}
+
+function bookmarksChanged(): void {
+  broadcast('bookmarks:updated', bookmarks.list())
+  for (const doc of docWindows.keys()) syncBookmarkHere(doc)
+}
+
 function listRecent(): RecentEntry[] {
   return recentFiles.list()
 }
@@ -682,6 +703,8 @@ function showDocumentContextMenu(
         ? (action) => requestDocumentOutput(doc, action)
         : undefined,
     outputEnabled: canOutputDocument(doc),
+    // HTML pages keep no reading position, so they take no bookmark.
+    bookmark: HTML_EXT.test(path) ? undefined : { here: bookmarkHere(doc) },
     close: () => closeOrHome(doc)
   })
 }
@@ -863,6 +886,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     void watchers.get(id)?.close()
     watchers.delete(id)
     openDocs.delete(id)
+    bookmarkHereSent.delete(id)
     documentViews.delete(id)
     readyDocs.delete(id)
     pendingFiles.delete(id)
@@ -1222,6 +1246,7 @@ app.whenReady().then(() => {
     if (position && Boolean(position.page) === PDF_EXT.test(path)) {
       readingPositions.set(path, position)
       navigation.get(doc.id)?.updatePosition(path, position)
+      syncBookmarkHere(doc)
     }
   })
 
@@ -1308,20 +1333,32 @@ app.whenReady().then(() => {
     sendHighlights(path)
   })
   ipcMain.handle('bookmarks:list', () => bookmarks.list())
-  ipcMain.handle('bookmarks:add', (e, label: unknown) => {
+  // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or remove the
+  // bookmark already here.
+  ipcMain.handle('bookmarks:toggle', (e, label: unknown) => {
     const doc = senderDoc(e)
     const path = doc && openDocs.get(doc.id)
     // HTML pages keep no reading position, so there is nothing to come back to.
     if (!path || HTML_EXT.test(path) || documentViews.get(doc.id)?.settingsOpen) return false
     const position = readingPositions.get(path) ?? { zoom: 1, scrollTop: 0, scrollLeft: 0 }
-    bookmarks.add(path, position, typeof label === 'string' ? label : '')
-    broadcast('bookmarks:updated', bookmarks.list())
-    return true
+    const existing = bookmarks.at(path, position)
+    if (existing) bookmarks.remove(existing.id)
+    else bookmarks.add(path, position, typeof label === 'string' ? label : '')
+    bookmarksChanged()
+    return existing ? 'removed' : 'added'
   })
   ipcMain.handle('bookmarks:remove', (e, id: unknown) => {
     if (!senderDoc(e) || typeof id !== 'string') return
     bookmarks.remove(id)
-    broadcast('bookmarks:updated', bookmarks.list())
+    bookmarksChanged()
+  })
+  ipcMain.handle('bookmarks:here', (e) => {
+    const doc = senderDoc(e)
+    if (!doc) return false
+    const here = bookmarkHere(doc)
+    // What the page now knows; later changes go out from here.
+    bookmarkHereSent.set(doc.id, here)
+    return here
   })
   ipcMain.handle('bookmarks:open', async (e, id: unknown) => {
     const doc = senderDoc(e)

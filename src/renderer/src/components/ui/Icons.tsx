@@ -218,10 +218,15 @@ export function OutlineIcon(props: IconProps): JSX.Element {
   )
 }
 
-export function BookmarkIcon(props: IconProps): JSX.Element {
+/** `filled`: the spot is bookmarked. */
+export function BookmarkIcon({ filled, ...props }: IconProps & { filled?: boolean }): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <path d="M4.5 2.5h7v11L8 10.8 4.5 13.5z" {...stroke} />
+      <path
+        d="M4.5 2.5h7v11L8 10.8 4.5 13.5z"
+        {...stroke}
+        fill={filled ? 'currentColor' : 'none'}
+      />
     </svg>
   )
 }

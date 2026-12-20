@@ -22,6 +22,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
   pdf?: { spread: boolean; continuous: boolean }
   link?: { url: string; open?: () => void }
   highlight?: HighlightMenuState
+  /** Set when the document can be bookmarked; `here`: the reader's spot already is. */
+  bookmark?: { here: boolean }
   close: () => void
   output?: (action: DocumentOutputAction) => void
   outputEnabled?: boolean
@@ -48,6 +50,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     pdf,
     link,
     highlight,
+    bookmark,
     close,
     output,
     outputEnabled
@@ -82,6 +85,18 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     })
   }
   if (items.length) items.push({ type: 'separator' })
+  if (bookmark) {
+    // Same as Ctrl+D: the renderer adds the bookmark with the section's name, or removes it.
+    items.push(
+      {
+        label: t(bookmark.here ? 'viewer.removeBookmark' : 'viewer.addBookmarkHere'),
+        accelerator: 'CmdOrCtrl+D',
+        registerAccelerator: false,
+        click: () => contents.send('bookmark:add-request')
+      },
+      { type: 'separator' }
+    )
+  }
   if (pdf) {
     items.push(
       {

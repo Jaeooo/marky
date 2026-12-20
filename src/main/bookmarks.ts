@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'fs'
-import { normalizeBookmark, type Bookmark } from '../shared/bookmark'
+import { normalizeBookmark, sameSpot, type Bookmark } from '../shared/bookmark'
 import type { ReadingPosition } from '../shared/reading-position'
 
 const BOOKMARK_LIMIT = 500
@@ -49,6 +49,11 @@ export class Bookmarks {
       ...this.entries
     ].slice(0, BOOKMARK_LIMIT)
     this.save()
+  }
+
+  /** The bookmark at this spot of this file, if any. No disk check: called on every scroll save. */
+  at(path: string, position: ReadingPosition): Bookmark | undefined {
+    return this.entries.find((entry) => entry.path === path && sameSpot(entry.position, position))
   }
 
   get(id: string): Bookmark | undefined {

@@ -9,6 +9,15 @@ export interface Bookmark {
   createdAt: number
 }
 
+/**
+ * Whether two reading positions are the same spot for a bookmark: the same PDF page,
+ * or in text within about two lines (compared at zoom 1, so zooming keeps the match).
+ */
+export function sameSpot(a: ReadingPosition, b: ReadingPosition): boolean {
+  if (a.page !== undefined || b.page !== undefined) return a.page === b.page
+  return Math.abs(a.scrollTop / a.zoom - b.scrollTop / b.zoom) < 48
+}
+
 export function normalizeBookmark(value: unknown): Bookmark | null {
   if (!value || typeof value !== 'object') return null
   const saved = value as Partial<Bookmark>

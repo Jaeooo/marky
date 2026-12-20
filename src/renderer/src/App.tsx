@@ -444,15 +444,24 @@ export default function App(): JSX.Element {
   })
   const bookmarkLabelRef = useRef('')
   bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
-  const addBookmarkHere = useCallback(() => {
+  // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or un-bookmark it.
+  const toggleBookmarkHere = useCallback(() => {
     if (!(file || pdf) || settingsOpen) return
-    void window.marky.addBookmark(bookmarkLabelRef.current).then((added) => {
-      if (!added) return
+    void window.marky.toggleBookmark(bookmarkLabelRef.current).then((result) => {
+      if (result !== 'added') return
       setSidebarTab('bookmarks')
       setSidebarOpen(true)
     })
   }, [file, pdf, settingsOpen])
-  useEffect(() => window.marky.onBookmarkAddRequest(addBookmarkHere), [addBookmarkHere])
+  useEffect(() => window.marky.onBookmarkAddRequest(toggleBookmarkHere), [toggleBookmarkHere])
+  // Filled bookmark button while the reader is at a bookmarked spot.
+  const [bookmarkedHere, setBookmarkedHere] = useState(false)
+  useEffect(() => window.marky.onBookmarkHere(setBookmarkedHere), [])
+  const bookmarkPath = pdf?.path ?? file?.path
+  useEffect(() => {
+    if (bookmarkPath) void window.marky.bookmarkHere().then(setBookmarkedHere)
+    else setBookmarkedHere(false)
+  }, [bookmarkPath])
   const changeZoom = useCallback((action: ZoomAction) => {
     setZoomIndex((index) => {
       if (action === 'reset') return DEFAULT_DOCUMENT_ZOOM_INDEX
@@ -664,7 +673,8 @@ export default function App(): JSX.Element {
               canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
               onZoom={changeZoom}
               onFind={hasDocument ? search.openSearch : undefined}
-              onBookmark={file || pdf ? addBookmarkHere : undefined}
+              onBookmark={file || pdf ? toggleBookmarkHere : undefined}
+              bookmarked={bookmarkedHere}
               findOpen={search.isOpen}
               settingsOpen={false}
               onToggleSettings={() =>
