@@ -292,6 +292,26 @@ export default function PdfView({
     navigate(start + delta * (spread ? 2 : 1))
   }
   const onPage = useCallback((page: number) => setPageNum(page), [])
+
+  // Left and right arrows turn the page, unless a field has the keys or a zoomed page
+  // scrolls sideways. Alt+arrows stay with back and forward.
+  const changePageRef = useRef(changePage)
+  changePageRef.current = changePage
+  useEffect(() => {
+    if (suspended) return
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented) return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      const scroller = scrollRef.current
+      if (scroller && scroller.scrollWidth > scroller.clientWidth) return
+      e.preventDefault()
+      changePageRef.current(e.key === 'ArrowRight' ? 1 : -1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [suspended])
   const lastShown = start + (hasRight ? 1 : 0)
 
   if (error)
