@@ -222,7 +222,7 @@ export default function Sidebar({
       <div className="sidebar-toolbar">
         {/* Windows: the rail holds the tabs, so the panel names the open one. */}
         {window.marky.tabbed ? (
-          <span className="truncate px-1 text-ui-caption font-medium text-muted">
+          <span className="sidebar-title">
             {t(TAB_LABEL_KEYS[current])}
           </span>
         ) : (

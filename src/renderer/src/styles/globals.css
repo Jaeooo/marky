@@ -29,7 +29,7 @@ body,
   transition: none !important;
 }
 
-/* Theme change: theme.ts grows the new snapshot as a circle over the old one, in place of
+/* Theme change: theme.ts sweeps the new snapshot in over the old one, in place of
    the default cross-fade. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

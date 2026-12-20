@@ -27,9 +27,10 @@
   --radius-card: 0.75rem;
   --duration-ui: 150ms;
   /* A panel opening inside one view (document search). */
-  --duration-slide: 240ms;  /* One curve for every motion: quick start, long soft landing. */
+  --duration-slide: 240ms;
+  /* One curve for every motion: quick start, long soft landing. */
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
-  /* The theme change: the new theme growing as a circle from the window's center (theme.ts). */
+  /* The theme change: the new theme sweeping in from the left edge (theme.ts). */
   --duration-theme: 400ms;
 
   /* Spacing scale, 4px steps. Layout classes take their gaps from here; screens do not invent others. */

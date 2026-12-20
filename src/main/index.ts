@@ -200,8 +200,8 @@ function broadcastTheme(dark?: boolean): void {
   const key = JSON.stringify(state)
   if (key === lastThemeSent) return
   lastThemeSent = key
-  // Documents and tab bars start their wipes together; a tab bar then holds its circle
-  // until the tab below it has drawn the new theme ('theme:painted' -> 'theme:reveal').
+  // Documents and tab bars get the theme together; a tab bar holds its sweep
+  // at its start until the tab below starts its own ('theme:painted' -> 'theme:reveal').
   broadcast('theme:updated', state)
 }
 
@@ -1394,11 +1394,11 @@ app.whenReady().then(() => {
   })
 
   nativeTheme.on('updated', () => broadcastTheme())
-  ipcMain.on('theme:painted', (e) => {
+  ipcMain.on('theme:painted', (e, startedAt: unknown) => {
     // Only the tab on screen counts; a hidden tab switches without drawing.
     const win = docWindows.get(e.sender)
     if (win && tabStrips.has(win.id) && activeDoc(win) === e.sender)
-      win.webContents.send('theme:reveal')
+      win.webContents.send('theme:reveal', typeof startedAt === 'number' ? startedAt : undefined)
   })
 
   app.on('activate', () => {

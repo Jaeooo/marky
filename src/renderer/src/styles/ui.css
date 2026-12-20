@@ -38,6 +38,12 @@
     padding-inline: var(--sidebar-inset);
   }
 
+  /* The open panel's name (Windows): body size, semibold and full ink, so it reads as
+     the heading over the muted rows below. */
+  .sidebar-title {
+    @apply truncate px-1 text-ui-body font-semibold text-ink;
+  }
+
   .sidebar-field {
     @apply shrink-0 pb-1;
     padding-inline: var(--sidebar-inset);

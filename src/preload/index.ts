@@ -275,10 +275,13 @@ const api = {
     ipcRenderer.on('theme:updated', listener)
     return () => ipcRenderer.removeListener('theme:updated', listener)
   },
-  themePainted: (): void => ipcRenderer.send('theme:painted'),
-  /** Tab bar: the tab below has drawn the new theme. */
-  onThemeReveal: (cb: () => void): Unsubscribe => {
-    const listener = (): void => cb()
+  /** Document: its theme sweep started at this wall-clock time (undefined: no sweep). */
+  themePainted: (startedAt: number | undefined): void =>
+    ipcRenderer.send('theme:painted', startedAt),
+  /** Tab bar: the tab below started its theme sweep at this wall-clock time. */
+  onThemeReveal: (cb: (startedAt: number | undefined) => void): Unsubscribe => {
+    const listener = (_e: unknown, startedAt: unknown): void =>
+      cb(typeof startedAt === 'number' ? startedAt : undefined)
     ipcRenderer.on('theme:reveal', listener)
     return () => ipcRenderer.removeListener('theme:reveal', listener)
   },

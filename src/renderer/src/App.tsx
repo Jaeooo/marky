@@ -213,8 +213,8 @@ export default function App(): JSX.Element {
 
   const applyTheme = useCallback((state: ThemeState) => {
     setTheme(state)
-    // Tell main once the new theme is on screen, so the tab strip starts its circle then.
-    void applyRootTheme(state).then(() => window.marky.themePainted())
+    // Tell main when this page's sweep started; the tab bar plays its own in step.
+    void applyRootTheme(state).then((startedAt) => window.marky.themePainted(startedAt))
   }, [])
 
   useEffect(() => {

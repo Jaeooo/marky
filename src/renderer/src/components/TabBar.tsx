@@ -42,18 +42,18 @@ export default function TabBar(): JSX.Element {
       setDark(theme.dark)
     })
     const offTheme = window.marky.onThemeUpdated((theme) => {
-      // Start this bar's circle when the document below starts its own, so both grow
-      // together; the timer covers a document that never says so.
-      const reveal = new Promise<void>((resolve) => {
-        const done = (): void => {
+      // Play this bar's sweep in step with the document below; the timer covers a
+      // document that never says when its sweep started.
+      const follow = new Promise<number | undefined>((resolve) => {
+        const done = (startedAt: number | undefined): void => {
           offReveal()
           clearTimeout(timer)
-          resolve()
+          resolve(startedAt)
         }
         const offReveal = window.marky.onThemeReveal(done)
-        const timer = setTimeout(done, 2000)
+        const timer = setTimeout(() => done(undefined), 2000)
       })
-      void applyRootTheme(theme, reveal)
+      void applyRootTheme(theme, follow)
       setDark(theme.dark)
     })
     const offTabs = window.marky.onTabsUpdated(setState)
