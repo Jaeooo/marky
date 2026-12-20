@@ -29,13 +29,12 @@ body,
   transition: none !important;
 }
 
-/* Theme change: a circle in the new theme's color, grown and faded by theme.ts. */
-.theme-wipe {
-  position: fixed;
-  z-index: 2147483647;
-  border-radius: 9999px;
-  pointer-events: none;
-  will-change: transform, opacity;
+/* Theme change: theme.ts grows the new snapshot as a circle over the old one, in place of
+   the default cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 .hiddenCanvasElement {

@@ -1,7 +1,4 @@
-/* .light / .dark also scope the colors to one element: theme.ts paints its wipe in the
-   theme being switched to while the page still shows the old one. */
-:root,
-.light {
+:root {
   --font-ui:
     'Inter Variable', 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -32,7 +29,7 @@
   /* A panel opening inside one view (document search). */
   --duration-slide: 240ms;  /* One curve for every motion: quick start, long soft landing. */
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
-  /* The theme wipe: the circle covering the window, then fading off it (theme.ts). */
+  /* The theme change: the new theme growing as a circle from the window's center (theme.ts). */
   --duration-theme: 400ms;
 
   /* Spacing scale, 4px steps. Layout classes take their gaps from here; screens do not invent others. */

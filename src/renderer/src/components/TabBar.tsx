@@ -42,8 +42,8 @@ export default function TabBar(): JSX.Element {
       setDark(theme.dark)
     })
     const offTheme = window.marky.onThemeUpdated((theme) => {
-      // Keep this bar's circle up until the document below has drawn the new theme,
-      // so both uncover together; the timer covers a document that never says so.
+      // Start this bar's circle when the document below starts its own, so both grow
+      // together; the timer covers a document that never says so.
       const reveal = new Promise<void>((resolve) => {
         const done = (): void => {
           offReveal()
