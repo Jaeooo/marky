@@ -44,6 +44,11 @@
     @apply truncate px-1 text-ui-body font-semibold text-ink;
   }
 
+  /* The open file is gone from disk; the page shows its last copy. */
+  .file-missing-note {
+    @apply absolute left-1/2 top-12 z-20 -translate-x-1/2 rounded-field border border-line bg-panel px-3 py-1.5 text-ui-caption leading-ui-text text-muted shadow-md;
+  }
+
   .sidebar-field {
     @apply shrink-0 pb-1;
     padding-inline: var(--sidebar-inset);

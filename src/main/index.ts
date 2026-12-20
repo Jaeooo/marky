@@ -110,6 +110,11 @@ const HTML_EXT = {
     /\.html?$/i.test(path) || MEDIA_EXT.test(path) || CONVERT_EXT.test(path)
 }
 
+/** HTML pages, office files and e-books: they scroll in the webview and keep a reading position. */
+const PAGE_EXT = {
+  test: (path: string): boolean => /\.html?$/i.test(path) || CONVERT_EXT.test(path)
+}
+
 /** Session partition the sandboxed HTML <webview> renders under. Not
  * "persist:"-prefixed, so it's in-memory only and gone when the app quits —
  * opened HTML files get no cookies/storage that outlive the window. */
@@ -334,6 +339,79 @@ function bookmarkHere(doc: WebContents, page?: number): boolean {
   return Boolean(path && bookmarkOnScreen(doc, path, page))
 }
 
+/**
+ * Pages in the webview run no script of their own, so main keeps their reading position:
+ * it restores the saved scroll once a page loads, then reads the scroll once a second
+ * from an isolated world (which works with the page's JavaScript off).
+ */
+const guestRestores = new Map<number, ReadingPosition>()
+/** Each document's webview guest, for reloading a page that changed on disk. */
+const guests = new Map<number, WebContents>()
+
+/** A page changed on disk: show the new version where the reader was. */
+function reloadPage(doc: WebContents, path: string): void {
+  if (doc.isDestroyed() || openDocs.get(doc.id) !== path) return
+  const position = readingPositions.get(path)
+  if (CONVERT_EXT.test(path)) {
+    // A converted file gets a new page (and webview); opening it again restores the spot.
+    void navigation.get(doc.id)?.open(path)
+    return
+  }
+  const guest = guests.get(doc.id)
+  if (!guest || guest.isDestroyed()) return
+  if (position) guestRestores.set(doc.id, position)
+  guest.reload()
+}
+const GUEST_SCROLL_POLL_MS = 1000
+
+function followGuestScroll(doc: WebContents, guest: WebContents): void {
+  const id = doc.id
+  guests.set(id, guest)
+  const run = (code: string): Promise<unknown> =>
+    guest.executeJavaScriptInIsolatedWorld(GUEST_WORLD_ID, [{ code }])
+  let last = ''
+  let timer: ReturnType<typeof setInterval> | undefined
+  const poll = async (): Promise<void> => {
+    const path = openDocs.get(id)
+    if (!path || !PAGE_EXT.test(path) || guest.isDestroyed() || doc.isDestroyed()) return
+    const value = await run(
+      '[document.scrollingElement?.scrollTop ?? 0, document.scrollingElement?.scrollLeft ?? 0]'
+    ).catch(() => null)
+    if (!Array.isArray(value) || openDocs.get(id) !== path) return
+    const key = value.join(',')
+    if (key === last) return
+    last = key
+    const position = normalizeReadingPosition({
+      zoom: documentViews.get(id)?.zoom ?? 1,
+      scrollTop: value[0],
+      scrollLeft: value[1]
+    })
+    if (!position) return
+    readingPositions.set(path, position)
+    navigation.get(id)?.updatePosition(path, position)
+    syncBookmarkHere(doc)
+  }
+  guest.on('did-finish-load', () => {
+    const position = guestRestores.get(id)
+    guestRestores.delete(id)
+    const restored = position
+      ? run(`document.scrollingElement?.scrollTo(${position.scrollLeft}, ${position.scrollTop})`)
+      : Promise.resolve()
+    // Polling starts after the restore, so it never saves the page's first scroll of 0.
+    void restored.catch(() => undefined).then(() => {
+      clearInterval(timer)
+      timer = setInterval(() => void poll(), GUEST_SCROLL_POLL_MS)
+    })
+  })
+  guest.once('destroyed', () => {
+    clearInterval(timer)
+    if (guests.get(id) === guest) guests.delete(id)
+  })
+}
+
+/** Isolated world main uses to read a page's scroll; any id but 0 (the page's own). */
+const GUEST_WORLD_ID = 1001
+
 /** Last "bookmarked here" each document was told, so a scroll sends only changes. */
 const bookmarkHereSent = new Map<number, boolean>()
 function syncBookmarkHere(doc: WebContents): void {
@@ -374,16 +452,31 @@ function broadcast(channel: string, payload: unknown): void {
   for (const id of tabStrips.keys()) BrowserWindow.fromId(id)?.webContents.send(channel, payload)
 }
 
+/** How long a deleted file may stay gone before the reader is told (save-by-rename comes back). */
+const MISSING_GRACE_MS = 1500
+
 function watchFile(doc: WebContents, filePath: string): void {
   void watchers.get(doc.id)?.close()
   const pdf = PDF_EXT.test(filePath)
+  let missing: ReturnType<typeof setTimeout> | undefined
+  const setMissing = (gone: boolean): void => {
+    // A timer can outlive this watcher; the file's state on disk decides.
+    if (gone && existsSync(filePath)) return
+    if (!doc.isDestroyed() && openDocs.get(doc.id) === filePath) doc.send('file:missing', gone)
+  }
   // Copy tools such as scp write a PDF in chunks: reload once its size settles.
   const watcher = watch(filePath, {
     ignoreInitial: true,
     awaitWriteFinish: pdf && { stabilityThreshold: 1000 }
   })
   const reload = async (): Promise<void> => {
+    clearTimeout(missing)
+    setMissing(false)
     try {
+      if (PAGE_EXT.test(filePath)) {
+        reloadPage(doc, filePath)
+        return
+      }
       if (pdf) {
         const data = await readFile(filePath)
         // A write that stalled past the threshold is still partial: the next event brings the rest.
@@ -400,6 +493,11 @@ function watchFile(doc: WebContents, filePath: string): void {
   }
   // Replace-by-rename arrives as unlink then add (or change, depending on the platform).
   watcher.on('change', reload).on('add', reload)
+  // Deleted or moved away: the reader keeps the last copy, with a note that it is gone.
+  watcher.on('unlink', () => {
+    clearTimeout(missing)
+    missing = setTimeout(() => setMissing(true), MISSING_GRACE_MS)
+  })
   watchers.set(doc.id, watcher)
 }
 
@@ -462,10 +560,8 @@ async function loadFile(
     }
 
     if (HTML_EXT.test(filePath)) {
-      if (!(await stat(filePath)).isFile()) throw new Error('Not a file')
+      if (!(await stat(filePath)).isFile()) throw new Error(t('dialog.notAFile'))
       if (!isCurrent() || doc.isDestroyed()) return null
-      void watchers.get(doc.id)?.close()
-      watchers.delete(doc.id)
       const image = IMAGE_EXT.test(filePath)
         ? { data: await readFile(filePath), siblings: await siblingImages(filePath) }
         : undefined
@@ -473,15 +569,26 @@ async function loadFile(
         ? await convertedPage(filePath, app.getPath('temp'))
         : filePath
       if (!isCurrent() || doc.isDestroyed()) return null
+      // Pages scroll inside the webview; it restores this once the page has loaded.
+      const position = PAGE_EXT.test(filePath)
+        ? (target.position ?? readingPositions.get(filePath))
+        : undefined
+      if (position && !target.hash) guestRestores.set(doc.id, position)
+      else guestRestores.delete(doc.id)
       doc.send('file:opened-html', {
         path: filePath,
         url: pathToFileURL(page).href + (target.hash ?? ''),
         image
       })
       openDocs.set(doc.id, filePath)
+      if (PAGE_EXT.test(filePath)) watchFile(doc, filePath)
+      else {
+        void watchers.get(doc.id)?.close()
+        watchers.delete(doc.id)
+      }
       addRecent(filePath)
       growWindow(doc)
-      return {}
+      return { position }
     }
 
     const content = asMarkdown(filePath, await readFile(filePath, 'utf-8'))
@@ -507,9 +614,29 @@ async function loadFile(
     return { position }
   } catch (err) {
     if (isCurrent() && !doc.isDestroyed())
-      dialog.showErrorBox(t('dialog.openFailedTitle'), String(err))
+      dialog.showErrorBox(t('dialog.openFailedTitle'), openErrorText(err, filePath))
     return null
   }
+}
+
+/** A reader-facing reason a file could not be opened, in the app's language. */
+function openErrorText(err: unknown, path: string): string {
+  const code = (err as NodeJS.ErrnoException | null)?.code
+  const reason =
+    code === 'ENOENT'
+      ? t('dialog.fileNotFound')
+      : code === 'EACCES' || code === 'EPERM'
+        ? t('dialog.noPermission')
+        : code === 'EISDIR'
+          ? t('dialog.notAFile')
+          : code === 'EBUSY'
+            ? t('dialog.fileBusy')
+            : CONVERT_EXT.test(path)
+              ? t('dialog.convertFailed')
+              : err instanceof Error
+                ? err.message
+                : String(err)
+  return `${reason}\n\n${path}`
 }
 
 async function openFileDialog(doc: WebContents): Promise<void> {
@@ -519,17 +646,14 @@ async function openFileDialog(doc: WebContents): Promise<void> {
     properties: ['openFile'],
     // The first filter is the one the dialog starts with: show every openable document.
     filters: [
-      {
-        name: 'Documents',
-        extensions: OPEN_EXTENSIONS
-      },
-      { name: 'Markdown', extensions: MARKDOWN_EXTENSIONS },
-      { name: 'PDF', extensions: ['pdf'] },
-      { name: 'HTML', extensions: ['html', 'htm'] },
-      { name: 'Text & Code', extensions: Object.keys(CODE_EXTENSIONS) },
-      { name: 'Images, Audio & Video', extensions: MEDIA_EXTENSIONS },
-      { name: 'Office & E-books', extensions: [...CONVERT_EXTENSIONS, 'ipynb'] },
-      { name: 'All Files', extensions: ['*'] }
+      { name: t('dialog.filters.documents'), extensions: OPEN_EXTENSIONS },
+      { name: t('dialog.filters.markdown'), extensions: MARKDOWN_EXTENSIONS },
+      { name: t('dialog.filters.pdf'), extensions: ['pdf'] },
+      { name: t('dialog.filters.html'), extensions: ['html', 'htm'] },
+      { name: t('dialog.filters.code'), extensions: Object.keys(CODE_EXTENSIONS) },
+      { name: t('dialog.filters.media'), extensions: MEDIA_EXTENSIONS },
+      { name: t('dialog.filters.office'), extensions: [...CONVERT_EXTENSIONS, 'ipynb'] },
+      { name: t('dialog.filters.all'), extensions: ['*'] }
     ]
   })
   if (!canceled && filePaths[0]) await navigation.get(doc.id)?.open(resolve(filePaths[0]))
@@ -742,8 +866,8 @@ function showDocumentContextMenu(
         ? (action) => requestDocumentOutput(doc, action)
         : undefined,
     outputEnabled: canOutputDocument(doc),
-    // HTML pages keep no reading position, so they take no bookmark.
-    bookmark: HTML_EXT.test(path) ? undefined : { here: bookmarkHere(doc, pdfPage), page: pdfPage },
+    // Images and media keep no reading position, so they take no bookmark.
+    bookmark: HTML_EXT.test(path) && !PAGE_EXT.test(path) ? undefined : { here: bookmarkHere(doc, pdfPage), page: pdfPage },
     close: () => closeOrHome(doc)
   })
 }
@@ -925,6 +1049,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     void watchers.get(id)?.close()
     watchers.delete(id)
     openDocs.delete(id)
+    guestRestores.delete(id)
     bookmarkHereSent.delete(id)
     folderSearches.delete(id)
     documentViews.delete(id)
@@ -962,6 +1087,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
   })
 
   doc.on('did-attach-webview', (_event, guest) => {
+    followGuestScroll(doc, guest)
     // Guest key events do not bubble into App, where the floating panel lives.
     guest.on('before-input-event', (_e, input) => {
       if (
@@ -1419,8 +1545,9 @@ app.whenReady().then(() => {
   ipcMain.handle('bookmarks:toggle', (e, label: unknown, page: unknown) => {
     const doc = senderDoc(e)
     const path = doc && openDocs.get(doc.id)
-    // HTML pages keep no reading position, so there is nothing to come back to.
-    if (!path || HTML_EXT.test(path) || documentViews.get(doc.id)?.settingsOpen) return false
+    // Images and media keep no reading position, so there is nothing to come back to.
+    if (!path || (HTML_EXT.test(path) && !PAGE_EXT.test(path))) return false
+    if (documentViews.get(doc.id)?.settingsOpen) return false
     const position = bookmarkSpot(path, page)
     // The toolbar shows filled for either page of a spread; pressing it removes that one.
     const existing = bookmarkOnScreen(doc, path, page)

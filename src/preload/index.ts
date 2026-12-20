@@ -262,6 +262,12 @@ const api = {
     ipcRenderer.on('file:changed', listener)
     return () => ipcRenderer.removeListener('file:changed', listener)
   },
+  /** The open file was deleted or moved away (true), or is back (false). */
+  onFileMissing: (cb: (missing: boolean) => void): Unsubscribe => {
+    const listener = (_e: unknown, missing: boolean): void => cb(missing)
+    ipcRenderer.on('file:missing', listener)
+    return () => ipcRenderer.removeListener('file:missing', listener)
+  },
   onFileClosed: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('file:closed', listener)

@@ -78,6 +78,9 @@ export default function App(): JSX.Element {
   const [file, setFile] = useState<OpenFile | null>(null)
   const [pdf, setPdf] = useState<OpenPdf | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
+  // HTML pages, office files and e-books keep a reading position (main follows their
+  // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
+  const htmlPage = html !== null && /\.(html?|docx|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i.test(html.path)
   const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   // A tab made for settings starts on them (no home-screen flash first).
@@ -459,18 +462,23 @@ export default function App(): JSX.Element {
   bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
   // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or un-bookmark it.
   const toggleBookmarkHere = useCallback((page?: number) => {
-    if (!(file || pdf) || settingsOpen) return
+    if (!(file || pdf || htmlPage) || settingsOpen) return
     void window.marky.toggleBookmark(bookmarkLabelRef.current, page).then((result) => {
       if (result !== 'added') return
       setSidebarTab('bookmarks')
       setSidebarOpen(true)
     })
-  }, [file, pdf, settingsOpen])
+  }, [file, pdf, htmlPage, settingsOpen])
   useEffect(() => window.marky.onBookmarkAddRequest(toggleBookmarkHere), [toggleBookmarkHere])
   // Filled bookmark button while the reader is at a bookmarked spot.
   const [bookmarkedHere, setBookmarkedHere] = useState(false)
   useEffect(() => window.marky.onBookmarkHere(setBookmarkedHere), [])
-  const bookmarkPath = pdf?.path ?? file?.path
+  // The open file was deleted or moved: the reader keeps the copy on screen, with a note.
+  const [fileMissing, setFileMissing] = useState(false)
+  useEffect(() => window.marky.onFileMissing(setFileMissing), [])
+  const openPath = pdf?.path ?? file?.path ?? html?.path
+  useEffect(() => setFileMissing(false), [openPath])
+  const bookmarkPath = pdf?.path ?? file?.path ?? (htmlPage ? html?.path : undefined)
   useEffect(() => {
     if (bookmarkPath) void window.marky.bookmarkHere().then(setBookmarkedHere)
     else setBookmarkedHere(false)
@@ -702,7 +710,7 @@ export default function App(): JSX.Element {
               canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
               onZoom={changeZoom}
               onFind={hasDocument ? search.openSearch : undefined}
-              onBookmark={file || pdf ? () => toggleBookmarkHere() : undefined}
+              onBookmark={file || pdf || htmlPage ? () => toggleBookmarkHere() : undefined}
               bookmarked={bookmarkedHere}
               findOpen={search.isOpen}
               settingsOpen={false}
@@ -712,6 +720,12 @@ export default function App(): JSX.Element {
                   : setSettingsOpen((open) => !open)
               }
             />
+          )}
+
+          {hasDocument && fileMissing && !settingsOpen && (
+            <p role="status" className="file-missing-note">
+              {t('viewer.fileMissing')}
+            </p>
           )}
 
           {hasDocument && search.isOpen && (
