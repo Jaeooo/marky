@@ -277,6 +277,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
               <div
                 key={page}
                 className="relative bg-white shadow-md"
+                data-pdf-page={page}
                 style={{ width: w * scale, height: h * scale }}
               >
                 {visible.has(row) && (

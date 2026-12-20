@@ -22,8 +22,11 @@ interface DocumentMenuOptions extends FileMenuOptions {
   pdf?: { spread: boolean; continuous: boolean }
   link?: { url: string; open?: () => void }
   highlight?: HighlightMenuState
-  /** Set when the document can be bookmarked; `here`: the reader's spot already is. */
-  bookmark?: { here: boolean }
+  /**
+   * Set when the document can be bookmarked. `page`: the PDF page right-clicked, which
+   * the item marks; `here`: that spot (or the reader's) already has a bookmark.
+   */
+  bookmark?: { here: boolean; page?: number }
   close: () => void
   output?: (action: DocumentOutputAction) => void
   outputEnabled?: boolean
@@ -92,7 +95,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
         label: t(bookmark.here ? 'viewer.removeBookmark' : 'viewer.addBookmarkHere'),
         accelerator: 'CmdOrCtrl+D',
         registerAccelerator: false,
-        click: () => contents.send('bookmark:add-request')
+        click: () => contents.send('bookmark:add-request', bookmark.page)
       },
       { type: 'separator' }
     )

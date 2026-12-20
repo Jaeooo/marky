@@ -430,12 +430,12 @@ export default function PdfView({
               tabIndex={-1}
               aria-label={t('viewer.pdfPage', { page: start })}
             >
-              <div className="relative bg-white shadow-md">
+              <div className="relative bg-white shadow-md" data-pdf-page={start}>
                 <canvas ref={canvasRef} className="block" aria-hidden="true" />
                 <div ref={textRef} className="absolute inset-0" />
               </div>
               {hasRight && (
-                <div className="relative bg-white shadow-md">
+                <div className="relative bg-white shadow-md" data-pdf-page={start + 1}>
                   <canvas ref={canvas2Ref} className="block" aria-hidden="true" />
                   <div ref={text2Ref} className="absolute inset-0" />
                 </div>

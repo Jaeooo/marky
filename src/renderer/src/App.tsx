@@ -445,9 +445,9 @@ export default function App(): JSX.Element {
   const bookmarkLabelRef = useRef('')
   bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
   // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or un-bookmark it.
-  const toggleBookmarkHere = useCallback(() => {
+  const toggleBookmarkHere = useCallback((page?: number) => {
     if (!(file || pdf) || settingsOpen) return
-    void window.marky.toggleBookmark(bookmarkLabelRef.current).then((result) => {
+    void window.marky.toggleBookmark(bookmarkLabelRef.current, page).then((result) => {
       if (result !== 'added') return
       setSidebarTab('bookmarks')
       setSidebarOpen(true)
@@ -564,12 +564,15 @@ export default function App(): JSX.Element {
         ? selection.toString()
         : ''
     const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null
+    // In a spread, the bookmark item marks the page that was clicked.
+    const page = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pdf-page]') : null
     window.marky.showContextMenu({
       type: 'document',
       selectionText,
       href: anchor?.getAttribute('href') ?? undefined,
       pdfSpread: pdf ? pdfSpread : undefined,
       pdfContinuous: pdf ? pdfContinuous : undefined,
+      pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
       highlight: file ? highlights.menuState(e.clientX, e.clientY) : undefined
     })
   }
@@ -673,7 +676,7 @@ export default function App(): JSX.Element {
               canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
               onZoom={changeZoom}
               onFind={hasDocument ? search.openSearch : undefined}
-              onBookmark={file || pdf ? toggleBookmarkHere : undefined}
+              onBookmark={file || pdf ? () => toggleBookmarkHere() : undefined}
               bookmarked={bookmarkedHere}
               findOpen={search.isOpen}
               settingsOpen={false}

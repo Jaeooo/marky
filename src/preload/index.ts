@@ -212,8 +212,8 @@ const api = {
    * Bookmark the open document where the reader is, or remove the bookmark already
    * there. False when it cannot be bookmarked.
    */
-  toggleBookmark: (label: string): Promise<'added' | 'removed' | false> =>
-    ipcRenderer.invoke('bookmarks:toggle', label),
+  toggleBookmark: (label: string, page?: number): Promise<'added' | 'removed' | false> =>
+    ipcRenderer.invoke('bookmarks:toggle', label, page),
   /** Whether the reader's spot in the open document has a bookmark. */
   bookmarkHere: (): Promise<boolean> => ipcRenderer.invoke('bookmarks:here'),
   onBookmarkHere: (cb: (here: boolean) => void): Unsubscribe => {
@@ -228,8 +228,9 @@ const api = {
     ipcRenderer.on('bookmarks:updated', listener)
     return () => ipcRenderer.removeListener('bookmarks:updated', listener)
   },
-  onBookmarkAddRequest: (cb: () => void): Unsubscribe => {
-    const listener = (): void => cb()
+  /** `page`: the PDF page right-clicked, when the context menu asked. */
+  onBookmarkAddRequest: (cb: (page?: number) => void): Unsubscribe => {
+    const listener = (_e: unknown, page?: number): void => cb(page)
     ipcRenderer.on('bookmark:add-request', listener)
     return () => ipcRenderer.removeListener('bookmark:add-request', listener)
   },

@@ -293,11 +293,21 @@ let recentFiles: RecentFiles
 let bookmarks: Bookmarks
 let highlights: Highlights
 
-/** Whether the spot the reader is at in this document has a bookmark. */
-function bookmarkHere(doc: WebContents): boolean {
+/**
+ * The spot a bookmark in this document would mark: where the reader is, or the top
+ * of `page` (a PDF page right-clicked, such as the other page of a spread).
+ */
+function bookmarkSpot(path: string, page?: unknown): ReadingPosition {
+  const position = readingPositions.get(path) ?? { zoom: 1, scrollTop: 0, scrollLeft: 0 }
+  if (!position.page || !Number.isSafeInteger(page) || (page as number) < 1) return position
+  if (page === position.page) return position
+  return { zoom: position.zoom, scrollTop: 0, scrollLeft: 0, page: page as number }
+}
+
+/** Whether the spot the reader is at (or `page`) in this document has a bookmark. */
+function bookmarkHere(doc: WebContents, page?: number): boolean {
   const path = openDocs.get(doc.id)
-  const position = path && readingPositions.get(path)
-  return Boolean(path && position && bookmarks.at(path, position))
+  return Boolean(path && bookmarks.at(path, bookmarkSpot(path, page)))
 }
 
 /** Last "bookmarked here" each document was told, so a scroll sends only changes. */
@@ -670,7 +680,8 @@ function showDocumentContextMenu(
   href?: string,
   guest?: WebContents,
   pdf?: { spread: boolean; continuous: boolean },
-  highlight?: HighlightMenuState
+  highlight?: HighlightMenuState,
+  pdfPage?: number
 ): void {
   const path = openDocs.get(doc.id)
   const win = docWindows.get(doc)
@@ -704,7 +715,7 @@ function showDocumentContextMenu(
         : undefined,
     outputEnabled: canOutputDocument(doc),
     // HTML pages keep no reading position, so they take no bookmark.
-    bookmark: HTML_EXT.test(path) ? undefined : { here: bookmarkHere(doc) },
+    bookmark: HTML_EXT.test(path) ? undefined : { here: bookmarkHere(doc, pdfPage), page: pdfPage },
     close: () => closeOrHome(doc)
   })
 }
@@ -1260,6 +1271,7 @@ app.whenReady().then(() => {
       (request.href === undefined || typeof request.href === 'string') &&
       (request.pdfSpread === undefined || typeof request.pdfSpread === 'boolean') &&
       (request.pdfContinuous === undefined || typeof request.pdfContinuous === 'boolean') &&
+      (request.pdfPage === undefined || Number.isSafeInteger(request.pdfPage)) &&
       (request.highlight === undefined ||
         (typeof request.highlight.canAdd === 'boolean' &&
           typeof request.highlight.canRemove === 'boolean'))
@@ -1272,7 +1284,8 @@ app.whenReady().then(() => {
         request.pdfSpread === undefined
           ? undefined
           : { spread: request.pdfSpread, continuous: request.pdfContinuous !== false },
-        request.highlight
+        request.highlight,
+        request.pdfPage
       )
     } else if (request.type === 'recent') {
       const path = request.path
@@ -1335,15 +1348,17 @@ app.whenReady().then(() => {
   ipcMain.handle('bookmarks:list', () => bookmarks.list())
   // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or remove the
   // bookmark already here.
-  ipcMain.handle('bookmarks:toggle', (e, label: unknown) => {
+  ipcMain.handle('bookmarks:toggle', (e, label: unknown, page: unknown) => {
     const doc = senderDoc(e)
     const path = doc && openDocs.get(doc.id)
     // HTML pages keep no reading position, so there is nothing to come back to.
     if (!path || HTML_EXT.test(path) || documentViews.get(doc.id)?.settingsOpen) return false
-    const position = readingPositions.get(path) ?? { zoom: 1, scrollTop: 0, scrollLeft: 0 }
+    const position = bookmarkSpot(path, page)
     const existing = bookmarks.at(path, position)
+    // The section name belongs to where the reader is, not to another page.
+    const elsewhere = position.page !== readingPositions.get(path)?.page
     if (existing) bookmarks.remove(existing.id)
-    else bookmarks.add(path, position, typeof label === 'string' ? label : '')
+    else bookmarks.add(path, position, !elsewhere && typeof label === 'string' ? label : '')
     bookmarksChanged()
     return existing ? 'removed' : 'added'
   })

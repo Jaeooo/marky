@@ -22,6 +22,8 @@ export type ContextMenuRequest =
       href?: string
       pdfSpread?: boolean
       pdfContinuous?: boolean
+      /** The PDF page right-clicked. */
+      pdfPage?: number
       highlight?: HighlightMenuState
     }
   | { type: 'recent'; path: string }
