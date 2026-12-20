@@ -66,9 +66,10 @@ export default function App(): JSX.Element {
   const [html, setHtml] = useState<OpenHtml | null>(null)
   const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  // A tab made for settings starts on them (no home-screen flash first).
+  const [settingsOpen, setSettingsOpen] = useState(window.marky.settingsTab)
   // This tab was opened just for settings: leaving them closes it, unless a file took its place.
-  const settingsTabRef = useRef(false)
+  const settingsTabRef = useRef(window.marky.settingsTab)
   // shortcut: kept in localStorage, not in the settings file; move it there if it needs syncing.
   const [pdfSpread, setPdfSpread] = useState(() => localStorage.getItem('pdfSpread') === '1')
   const changeSpread = useCallback((spread: boolean) => {

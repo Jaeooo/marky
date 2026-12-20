@@ -62,6 +62,8 @@ const api = {
   isTabBar: process.argv.includes('--tab-bar'),
   /** This document sits in a tab; the tab bar above it owns navigation and the sidebar toggle. */
   tabbed: process.argv.includes('--tabbed'),
+  /** This tab was created to show the settings page. */
+  settingsTab: process.argv.includes('--settings-tab'),
   tabsReady: (): void => ipcRenderer.send('tabs:ready'),
   onTabsUpdated: (cb: (state: TabsState) => void): Unsubscribe => {
     const listener = (_e: unknown, state: TabsState): void => cb(state)

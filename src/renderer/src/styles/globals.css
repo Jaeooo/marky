@@ -21,6 +21,17 @@ body,
   height: 100%;
 }
 
+/* pdf.js parks a measuring canvas in <body>; without its stylesheet it takes up
+   150px and the whole page scrolls past the document. */
+.hiddenCanvasElement {
+  display: none;
+}
+
+html,
+body {
+  overflow: hidden;
+}
+
 /* ── clear theme ───────────────────────────────────────────────────────────
    The app paints its own opaque background. The clear theme swaps that background for
    a translucent one and lets the desktop — blurred by macOS vibrancy — show

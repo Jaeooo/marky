@@ -544,9 +544,11 @@ function openSettings(): void {
     const open = strip.views.find((view) => documentViews.get(view.webContents.id)?.settingsOpen)
     if (open) activateTab(open.webContents)
     else {
-      const doc = addTab(focused)
+      // Grow first and open on the settings page from the first paint: neither the
+      // resize nor a flash of the home screen happens while the tab is showing.
+      growHome(focused)
+      const doc = addTab(focused, undefined, true)
       settingsTabs.add(doc.id)
-      pendingSettings.add(doc.id)
     }
     return
   }
@@ -627,7 +629,7 @@ function showDocumentContextMenu(
   })
 }
 
-function webPreferences(role: 'document' | 'tab-bar'): WebPreferences {
+function webPreferences(role: 'document' | 'tab-bar', settingsTab = false): WebPreferences {
   return {
     preload: join(__dirname, '../preload/index.js'),
     sandbox: false,
@@ -636,7 +638,8 @@ function webPreferences(role: 'document' | 'tab-bar'): WebPreferences {
     // before its first paint and never flashes the wrong one.
     additionalArguments: [
       `--app-locale=${i18n.language}`,
-      ...(role === 'tab-bar' ? ['--tab-bar'] : TABBED ? ['--tabbed'] : [])
+      ...(role === 'tab-bar' ? ['--tab-bar'] : TABBED ? ['--tabbed'] : []),
+      ...(settingsTab ? ['--settings-tab'] : [])
     ]
   }
 }
@@ -684,7 +687,11 @@ function settingBounds(area: Electron.Rectangle): ReturnType<typeof windowBounds
 /** The first file opened from the home screen grows the window to the size setting. */
 function growWindow(doc: WebContents): void {
   const win = docWindows.get(doc)
-  if (!win || !homeSized.delete(win) || win.isMaximized() || win.isFullScreen()) return
+  if (win) growHome(win)
+}
+
+function growHome(win: BrowserWindow): void {
+  if (!homeSized.delete(win) || win.isMaximized() || win.isFullScreen()) return
   const { bounds, maximized } = settingBounds(screen.getDisplayMatching(win.getBounds()).workArea)
   if (maximized) win.maximize()
   else win.setBounds(bounds, true)
@@ -856,8 +863,8 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
 
 // ─── tabs (Windows) ─────────────────────────────────────────────────────────
 
-function addTab(win: BrowserWindow, filePath?: string): WebContents {
-  const view = new WebContentsView({ webPreferences: webPreferences('document') })
+function addTab(win: BrowserWindow, filePath?: string, settingsTab = false): WebContents {
+  const view = new WebContentsView({ webPreferences: webPreferences('document', settingsTab) })
   view.setBackgroundColor('#00000000')
   const strip = tabStrips.get(win.id)
   if (strip) strip.views.push(view)

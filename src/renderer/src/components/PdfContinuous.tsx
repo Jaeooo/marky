@@ -16,8 +16,8 @@ import { renderPdfPage } from '../pdf/render-page'
 export const PAGE_MARGIN = 48
 /** Space between the two pages of a spread: a book's gutter, not a gap. */
 const PAIR_GAP = 4
-/** Space between rows. */
-const ROW_GAP = 12
+/** Space between rows: the same thin gutter as between the pages of a row. */
+const ROW_GAP = 4
 const PAD = PAGE_MARGIN / 2
 
 export interface PdfContinuousHandle {
