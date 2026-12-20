@@ -85,7 +85,8 @@
     "rotate": "Rotate (R)",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "pdfPage": "PDF page {{page}}"
+    "pdfPage": "PDF page {{page}}",
+    "twoPages": "Two pages"
   },
   "navigation": {
     "back": "Go back",
@@ -132,7 +133,8 @@
     "open": "Open",
     "pinRecent": "Pin File",
     "unpinRecent": "Unpin File",
-    "removeRecent": "Remove from Recent"
+    "removeRecent": "Remove from Recent",
+    "twoPages": "Two pages at a time"
   },
   "settings": {
     "title": "Settings",

@@ -9,6 +9,7 @@ export {
   PlusIcon,
   SearchIcon,
   SettingsIcon,
-  SidebarIcon
+  SidebarIcon,
+  SpreadIcon
 } from './Icons'
 export { SettingsRow, SettingsSection } from './SettingsLayout'

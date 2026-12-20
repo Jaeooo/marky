@@ -18,6 +18,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
   view: DocumentViewState
   selectionText: string
   selectAll?: () => void
+  /** Set for a PDF: whether it shows two pages at a time. */
+  pdfSpread?: boolean
   link?: { url: string; open?: () => void }
   close: () => void
   output?: (action: DocumentOutputAction) => void
@@ -42,6 +44,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     view,
     selectionText,
     selectAll,
+    pdfSpread,
     link,
     close,
     output,
@@ -65,6 +68,17 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     })
   }
   if (items.length) items.push({ type: 'separator' })
+  if (pdfSpread !== undefined) {
+    items.push(
+      {
+        type: 'checkbox',
+        label: t('context.twoPages'),
+        checked: pdfSpread,
+        click: () => contents.send('pdf:spread', !pdfSpread)
+      },
+      { type: 'separator' }
+    )
+  }
   if (link) {
     items.push(
       { label: t('context.openLink'), enabled: Boolean(link.open), click: link.open },

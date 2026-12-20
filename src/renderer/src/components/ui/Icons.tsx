@@ -109,6 +109,16 @@ export function SettingsIcon(props: IconProps): JSX.Element {
   )
 }
 
+/** Two pages side by side. */
+export function SpreadIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <rect x="2" y="3" width="5" height="10" rx="1" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="9" y="3" width="5" height="10" rx="1" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  )
+}
+
 export function ChevronLeftIcon(props: IconProps): JSX.Element {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

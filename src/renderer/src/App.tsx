@@ -67,6 +67,13 @@ export default function App(): JSX.Element {
   const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // shortcut: kept in localStorage, not in the settings file; move it there if it needs syncing.
+  const [pdfSpread, setPdfSpread] = useState(() => localStorage.getItem('pdfSpread') === '1')
+  const changeSpread = useCallback((spread: boolean) => {
+    setPdfSpread(spread)
+    localStorage.setItem('pdfSpread', spread ? '1' : '0')
+  }, [])
+  useEffect(() => window.marky.onPdfSpread(changeSpread), [changeSpread])
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [quickOpen, setQuickOpen] = useState<{
     trigger: HTMLElement | null
@@ -416,7 +423,8 @@ export default function App(): JSX.Element {
     window.marky.showContextMenu({
       type: 'document',
       selectionText,
-      href: anchor?.getAttribute('href') ?? undefined
+      href: anchor?.getAttribute('href') ?? undefined,
+      pdfSpread: pdf ? pdfSpread : undefined
     })
   }
 
@@ -529,6 +537,8 @@ export default function App(): JSX.Element {
                 path={pdf.path}
                 initialPosition={pdf.position}
                 zoom={zoom}
+                spread={pdfSpread}
+                onSpreadChange={changeSpread}
                 suspended={settingsOpen}
                 onSearchChange={handleEmbeddedSearchChange}
               />

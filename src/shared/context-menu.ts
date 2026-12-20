@@ -8,4 +8,5 @@ export interface DocumentViewState {
 }
 
 export type ContextMenuRequest =
-  { type: 'document'; selectionText: string; href?: string } | { type: 'recent'; path: string }
+  | { type: 'document'; selectionText: string; href?: string; pdfSpread?: boolean }
+  | { type: 'recent'; path: string }

@@ -128,6 +128,11 @@ const api = {
     ipcRenderer.send('context-menu:show', request),
   updateDocumentView: (state: DocumentViewState): void =>
     ipcRenderer.send('document:view-state', state),
+  onPdfSpread: (cb: (spread: boolean) => void): Unsubscribe => {
+    const listener = (_e: unknown, spread: boolean): void => cb(spread)
+    ipcRenderer.on('pdf:spread', listener)
+    return () => ipcRenderer.removeListener('pdf:spread', listener)
+  },
   onDocumentSelectAll: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('document:select-all', listener)

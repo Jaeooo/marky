@@ -82,7 +82,8 @@
     "rotate": "회전 (R)",
     "previousPage": "이전 페이지",
     "nextPage": "다음 페이지",
-    "pdfPage": "PDF {{page}}페이지"
+    "pdfPage": "PDF {{page}}페이지",
+    "twoPages": "두 페이지씩"
   },
   "navigation": {
     "back": "뒤로 가기",
@@ -129,7 +130,8 @@
     "open": "열기",
     "pinRecent": "파일 고정",
     "unpinRecent": "고정 해제",
-    "removeRecent": "최근 목록에서 제거"
+    "removeRecent": "최근 목록에서 제거",
+    "twoPages": "두 페이지씩 보기"
   },
   "settings": {
     "title": "설정",

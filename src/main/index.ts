@@ -576,7 +576,8 @@ function showDocumentContextMenu(
   doc: WebContents,
   selectionText: string,
   href?: string,
-  guest?: WebContents
+  guest?: WebContents,
+  pdfSpread?: boolean
 ): void {
   const path = openDocs.get(doc.id)
   const win = docWindows.get(doc)
@@ -596,6 +597,7 @@ function showDocumentContextMenu(
     t,
     view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
     selectionText,
+    pdfSpread: PDF_EXT.test(path) ? pdfSpread : undefined,
     selectAll: () => {
       if (guest) guest.selectAll()
       else doc.send('document:select-all')
@@ -1362,9 +1364,16 @@ app.whenReady().then(() => {
     if (
       request.type === 'document' &&
       typeof request.selectionText === 'string' &&
-      (request.href === undefined || typeof request.href === 'string')
+      (request.href === undefined || typeof request.href === 'string') &&
+      (request.pdfSpread === undefined || typeof request.pdfSpread === 'boolean')
     ) {
-      showDocumentContextMenu(doc, request.selectionText, request.href)
+      showDocumentContextMenu(
+        doc,
+        request.selectionText,
+        request.href,
+        undefined,
+        request.pdfSpread === true
+      )
     } else if (request.type === 'recent') {
       const path = request.path
       const entry = listRecent().find((entry) => entry.path === path)
