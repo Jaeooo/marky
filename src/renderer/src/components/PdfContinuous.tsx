@@ -1,0 +1,292 @@
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject
+} from 'react'
+import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
+import { renderPdfPage } from '../pdf/render-page'
+
+/** The page's p-6 breathing room on both sides. */
+export const PAGE_MARGIN = 48
+/** Space between the two pages of a spread, and between rows (gap-4). */
+const GAP = 16
+const PAD = PAGE_MARGIN / 2
+
+export interface PdfContinuousHandle {
+  scrollToPage: (page: number) => void
+}
+
+export interface ContinuousLayout {
+  /** Scroll offset that puts each row's top at the window's top, by row. */
+  tops: number[]
+  rowOf: (page: number) => number
+}
+
+interface Props {
+  doc: PDFDocumentProxy
+  scrollRef: RefObject<HTMLDivElement>
+  contentRef: RefObject<HTMLElement>
+  area: { width: number; height: number }
+  zoom: number
+  fit: 'page' | 'width'
+  spread: boolean
+  onPage: (page: number) => void
+  onLayer: (page: number, layer: TextLayer | null) => void
+  onLayout: (layout: ContinuousLayout) => void
+}
+
+type Size = [width: number, height: number]
+
+/** One page, drawn only while its row is near the window. */
+function PageSlot({
+  doc,
+  page,
+  scale,
+  onSize,
+  onLayer
+}: {
+  doc: PDFDocumentProxy
+  page: number
+  scale: number
+  onSize: (page: number, size: Size) => void
+  onLayer: (page: number, layer: TextLayer | null) => void
+}): JSX.Element {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
+  const sizeRef = useRef(onSize)
+  const layerRef = useRef(onLayer)
+  sizeRef.current = onSize
+  layerRef.current = onLayer
+
+  useEffect(() => {
+    let cancelled = false
+    let task: ReturnType<typeof renderPdfPage> | undefined
+    void (async () => {
+      try {
+        const pdfPage = await doc.getPage(page)
+        const canvas = canvasRef.current
+        const text = textRef.current
+        if (cancelled || !canvas || !text) return
+        const natural = pdfPage.getViewport({ scale: 1 })
+        sizeRef.current(page, [natural.width, natural.height])
+        task = renderPdfPage(pdfPage, canvas, text, scale)
+        const layer = await task.promise
+        if (!cancelled && layer) layerRef.current(page, layer)
+      } catch {
+        // A cancelled render (scrolled away, rescaled) is expected; a real failure
+        // leaves the page blank rather than breaking the others.
+      }
+    })()
+    return () => {
+      cancelled = true
+      task?.cancel()
+      layerRef.current(page, null)
+    }
+  }, [doc, page, scale])
+
+  return (
+    <>
+      <canvas ref={canvasRef} className="block" aria-hidden="true" />
+      <div ref={textRef} className="absolute inset-0" />
+    </>
+  )
+}
+
+/** Every page in one scrolling column. Placeholders are sized up front; only rows near the window draw. */
+const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinuous(
+  { doc, scrollRef, contentRef, area, zoom, fit, spread, onPage, onLayer, onLayout },
+  handle
+) {
+  const [sizes, setSizes] = useState<Record<number, Size>>({})
+  const [visible, setVisible] = useState<ReadonlySet<number>>(new Set([0]))
+  const perRow = spread ? 2 : 1
+  const rows = Math.ceil(doc.numPages / perRow)
+
+  // Page 1 (and 2 in a spread) set the scale; others start at page 1's size until they load.
+  useEffect(() => {
+    let cancelled = false
+    void Promise.all(
+      Array.from({ length: Math.min(perRow, doc.numPages) }, (_, i) => doc.getPage(i + 1))
+    ).then((pages) => {
+      if (cancelled) return
+      setSizes((prev) => {
+        const next = { ...prev }
+        pages.forEach((page, i) => {
+          const v = page.getViewport({ scale: 1 })
+          next[i + 1] = [v.width, v.height]
+        })
+        return next
+      })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [doc, perRow])
+
+  const sizeOf = useCallback((page: number): Size => sizes[page] ?? sizes[1] ?? [612, 792], [sizes])
+  const pagesOf = useCallback(
+    (row: number): number[] =>
+      Array.from({ length: perRow }, (_, i) => row * perRow + i + 1).filter(
+        (page) => page <= doc.numPages
+      ),
+    [doc.numPages, perRow]
+  )
+
+  const { scale, tops, rowHeights } = useMemo(() => {
+    const dims = (row: number): { width: number; height: number } => {
+      const pages = pagesOf(row).map(sizeOf)
+      return {
+        width: pages.reduce((sum, [w]) => sum + w, 0) + (pages.length - 1) * GAP,
+        height: Math.max(...pages.map(([, h]) => h))
+      }
+    }
+    const first = dims(0)
+    const toWidth = (area.width - PAGE_MARGIN) / first.width
+    const fitScale =
+      fit === 'width' ? toWidth : Math.min(toWidth, (area.height - PAGE_MARGIN) / first.height)
+    const scale = zoom * Math.max(fitScale, 0.1)
+    const rowHeights: number[] = []
+    const tops: number[] = []
+    let y = PAD
+    for (let row = 0; row < rows; row++) {
+      const pages = pagesOf(row).map(sizeOf)
+      // Gaps between the pages of a row are in CSS px; only the pages scale.
+      rowHeights.push(Math.max(...pages.map(([, h]) => h)) * scale)
+      tops.push(y)
+      y += rowHeights[row] + GAP
+    }
+    return { scale, tops, rowHeights }
+  }, [area.width, area.height, fit, zoom, rows, pagesOf, sizeOf])
+
+  const layout = useMemo<ContinuousLayout>(
+    () => ({ tops, rowOf: (page) => Math.min(rows - 1, Math.floor((page - 1) / perRow)) }),
+    [tops, rows, perRow]
+  )
+  useEffect(() => onLayout(layout), [layout, onLayout])
+
+  // Keep the reader's place when the scale changes (zoom, resize, fit mode).
+  const scaleRef = useRef(scale)
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    const before = scaleRef.current
+    scaleRef.current = scale
+    if (scroller && before && before !== scale) scroller.scrollTop *= scale / before
+  }, [scale, scrollRef])
+
+  const rowAt = useCallback(
+    (y: number): number => {
+      let low = 0
+      let high = tops.length - 1
+      while (low < high) {
+        const mid = (low + high + 1) >> 1
+        if (tops[mid] <= y) low = mid
+        else high = mid - 1
+      }
+      return low
+    },
+    [tops]
+  )
+
+  useImperativeHandle(
+    handle,
+    () => ({
+      scrollToPage: (page) => {
+        const row = Math.min(rows - 1, Math.max(0, Math.floor((page - 1) / perRow)))
+        scrollRef.current?.scrollTo({ top: Math.max(0, tops[row] - PAD) })
+      }
+    }),
+    [rows, perRow, tops, scrollRef]
+  )
+
+  // The current page is the one a third of the way down the window.
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    let frame = 0
+    const update = (): void => {
+      frame = 0
+      onPage(rowAt(scroller.scrollTop + scroller.clientHeight / 3) * perRow + 1)
+    }
+    const schedule = (): void => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    scroller.addEventListener('scroll', schedule, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', schedule)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [scrollRef, rowAt, perRow, onPage])
+
+  // Rows within a window's height of the visible area draw.
+  useEffect(() => {
+    const scroller = scrollRef.current
+    const content = contentRef.current
+    if (!scroller || !content) return
+    const observer = new IntersectionObserver(
+      (entries) =>
+        setVisible((prev) => {
+          const next = new Set(prev)
+          for (const entry of entries) {
+            const row = Number((entry.target as HTMLElement).dataset.row)
+            if (entry.isIntersecting) next.add(row)
+            else next.delete(row)
+          }
+          return next.size === prev.size && [...next].every((row) => prev.has(row)) ? prev : next
+        }),
+      { root: scroller, rootMargin: '100% 0px' }
+    )
+    content.querySelectorAll('[data-row]').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [scrollRef, contentRef, rows])
+
+  const onSize = useCallback((page: number, size: Size) => {
+    setSizes((prev) => {
+      const old = prev[page]
+      return old && Math.abs(old[0] - size[0]) < 0.5 && Math.abs(old[1] - size[1]) < 0.5
+        ? prev
+        : { ...prev, [page]: size }
+    })
+  }, [])
+
+  return (
+    <article
+      ref={contentRef}
+      tabIndex={-1}
+      className="flex min-w-fit flex-col items-center outline-none"
+      style={{ gap: GAP, padding: PAD }}
+    >
+      {Array.from({ length: rows }, (_, row) => (
+        <div
+          key={row}
+          data-row={row}
+          className="flex shrink-0"
+          style={{ gap: GAP, height: rowHeights[row] }}
+        >
+          {pagesOf(row).map((page) => {
+            const [w, h] = sizeOf(page)
+            return (
+              <div
+                key={page}
+                className="relative bg-white shadow-md"
+                style={{ width: w * scale, height: h * scale }}
+              >
+                {visible.has(row) && (
+                  <PageSlot doc={doc} page={page} scale={scale} onSize={onSize} onLayer={onLayer} />
+                )}
+              </div>
+            )
+          })}
+        </div>
+      ))}
+    </article>
+  )
+})
+
+export default PdfContinuous

@@ -33,7 +33,8 @@ interface Options {
   doc: PDFDocumentProxy | null
   data: Uint8Array
   page: number
-  rendered: RenderedPdfPage | null
+  /** Every page whose text layer is on screen. */
+  rendered: RenderedPdfPage[]
   suspended: boolean
   loadFailed: boolean
   navigate: (page: number) => void
@@ -132,28 +133,39 @@ export function usePdfSearch({
   useLayoutEffect(() => {
     CSS.highlights.delete(ALL_HIGHLIGHTS)
     CSS.highlights.delete(ACTIVE_HIGHLIGHT)
-    if (!isOpen || suspended || !rendered || !engine || !query.trim() || query !== snapshot.query) {
+    if (
+      !isOpen ||
+      suspended ||
+      !rendered.length ||
+      !engine ||
+      !query.trim() ||
+      query !== snapshot.query
+    ) {
       scrolledRef.current = null
       return
     }
-    const matches = engine.matches(rendered.page)
-    const ranges = pdfSearchRanges(rendered.layer, matches.starts, matches.lengths, document)
     const highlight = new Highlight()
-    ranges.forEach(({ range }) => highlight.add(range))
+    let active: { range: Range; layer: TextLayer; selected: number } | undefined
+    for (const page of rendered) {
+      const matches = engine.matches(page.page)
+      const ranges = pdfSearchRanges(page.layer, matches.starts, matches.lengths, document)
+      ranges.forEach(({ range }) => highlight.add(range))
+      const hit = ranges.find(({ index }) => index === matches.selected)
+      if (hit) active = { range: hit.range, layer: page.layer, selected: matches.selected }
+    }
     CSS.highlights.set(ALL_HIGHLIGHTS, highlight)
-    const active = ranges.find(({ index }) => index === matches.selected)?.range
     const scroller = scrollRef.current
     if (active && scroller) {
-      const selected = new Highlight(active)
+      const selected = new Highlight(active.range)
       selected.priority = 1
       CSS.highlights.set(ACTIVE_HIGHLIGHT, selected)
       const last = scrolledRef.current
       if (
-        last?.layer !== rendered.layer ||
+        last?.layer !== active.layer ||
         last.navigation !== snapshot.navigation ||
-        last.selected !== matches.selected
+        last.selected !== active.selected
       ) {
-        const rect = active.getBoundingClientRect()
+        const rect = active.range.getBoundingClientRect()
         const viewport = scroller.getBoundingClientRect()
         scroller.scrollTo({
           top: scroller.scrollTop + rect.top - viewport.top - viewport.height / 2 + rect.height / 2,
@@ -161,9 +173,9 @@ export function usePdfSearch({
             scroller.scrollLeft + rect.left - viewport.left - viewport.width / 2 + rect.width / 2
         })
         scrolledRef.current = {
-          layer: rendered.layer,
+          layer: active.layer,
           navigation: snapshot.navigation,
-          selected: matches.selected
+          selected: active.selected
         }
       }
     }

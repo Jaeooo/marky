@@ -88,7 +88,8 @@
     "pdfPage": "PDF page {{page}}",
     "twoPages": "Two pages",
     "fitWidth": "Fit to width",
-    "fitPage": "Fit to page"
+    "fitPage": "Fit to page",
+    "continuous": "Continuous scroll"
   },
   "navigation": {
     "back": "Go back",
@@ -136,7 +137,8 @@
     "pinRecent": "Pin File",
     "unpinRecent": "Unpin File",
     "removeRecent": "Remove from Recent",
-    "twoPages": "Two pages at a time"
+    "twoPages": "Two pages at a time",
+    "continuous": "Continuous scroll"
   },
   "settings": {
     "title": "Settings",

@@ -85,7 +85,8 @@
     "pdfPage": "PDF {{page}}페이지",
     "twoPages": "두 페이지씩",
     "fitWidth": "너비에 맞추기",
-    "fitPage": "페이지에 맞추기"
+    "fitPage": "페이지에 맞추기",
+    "continuous": "연속 스크롤"
   },
   "navigation": {
     "back": "뒤로 가기",
@@ -133,7 +134,8 @@
     "pinRecent": "파일 고정",
     "unpinRecent": "고정 해제",
     "removeRecent": "최근 목록에서 제거",
-    "twoPages": "두 페이지씩 보기"
+    "twoPages": "두 페이지씩 보기",
+    "continuous": "연속 스크롤"
   },
   "settings": {
     "title": "설정",

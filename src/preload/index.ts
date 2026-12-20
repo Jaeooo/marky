@@ -128,6 +128,11 @@ const api = {
     ipcRenderer.send('context-menu:show', request),
   updateDocumentView: (state: DocumentViewState): void =>
     ipcRenderer.send('document:view-state', state),
+  onPdfContinuous: (cb: (continuous: boolean) => void): Unsubscribe => {
+    const listener = (_e: unknown, continuous: boolean): void => cb(continuous)
+    ipcRenderer.on('pdf:continuous', listener)
+    return () => ipcRenderer.removeListener('pdf:continuous', listener)
+  },
   onPdfSpread: (cb: (spread: boolean) => void): Unsubscribe => {
     const listener = (_e: unknown, spread: boolean): void => cb(spread)
     ipcRenderer.on('pdf:spread', listener)

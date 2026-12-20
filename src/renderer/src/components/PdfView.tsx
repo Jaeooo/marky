@@ -6,7 +6,19 @@ import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import type { DocumentSearchController } from '../search/search-controller'
-import { ChevronLeftIcon, FitPageIcon, FitWidthIcon, IconButton, SpreadIcon } from './ui'
+import PdfContinuous, {
+  PAGE_MARGIN,
+  type ContinuousLayout,
+  type PdfContinuousHandle
+} from './PdfContinuous'
+import {
+  ChevronLeftIcon,
+  ContinuousIcon,
+  FitPageIcon,
+  FitWidthIcon,
+  IconButton,
+  SpreadIcon
+} from './ui'
 import './PdfView.css'
 
 interface Props {
@@ -16,6 +28,9 @@ interface Props {
   /** Show two pages side by side, (1, 2), (3, 4)... */
   spread: boolean
   onSpreadChange: (spread: boolean) => void
+  /** One scrolling column of every page, or one page (or pair) at a time. */
+  continuous: boolean
+  onContinuousChange: (continuous: boolean) => void
   /** What 100% means: the whole page in view, or the page as wide as the window. */
   fit: 'page' | 'width'
   onFitChange: (fit: 'page' | 'width') => void
@@ -24,8 +39,6 @@ interface Props {
   onSearchChange: (path: string, search: DocumentSearchController) => void
 }
 
-/** The page's p-6 breathing room on both sides. */
-const PAGE_MARGIN = 48
 /** Space between the two pages of a spread (gap-4). */
 const PAGE_GAP = 16
 
@@ -35,6 +48,8 @@ export default function PdfView({
   zoom,
   spread,
   onSpreadChange,
+  continuous,
+  onContinuousChange,
   fit: fitMode,
   onFitChange,
   initialPosition,
@@ -51,6 +66,11 @@ export default function PdfView({
     zoom: number
     layers: Record<number, TextLayer>
   } | null>(null)
+  // Continuous mode: each drawn page's text layer, and where each row sits.
+  const [layers, setLayers] = useState<Record<number, TextLayer>>({})
+  const [layout, setLayout] = useState<ContinuousLayout | null>(null)
+  const [contPosition, setContPosition] = useState<ReadingPosition | undefined | null>(null)
+  const continuousRef = useRef<PdfContinuousHandle>(null)
   const [error, setError] = useState<string | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
@@ -74,28 +94,70 @@ export default function PdfView({
   const hasRight = spread && doc !== null && start + 1 <= doc.numPages
   const isDrawn = drawn?.start === start && drawn.zoom === zoom
 
+  // Continuous: restore once the rows are laid out. A position saved page by page has
+  // its scroll inside one page, so it lands on that page's row instead.
+  useEffect(() => {
+    if (!continuous || !layout || contPosition !== null) return
+    const pos = pagePosition
+    const pageTop = pos?.page ? layout.tops[layout.rowOf(pos.page)] - PAGE_MARGIN / 2 : 0
+    const viewport = scrollRef.current?.clientHeight ?? 0
+    setContPosition(
+      pos && pos.scrollTop < pageTop - viewport ? { ...pos, scrollTop: pageTop } : pos
+    )
+  }, [continuous, layout, contPosition, pagePosition])
+  const firstContinuous = useRef(true)
+  useEffect(() => {
+    // Switching layouts carries the current page across.
+    if (firstContinuous.current) {
+      firstContinuous.current = false
+      return
+    }
+    setPagePosition({ zoom, scrollTop: 0, scrollLeft: 0, page: pageNum })
+    setContPosition(null)
+    setLayout(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a layout switch resets this
+  }, [continuous])
+
   useReadingScroll({
     scrollRef,
     contentRef: pageRef,
-    documentKey: `${path}:${start}`,
-    initialPosition: pagePosition,
+    documentKey: continuous ? `${path}:all` : `${path}:${start}`,
+    initialPosition: continuous ? (contPosition ?? undefined) : pagePosition,
     zoom,
-    ready: isDrawn,
+    ready: continuous ? contPosition !== null : isDrawn,
     onChange: savePosition
   })
 
   const navigate = useCallback(
     (page: number) => {
       if (!doc || page === pageNum) return
+      const target = restoredPage(page, doc.numPages)
+      if (continuous) {
+        // Scrolling reports the new current page back.
+        continuousRef.current?.scrollToPage(target)
+        return
+      }
       setPagePosition(undefined)
-      setPageNum(restoredPage(page, doc.numPages))
+      setPageNum(target)
     },
-    [doc, pageNum]
+    [doc, pageNum, continuous]
   )
+  const onLayer = useCallback((page: number, layer: TextLayer | null) => {
+    setLayers((prev) => {
+      if (layer) return { ...prev, [page]: layer }
+      if (!(page in prev)) return prev
+      const rest = { ...prev }
+      delete rest[page]
+      return rest
+    })
+  }, [])
   const searchRendered = useMemo(() => {
-    const layer = isDrawn ? drawn?.layers[pageNum] : undefined
-    return layer ? { page: pageNum, zoom, layer } : null
-  }, [isDrawn, drawn, pageNum, zoom])
+    if (continuous)
+      return Object.entries(layers).map(([page, layer]) => ({ page: Number(page), zoom, layer }))
+    return isDrawn && drawn
+      ? Object.entries(drawn.layers).map(([page, layer]) => ({ page: Number(page), zoom, layer }))
+      : []
+  }, [continuous, layers, isDrawn, drawn, zoom])
   const search = usePdfSearch({
     doc,
     data,
@@ -129,6 +191,9 @@ export default function PdfView({
     setDoc(null)
     setError(null)
     setDrawn(null)
+    setLayers({})
+    setContPosition(null)
+    setLayout(null)
     setPagePosition(position)
     void (async () => {
       try {
@@ -167,7 +232,7 @@ export default function PdfView({
   }, [])
 
   useEffect(() => {
-    if (!doc || !area) return
+    if (!doc || !area || continuous) return
     setDrawn(null)
     let cancelled = false
     const tasks: ReturnType<typeof renderPdfPage>[] = []
@@ -221,11 +286,12 @@ export default function PdfView({
       tasks.forEach((task) => task.cancel())
       clearSelection()
     }
-  }, [doc, start, hasRight, zoom, area, fitMode])
+  }, [doc, start, hasRight, zoom, area, fitMode, continuous])
 
   const changePage = (delta: number): void => {
     navigate(start + delta * (spread ? 2 : 1))
   }
+  const onPage = useCallback((page: number) => setPageNum(page), [])
   const lastShown = start + (hasRight ? 1 : 0)
 
   if (error)
@@ -259,9 +325,17 @@ export default function PdfView({
         </IconButton>
         <IconButton
           size="sm"
+          aria-pressed={continuous}
+          onClick={() => onContinuousChange(!continuous)}
+          label={t('viewer.continuous')}
+          className="ml-3"
+        >
+          <ContinuousIcon />
+        </IconButton>
+        <IconButton
+          size="sm"
           onClick={() => onFitChange(fitMode === 'page' ? 'width' : 'page')}
           label={t(fitMode === 'page' ? 'viewer.fitWidth' : 'viewer.fitPage')}
-          className="ml-3"
         >
           {fitMode === 'page' ? <FitWidthIcon /> : <FitPageIcon />}
         </IconButton>
@@ -278,26 +352,46 @@ export default function PdfView({
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto bg-ink/[0.06] dark:bg-transparent"
+        style={continuous ? { scrollbarGutter: 'stable' } : undefined}
       >
-        <div className="flex min-h-full min-w-fit justify-center p-6">
-          <article
-            ref={pageRef}
-            className="flex h-fit shrink-0 gap-4 outline-none"
-            tabIndex={-1}
-            aria-label={t('viewer.pdfPage', { page: start })}
-          >
-            <div className="relative bg-white shadow-md">
-              <canvas ref={canvasRef} className="block" aria-hidden="true" />
-              <div ref={textRef} className="absolute inset-0" />
-            </div>
-            {hasRight && (
+        {continuous ? (
+          doc &&
+          area && (
+            <PdfContinuous
+              ref={continuousRef}
+              doc={doc}
+              scrollRef={scrollRef}
+              contentRef={pageRef}
+              area={area}
+              zoom={zoom}
+              fit={fitMode}
+              spread={spread}
+              onPage={onPage}
+              onLayer={onLayer}
+              onLayout={setLayout}
+            />
+          )
+        ) : (
+          <div className="flex min-h-full min-w-fit justify-center p-6">
+            <article
+              ref={pageRef}
+              className="flex h-fit shrink-0 gap-4 outline-none"
+              tabIndex={-1}
+              aria-label={t('viewer.pdfPage', { page: start })}
+            >
               <div className="relative bg-white shadow-md">
-                <canvas ref={canvas2Ref} className="block" aria-hidden="true" />
-                <div ref={text2Ref} className="absolute inset-0" />
+                <canvas ref={canvasRef} className="block" aria-hidden="true" />
+                <div ref={textRef} className="absolute inset-0" />
               </div>
-            )}
-          </article>
-        </div>
+              {hasRight && (
+                <div className="relative bg-white shadow-md">
+                  <canvas ref={canvas2Ref} className="block" aria-hidden="true" />
+                  <div ref={text2Ref} className="absolute inset-0" />
+                </div>
+              )}
+            </article>
+          </div>
+        )}
       </div>
     </div>
   )

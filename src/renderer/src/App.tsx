@@ -74,6 +74,14 @@ export default function App(): JSX.Element {
     localStorage.setItem('pdfSpread', spread ? '1' : '0')
   }, [])
   useEffect(() => window.marky.onPdfSpread(changeSpread), [changeSpread])
+  const [pdfContinuous, setPdfContinuous] = useState(
+    () => localStorage.getItem('pdfContinuous') !== '0'
+  )
+  const changeContinuous = useCallback((continuous: boolean) => {
+    setPdfContinuous(continuous)
+    localStorage.setItem('pdfContinuous', continuous ? '1' : '0')
+  }, [])
+  useEffect(() => window.marky.onPdfContinuous(changeContinuous), [changeContinuous])
   const [pdfFit, setPdfFit] = useState<'page' | 'width'>(() =>
     localStorage.getItem('pdfFit') === 'width' ? 'width' : 'page'
   )
@@ -431,7 +439,8 @@ export default function App(): JSX.Element {
       type: 'document',
       selectionText,
       href: anchor?.getAttribute('href') ?? undefined,
-      pdfSpread: pdf ? pdfSpread : undefined
+      pdfSpread: pdf ? pdfSpread : undefined,
+      pdfContinuous: pdf ? pdfContinuous : undefined
     })
   }
 
@@ -546,6 +555,8 @@ export default function App(): JSX.Element {
                 zoom={zoom}
                 spread={pdfSpread}
                 onSpreadChange={changeSpread}
+                continuous={pdfContinuous}
+                onContinuousChange={changeContinuous}
                 fit={pdfFit}
                 onFitChange={changeFit}
                 suspended={settingsOpen}
