@@ -18,6 +18,9 @@ interface Props {
   onSearchChange: (path: string, search: DocumentSearchController) => void
 }
 
+/** The page's p-6 breathing room on both sides. */
+const PAGE_MARGIN = 48
+
 export default function PdfView({
   data,
   path,
@@ -36,6 +39,8 @@ export default function PdfView({
   const textRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLElement>(null)
+  // Size of the reading area; 100% zoom fits a whole page inside it.
+  const [area, setArea] = useState<{ width: number; height: number } | null>(null)
   const shownRef = useRef({ doc, pageNum, zoom })
   shownRef.current = { doc, pageNum, zoom }
   const savePosition = useCallback(
@@ -118,8 +123,23 @@ export default function PdfView({
     }
   }, [data, initialPosition])
 
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const measure = (): void =>
+      setArea((a) =>
+        a?.width === el.clientWidth && a.height === el.clientHeight
+          ? a
+          : { width: el.clientWidth, height: el.clientHeight }
+      )
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   useEffect(() => {
-    if (!doc) return
+    if (!doc || !area) return
     setRendered(null)
     let cancelled = false
     let task: ReturnType<typeof renderPdfPage> | undefined
@@ -141,7 +161,13 @@ export default function PdfView({
         const canvas = canvasRef.current
         const textContainer = textRef.current
         if (!canvas || !textContainer) return
-        task = renderPdfPage(page, canvas, textContainer, zoom)
+        // The page's own size sets the fit, so mixed page sizes each fill the area.
+        const natural = page.getViewport({ scale: 1 })
+        const fit = Math.min(
+          (area.width - PAGE_MARGIN) / natural.width,
+          (area.height - PAGE_MARGIN) / natural.height
+        )
+        task = renderPdfPage(page, canvas, textContainer, zoom * Math.max(fit, 0.1))
         const layer = await task.promise
         if (!cancelled && layer) setRendered({ page: pageNum, zoom, layer })
       } catch (err) {
@@ -153,7 +179,7 @@ export default function PdfView({
       task?.cancel()
       clearSelection()
     }
-  }, [doc, pageNum, zoom])
+  }, [doc, pageNum, zoom, area])
 
   const changePage = (delta: number): void => {
     navigate(pageNum + delta)
