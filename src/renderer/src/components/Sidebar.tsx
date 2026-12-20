@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import BookmarkList from './BookmarkList'
-import TreeGuides, { outlineGuides } from './TreeGuides'
+import TreeGuides, { outlineGuides, treeIndent } from './TreeGuides'
 import FileTree from './FileTree'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import {
@@ -248,7 +248,7 @@ export default function Sidebar({
                 aria-current={h.id === activeHeadingId ? 'location' : undefined}
                 title={h.text}
                 className="sidebar-row truncate"
-                style={{ paddingLeft: `${0.75 + (h.level - minLevel) * 0.75}rem` }}
+                style={{ paddingLeft: treeIndent(h.level - minLevel) }}
               >
                 <TreeGuides continues={guides[i]} />
                 {h.text || t('viewer.untitledHeading')}

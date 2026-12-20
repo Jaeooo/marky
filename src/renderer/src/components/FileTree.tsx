@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FolderEntry, FolderMatch } from '../../../shared/folder'
-import TreeGuides from './TreeGuides'
+import TreeGuides, { treeIndent } from './TreeGuides'
 import { Button, TextInput } from './ui'
 
 interface Props {
@@ -69,11 +69,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
     if (entries === undefined) return []
     if (entries === null || entries.length === 0) {
       return [
-        <li
-          key={`${dir}-note`}
-          className="sidebar-note"
-          style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
-        >
+        <li key={`${dir}-note`} className="sidebar-note" style={{ paddingLeft: treeIndent(depth) }}>
           {t(entries === null ? 'viewer.folderUnreadable' : 'viewer.folderEmpty')}
         </li>
       ]
@@ -89,7 +85,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
             aria-expanded={entry.directory ? open.has(entry.path) : undefined}
             title={entry.path}
             className="sidebar-row truncate"
-            style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
+            style={{ paddingLeft: treeIndent(depth) }}
           >
             <TreeGuides continues={flags} />
             {entry.directory ? (open.has(entry.path) ? '▾ ' : '▸ ') : ''}

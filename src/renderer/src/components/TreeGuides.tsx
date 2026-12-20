@@ -36,3 +36,7 @@ export function outlineGuides(levels: number[]): boolean[][] {
     })
   )
 }
+
+/** Left padding of a row at `depth`: the row inset plus one indent step per level. */
+export const treeIndent = (depth: number): string =>
+  `calc(var(--sidebar-row-inset) + ${depth} * var(--tree-indent))`

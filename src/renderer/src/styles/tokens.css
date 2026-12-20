@@ -38,6 +38,8 @@
      so the first icon's glyph lines up with the 12px text inset of the rows below it. */
   --sidebar-inset: var(--space-2);
   --sidebar-row-inset: var(--space-3);
+  /* One level of a tree (outline, folders): the width of a branch-line column. */
+  --tree-indent: var(--space-4);
 
   /* Rem counts also let the settings preview share the document's width ratios. */
   --document-width-narrow: 48;

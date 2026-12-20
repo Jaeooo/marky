@@ -55,7 +55,7 @@
 
   .tree-col {
     @apply relative;
-    width: var(--space-3);
+    width: var(--tree-indent);
   }
 
   .tree-col::before {
