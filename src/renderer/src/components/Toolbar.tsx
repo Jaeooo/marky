@@ -4,6 +4,7 @@ import type { ZoomAction } from '../../../shared/zoom'
 import type { NavigationDirection, NavigationState } from '../../../shared/navigation'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import {
+  BookmarkPlusIcon,
   Button,
   ChevronLeftIcon,
   IconButton,
@@ -33,6 +34,8 @@ interface Props {
   onToggleSettings: () => void
   showDivider?: boolean
   onFind?: () => void
+  /** Bookmark the reading spot; absent for documents that cannot be bookmarked. */
+  onBookmark?: () => void
   findOpen?: boolean
   navigation?: NavigationState
   onNavigate?: (direction: NavigationDirection) => void
@@ -58,6 +61,7 @@ export default function Toolbar({
   settingsOpen,
   onToggleSettings,
   onFind,
+  onBookmark,
   findOpen = false,
   navigation,
   onNavigate,
@@ -187,6 +191,15 @@ export default function Toolbar({
             title={t('search.openHint', { shortcut: isMac ? '⌘F' : 'Ctrl+F' })}
           >
             <SearchIcon />
+          </IconButton>
+        )}
+        {onBookmark && (
+          <IconButton
+            onClick={onBookmark}
+            label={t('viewer.addBookmarkHere')}
+            title={`${t('viewer.addBookmarkHere')} (${formatShortcut(SHORTCUTS.bookmark, isMac)})`}
+          >
+            <BookmarkPlusIcon />
           </IconButton>
         )}
         <IconButton

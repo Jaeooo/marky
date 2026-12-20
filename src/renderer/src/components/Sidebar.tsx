@@ -3,10 +3,8 @@ import { useTranslation } from 'react-i18next'
 import BookmarkList from './BookmarkList'
 import TreeGuides, { outlineGuides, treeIndent } from './TreeGuides'
 import FileTree from './FileTree'
-import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import {
   BookmarkIcon,
-  BookmarkPlusIcon,
   Button,
   CloseIcon,
   FolderIcon,
@@ -33,8 +31,6 @@ interface Props {
   onTabChange: (tab: SidebarTab) => void
   onPickFolder: () => void
   onCloseFolder: () => void
-  /** A document is open that a bookmark can point into. */
-  canBookmark: boolean
   activeHeadingId: string | null
   onSelect: (id: string) => void
   onToggle: () => void
@@ -60,7 +56,6 @@ export default function Sidebar({
   onTabChange,
   onPickFolder,
   onCloseFolder,
-  canBookmark,
   activeHeadingId,
   onSelect,
   onToggle,
@@ -195,17 +190,6 @@ export default function Sidebar({
           )
         })}
         <span className="flex-1" />
-        {current === 'bookmarks' && (
-          <IconButton
-            size="sm"
-            disabled={!canBookmark}
-            label={t('viewer.addBookmarkHere')}
-            title={`${t('viewer.addBookmarkHere')} (${formatShortcut(SHORTCUTS.bookmark, isMac)})`}
-            onClick={() => void window.marky.addBookmark('')}
-          >
-            <BookmarkPlusIcon />
-          </IconButton>
-        )}
         {current === 'files' && folder !== null && (
           <>
             <IconButton
