@@ -67,6 +67,8 @@ export default function App(): JSX.Element {
   const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // This tab was opened just for settings: leaving them closes it, unless a file took its place.
+  const settingsTabRef = useRef(false)
   // shortcut: kept in localStorage, not in the settings file; move it there if it needs syncing.
   const [pdfSpread, setPdfSpread] = useState(() => localStorage.getItem('pdfSpread') === '1')
   const changeSpread = useCallback((spread: boolean) => {
@@ -200,8 +202,9 @@ export default function App(): JSX.Element {
   }, [applySettings])
 
   useEffect(() => {
-    const offOpen = window.marky.onSettingsOpen(() => {
+    const offOpen = window.marky.onSettingsOpen((dedicated) => {
       setQuickOpen(null)
+      if (dedicated) settingsTabRef.current = true
       setSettingsOpen(true)
     })
     const offClose = window.marky.onSettingsClose(() => setSettingsOpen(false))
@@ -343,6 +346,12 @@ export default function App(): JSX.Element {
 
   const showSidebar = sidebarOpen && headings.length > 0
   const hasDocument = Boolean(file || pdf || html)
+
+  useEffect(() => {
+    if (settingsOpen || !settingsTabRef.current) return
+    settingsTabRef.current = false
+    if (!hasDocument) window.marky.closeSelfTab()
+  }, [settingsOpen, hasDocument])
   const zoom = DOCUMENT_ZOOM_STEPS[zoomIndex]
   const saveReadingScroll = useCallback(
     (position: ReadingPosition) => {
@@ -519,7 +528,11 @@ export default function App(): JSX.Element {
               onFind={hasDocument ? search.openSearch : undefined}
               findOpen={search.isOpen}
               settingsOpen={false}
-              onToggleSettings={() => setSettingsOpen((open) => !open)}
+              onToggleSettings={() =>
+                window.marky.tabbed && !settingsOpen
+                  ? window.marky.requestSettings()
+                  : setSettingsOpen((open) => !open)
+              }
             />
           )}
 

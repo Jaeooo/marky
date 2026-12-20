@@ -34,7 +34,7 @@ export interface HtmlPayload {
 type Unsubscribe = () => void
 
 export interface TabsState {
-  tabs: { id: number; path: string | null }[]
+  tabs: { id: number; path: string | null; settings: boolean }[]
   activeId: number
   navigation: NavigationState
   maximized: boolean
@@ -107,8 +107,13 @@ const api = {
   },
   /** Settings needs room: a compact home window grows to the size setting. */
   growWindow: (): void => ipcRenderer.send('window:grow'),
-  onSettingsOpen: (cb: () => void): Unsubscribe => {
-    const listener = (): void => cb()
+  /** Windows: open settings in a tab of their own. */
+  requestSettings: (): void => ipcRenderer.send('settings:request'),
+  /** Close this tab (a settings tab with nothing else in it). */
+  closeSelfTab: (): void => ipcRenderer.send('tabs:close-self'),
+  /** `dedicated`: this tab was made for the settings page. */
+  onSettingsOpen: (cb: (dedicated: boolean) => void): Unsubscribe => {
+    const listener = (_e: unknown, dedicated: boolean): void => cb(dedicated === true)
     ipcRenderer.on('settings:open', listener)
     return () => ipcRenderer.removeListener('settings:open', listener)
   },

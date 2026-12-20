@@ -114,7 +114,11 @@ export default function TabBar(): JSX.Element {
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {
             const active = tab.id === state.activeId
-            const title = tab.path ? fileName(tab.path) : t('tabs.untitled')
+            const title = tab.settings
+              ? t('settings.title')
+              : tab.path
+                ? fileName(tab.path)
+                : t('tabs.untitled')
             return (
               <div
                 key={tab.id}

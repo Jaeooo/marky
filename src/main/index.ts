@@ -305,6 +305,8 @@ function watchFile(doc: WebContents, filePath: string): void {
 const readyDocs = new Set<number>()
 const pendingFiles = new Map<number, string>()
 const pendingSettings = new Set<number>()
+/** Tabs made to hold the settings page; closing the page closes the tab. */
+const settingsTabs = new Set<number>()
 
 /** Open a file in a document renderer now, or as soon as it is listening. */
 function openInDoc(doc: WebContents, filePath: string): void {
@@ -535,6 +537,19 @@ function navigateDocument(doc: WebContents, direction: NavigationDirection): voi
 }
 
 function openSettings(): void {
+  // Windows: settings get a tab of their own, or the one that already has them.
+  const focused = BrowserWindow.getFocusedWindow()
+  const strip = TABBED && focused ? tabStrips.get(focused.id) : undefined
+  if (focused && strip) {
+    const open = strip.views.find((view) => documentViews.get(view.webContents.id)?.settingsOpen)
+    if (open) activateTab(open.webContents)
+    else {
+      const doc = addTab(focused)
+      settingsTabs.add(doc.id)
+      pendingSettings.add(doc.id)
+    }
+    return
+  }
   const doc = focusedOrNewDoc()
   if (!readyDocs.has(doc.id)) {
     pendingSettings.add(doc.id)
@@ -546,7 +561,7 @@ function openSettings(): void {
     win.show()
     win.focus()
   }
-  doc.send('settings:open')
+  doc.send('settings:open', false)
 }
 
 /** Resolve Markdown's relative links against the document, not the app's URL. */
@@ -787,6 +802,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     readyDocs.delete(id)
     pendingFiles.delete(id)
     pendingSettings.delete(id)
+    settingsTabs.delete(id)
   })
 
   doc.setWindowOpenHandler(({ url }) => {
@@ -924,7 +940,8 @@ function syncTabs(win: BrowserWindow | undefined): void {
   win.webContents.send('tabs:updated', {
     tabs: strip.views.map((view) => ({
       id: view.webContents.id,
-      path: openDocs.get(view.webContents.id) ?? null
+      path: openDocs.get(view.webContents.id) ?? null,
+      settings: Boolean(documentViews.get(view.webContents.id)?.settingsOpen)
     })),
     activeId: active.id,
     navigation: navigationState(active),
@@ -1301,7 +1318,7 @@ app.whenReady().then(() => {
       openInDoc(doc, queued)
     }
     doc.send('navigation:updated', navigation.get(doc.id)?.state ?? EMPTY_NAVIGATION)
-    if (pendingSettings.delete(doc.id)) doc.send('settings:open')
+    if (pendingSettings.delete(doc.id)) doc.send('settings:open', settingsTabs.has(doc.id))
   })
 
   ipcMain.handle('file:open', async (e, p: unknown) => {
@@ -1440,6 +1457,13 @@ app.whenReady().then(() => {
   ipcMain.on('tabs:close', (e, id: unknown) => {
     const doc = tabById(senderTabBar(e), id)
     if (doc) closeTab(doc)
+  })
+  ipcMain.on('settings:request', (e) => {
+    if (senderDoc(e)) openSettings()
+  })
+  ipcMain.on('tabs:close-self', (e) => {
+    const doc = senderDoc(e)
+    if (doc && TABBED) closeTab(doc)
   })
   ipcMain.on('tabs:command', (e, command: unknown) => {
     const win = senderTabBar(e)
