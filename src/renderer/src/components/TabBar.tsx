@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TabsState, ThemeState } from '../../../preload'
+import type { TabsState } from '../../../preload'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import { applyRootTheme } from '../theme'
 import mark from '../../../../build/icon.icon/Assets/artwork.png'
@@ -37,12 +37,25 @@ export default function TabBar(): JSX.Element {
   const history = Boolean(state?.navigation.canGoBack || state?.navigation.canGoForward)
 
   useEffect(() => {
-    const applyTheme = (theme: ThemeState): void => {
+    void window.marky.getTheme().then((theme) => {
       void applyRootTheme(theme)
       setDark(theme.dark)
-    }
-    void window.marky.getTheme().then(applyTheme)
-    const offTheme = window.marky.onThemeUpdated(applyTheme)
+    })
+    const offTheme = window.marky.onThemeUpdated((theme) => {
+      // Keep this bar's circle up until the document below has drawn the new theme,
+      // so both uncover together; the timer covers a document that never says so.
+      const reveal = new Promise<void>((resolve) => {
+        const done = (): void => {
+          offReveal()
+          clearTimeout(timer)
+          resolve()
+        }
+        const offReveal = window.marky.onThemeReveal(done)
+        const timer = setTimeout(done, 2000)
+      })
+      void applyRootTheme(theme, reveal)
+      setDark(theme.dark)
+    })
     const offTabs = window.marky.onTabsUpdated(setState)
     window.marky.tabsReady()
     // A link or file dropped on the bar would otherwise navigate the bar itself away.

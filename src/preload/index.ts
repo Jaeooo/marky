@@ -276,6 +276,12 @@ const api = {
     return () => ipcRenderer.removeListener('theme:updated', listener)
   },
   themePainted: (): void => ipcRenderer.send('theme:painted'),
+  /** Tab bar: the tab below has drawn the new theme. */
+  onThemeReveal: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('theme:reveal', listener)
+    return () => ipcRenderer.removeListener('theme:reveal', listener)
+  },
   onSidebarToggle: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('sidebar:toggle', listener)

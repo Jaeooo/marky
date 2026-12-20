@@ -200,25 +200,9 @@ function broadcastTheme(dark?: boolean): void {
   const key = JSON.stringify(state)
   if (key === lastThemeSent) return
   lastThemeSent = key
-  for (const doc of docWindows.keys()) doc.send('theme:updated', state)
-  // The tab strip is light and repaints at once; hold each window's strip until the
-  // tab showing below it has painted, so header and page change together. Only that
-  // tab counts: a hidden tab answers at once without drawing anything. The timer
-  // covers a tab that never answers.
-  clearTimeout(stripThemeTimer)
-  pendingStripThemes.clear()
-  for (const id of tabStrips.keys()) pendingStripThemes.set(id, state)
-  stripThemeTimer = setTimeout(() => {
-    for (const id of [...pendingStripThemes.keys()]) sendStripTheme(id)
-  }, 1500)
-}
-let stripThemeTimer: NodeJS.Timeout | undefined
-const pendingStripThemes = new Map<number, ThemeState>()
-function sendStripTheme(winId: number): void {
-  const state = pendingStripThemes.get(winId)
-  if (!state) return
-  pendingStripThemes.delete(winId)
-  BrowserWindow.fromId(winId)?.webContents.send('theme:updated', state)
+  // Documents and tab bars start their wipes together; a tab bar then holds its circle
+  // until the tab below it has drawn the new theme ('theme:painted' -> 'theme:reveal').
+  broadcast('theme:updated', state)
 }
 
 /** Push the current theme to the OS, every window's chrome, and the menu. */
@@ -1411,8 +1395,10 @@ app.whenReady().then(() => {
 
   nativeTheme.on('updated', () => broadcastTheme())
   ipcMain.on('theme:painted', (e) => {
+    // Only the tab on screen counts; a hidden tab switches without drawing.
     const win = docWindows.get(e.sender)
-    if (win && activeDoc(win) === e.sender) sendStripTheme(win.id)
+    if (win && tabStrips.has(win.id) && activeDoc(win) === e.sender)
+      win.webContents.send('theme:reveal')
   })
 
   app.on('activate', () => {

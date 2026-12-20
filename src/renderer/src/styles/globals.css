@@ -29,6 +29,15 @@ body,
   transition: none !important;
 }
 
+/* Theme change: a circle in the new theme's color, grown and faded by theme.ts. */
+.theme-wipe {
+  position: fixed;
+  z-index: 2147483647;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
 .hiddenCanvasElement {
   display: none;
 }
