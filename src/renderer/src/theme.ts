@@ -5,8 +5,8 @@ const TAB_BAR_HEIGHT = 40
 
 /**
  * Apply the app theme to the page root; shared by documents and the Windows tab bar.
- * A light/dark change spreads as a circle from the top-right corner, where the theme
- * button sits. Resolves once the new theme is on screen (the circle has started).
+ * A light/dark change spreads as a circle from the window's center. Resolves once the
+ * new theme is on screen (the circle has started).
  */
 export function applyRootTheme(state: ThemeState): Promise<void> {
   const root = document.documentElement
@@ -45,15 +45,18 @@ export function applyRootTheme(state: ThemeState): Promise<void> {
   const transition = document.startViewTransition(apply)
   return transition.ready.then(
     () => {
-      // Same center in window coordinates for the tab bar and the document below it,
-      // so the two views draw one circle.
-      const top = window.marky.tabbed && !window.marky.isTabBar ? -TAB_BAR_HEIGHT : 0
-      const x = window.innerWidth
-      const radius = Math.hypot(window.innerWidth, window.innerHeight - top)
+      // The circle grows from the window's center. The tab bar is the window's own page
+      // and spans the whole window; a document view starts below it. Both use the same
+      // window point, so the two views draw one circle.
+      const offset = window.marky.tabbed && !window.marky.isTabBar ? TAB_BAR_HEIGHT : 0
+      const windowHeight = window.innerHeight + offset
+      const x = window.innerWidth / 2
+      const y = windowHeight / 2 - offset
+      const radius = Math.hypot(x, windowHeight / 2)
       const style = getComputedStyle(root)
       root.animate(
         {
-          clipPath: [`circle(0px at ${x}px ${top}px)`, `circle(${radius}px at ${x}px ${top}px)`]
+          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`]
         },
         {
           duration: parseFloat(style.getPropertyValue('--duration-theme')),

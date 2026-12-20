@@ -470,14 +470,31 @@ export default function App(): JSX.Element {
   }, [hasDocument, settingsOpen, mediaPreview, quickOpen, changeZoom])
 
   useEffect(() => {
-    window.marky.updateDocumentView({
+    const state = {
       zoom,
       hasHeadings: Boolean((file || pdf) && headings.length),
       hasFolder: folder !== null,
       sidebarOpen,
       sidebarWidth,
       settingsOpen
+    }
+    // Report after this page has drawn the change: the Windows tab bar follows the
+    // sidebar from this report and, being light, would otherwise redraw first.
+    // The timer covers a hidden tab, where animation frames do not run.
+    let sent = false
+    const send = (): void => {
+      if (sent) return
+      sent = true
+      window.marky.updateDocumentView(state)
+    }
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(send)
     })
+    const timer = setTimeout(send, 100)
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
   }, [zoom, file, pdf, headings.length, folder, sidebarOpen, sidebarWidth, settingsOpen])
 
   useEffect(() => {
