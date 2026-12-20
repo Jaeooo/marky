@@ -92,7 +92,7 @@
     "sidebarBookmarks": "Bookmarks",
     "addBookmarkHere": "Bookmark this spot",
     "removeBookmark": "Remove bookmark",
-    "noBookmarks": "No bookmarks yet. Press {{shortcut}} while reading.",
+    "noBookmarks": "No bookmarks yet.\nPress {{shortcut}} while reading.",
     "searchFolderEmpty": "No matches.",
     "folderUnreadable": "This folder cannot be read.",
     "previousImage": "Previous image",

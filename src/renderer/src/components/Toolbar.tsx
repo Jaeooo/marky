@@ -202,27 +202,32 @@ export default function Toolbar({
             <BookmarkPlusIcon />
           </IconButton>
         )}
-        <IconButton
-          onClick={onToggleTheme}
-          className="document-toolbar-secondary"
-          label={dark ? t('viewer.lightMode') : t('viewer.darkMode')}
-          title={
-            dark
-              ? t('viewer.lightModeHint', { shortcut: '⌘⇧L' })
-              : t('viewer.darkModeHint', { shortcut: '⌘⇧L' })
-          }
-        >
-          {dark ? <SunIcon /> : <MoonIcon />}
-        </IconButton>
-        <IconButton
-          onClick={onToggleSettings}
-          className="document-toolbar-secondary"
-          label={t('settings.title')}
-          aria-pressed={settingsOpen}
-          title={t('settings.openHint', { shortcut: isMac ? '⌘,' : 'Ctrl+,' })}
-        >
-          <SettingsIcon />
-        </IconButton>
+        {/* Windows: theme and settings sit in the tab bar, beside the window controls. */}
+        {!window.marky.tabbed && (
+          <>
+            <IconButton
+              onClick={onToggleTheme}
+              className="document-toolbar-secondary"
+              label={dark ? t('viewer.lightMode') : t('viewer.darkMode')}
+              title={
+                dark
+                  ? t('viewer.lightModeHint', { shortcut: '⌘⇧L' })
+                  : t('viewer.darkModeHint', { shortcut: '⌘⇧L' })
+              }
+            >
+              {dark ? <SunIcon /> : <MoonIcon />}
+            </IconButton>
+            <IconButton
+              onClick={onToggleSettings}
+              className="document-toolbar-secondary"
+              label={t('settings.title')}
+              aria-pressed={settingsOpen}
+              title={t('settings.openHint', { shortcut: isMac ? '⌘,' : 'Ctrl+,' })}
+            >
+              <SettingsIcon />
+            </IconButton>
+          </>
+        )}
       </div>
     </header>
   )

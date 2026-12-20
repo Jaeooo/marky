@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TabsState } from '../../../preload'
+import type { TabsState, ThemeState } from '../../../preload'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import { applyRootTheme } from '../theme'
 import mark from '../../../../build/icon.icon/Assets/artwork.png'
@@ -10,9 +10,12 @@ import {
   FileSearchIcon,
   FolderIcon,
   IconButton,
+  MoonIcon,
   WindowControls,
   PlusIcon,
-  SidebarIcon
+  SettingsIcon,
+  SidebarIcon,
+  SunIcon
 } from './ui'
 
 const drag = { WebkitAppRegion: 'drag' } as CSSProperties
@@ -28,13 +31,18 @@ const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path
 export default function TabBar(): JSX.Element {
   const { t } = useTranslation()
   const [state, setState] = useState<TabsState | null>(null)
+  const [dark, setDark] = useState(false)
   // The home screen has no outline or document search, so their buttons step aside.
   const home = Boolean(state && !state.tabs.find((tab) => tab.id === state.activeId)?.path)
   const history = Boolean(state?.navigation.canGoBack || state?.navigation.canGoForward)
 
   useEffect(() => {
-    void window.marky.getTheme().then(applyRootTheme)
-    const offTheme = window.marky.onThemeUpdated(applyRootTheme)
+    const applyTheme = (theme: ThemeState): void => {
+      applyRootTheme(theme)
+      setDark(theme.dark)
+    }
+    void window.marky.getTheme().then(applyTheme)
+    const offTheme = window.marky.onThemeUpdated(applyTheme)
     const offTabs = window.marky.onTabsUpdated(setState)
     window.marky.tabsReady()
     // A link or file dropped on the bar would otherwise navigate the bar itself away.
@@ -189,6 +197,22 @@ export default function TabBar(): JSX.Element {
               <FileSearchIcon />
             </IconButton>
           )}
+          {/* App-wide controls live here; the document toolbar keeps only document controls. */}
+          <IconButton
+            label={dark ? t('viewer.lightMode') : t('viewer.darkMode')}
+            title={`${t('menu.toggleTheme')} (${formatShortcut(SHORTCUTS.theme, false)})`}
+            onClick={() => window.marky.tabCommand('theme')}
+          >
+            {dark ? <SunIcon /> : <MoonIcon />}
+          </IconButton>
+          <IconButton
+            label={t('settings.title')}
+            title={t('settings.openHint', { shortcut: 'Ctrl+,' })}
+            aria-pressed={Boolean(state?.tabs.find((tab) => tab.id === state.activeId)?.settings)}
+            onClick={() => window.marky.tabCommand('settings')}
+          >
+            <SettingsIcon />
+          </IconButton>
         </div>
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowControls

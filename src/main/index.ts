@@ -179,9 +179,13 @@ function themeState(): ThemeState {
  * equivalent in acrylic. Elsewhere the window simply stays see-through and
  * the renderer's alpha is all there is.
  */
+const appliedMaterial = new WeakMap<BrowserWindow, boolean>()
 function applyWindowMaterial(win: BrowserWindow): void {
   if (isDocumentOutputWindow(win)) return
   const clear = settings.theme === 'clear'
+  // Each call makes the OS recompose the window; skip it for light <-> dark.
+  if (appliedMaterial.get(win) === clear) return
+  appliedMaterial.set(win, clear)
   if (process.platform === 'darwin') {
     win.setVibrancy(clear ? 'under-window' : null)
   } else if (process.platform === 'win32') {
@@ -196,16 +200,32 @@ function broadcastTheme(): void {
   const key = JSON.stringify(state)
   if (key === lastThemeSent) return
   lastThemeSent = key
-  broadcast('theme:updated', state)
+  for (const doc of docWindows.keys()) doc.send('theme:updated', state)
+  // The tab strip is light and repaints at once; hold it until a document has painted
+  // so the header and the page change together (timer: no document, or a slow one).
+  clearTimeout(stripThemeTimer)
+  const sendStrips = (): void => {
+    clearTimeout(stripThemeTimer)
+    pendingStripTheme = undefined
+    for (const id of tabStrips.keys())
+      BrowserWindow.fromId(id)?.webContents.send('theme:updated', state)
+  }
+  pendingStripTheme = sendStrips
+  stripThemeTimer = setTimeout(sendStrips, 300)
 }
+let stripThemeTimer: NodeJS.Timeout | undefined
+let pendingStripTheme: (() => void) | undefined
 
 /** Push the current theme to the OS, every window's chrome, and the menu. */
 function applyTheme(): void {
   nativeTheme.themeSource = settings.theme === 'clear' ? settings.clearAppearance : settings.theme
-  for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
   broadcastTheme()
-  rebuildMenu()
-  syncDocumentMenu()
+  for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
+  // Menu work is not needed for the new colors; keep it off the repaint path.
+  setImmediate(() => {
+    rebuildMenu()
+    syncDocumentMenu()
+  })
 }
 
 function updateSettings(patch: Partial<AppSettings>): AppSettings {
@@ -1359,7 +1379,9 @@ app.whenReady().then(() => {
     else if (command === 'quick-open' && readyDocs.has(doc.id)) {
       doc.focus()
       doc.send('recent:quick-open')
-    } else if (command === 'minimize') win.minimize()
+    } else if (command === 'theme') toggleTheme()
+    else if (command === 'settings') openSettings()
+    else if (command === 'minimize') win.minimize()
     else if (command === 'maximize') {
       if (win.isMaximized()) win.unmaximize()
       else win.maximize()
@@ -1372,6 +1394,7 @@ app.whenReady().then(() => {
   })
 
   nativeTheme.on('updated', broadcastTheme)
+  ipcMain.on('theme:painted', () => pendingStripTheme?.())
 
   app.on('activate', () => {
     if (docWindows.size === 0) createWindow()

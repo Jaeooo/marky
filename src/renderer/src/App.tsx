@@ -211,6 +211,8 @@ export default function App(): JSX.Element {
   const applyTheme = useCallback((state: ThemeState) => {
     setTheme(state)
     applyRootTheme(state)
+    // Tell main the page has painted so the tab strip can switch in the same frame.
+    requestAnimationFrame(() => requestAnimationFrame(() => window.marky.themePainted()))
   }, [])
 
   useEffect(() => {

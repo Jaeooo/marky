@@ -52,6 +52,8 @@ export type TabCommand =
   | 'sidebar'
   | 'open-folder'
   | 'quick-open'
+  | 'theme'
+  | 'settings'
   | 'minimize'
   | 'maximize'
   | 'close'
@@ -273,6 +275,7 @@ const api = {
     ipcRenderer.on('theme:updated', listener)
     return () => ipcRenderer.removeListener('theme:updated', listener)
   },
+  themePainted: (): void => ipcRenderer.send('theme:painted'),
   onSidebarToggle: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('sidebar:toggle', listener)

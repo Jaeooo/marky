@@ -89,7 +89,7 @@
     "sidebarBookmarks": "북마크",
     "addBookmarkHere": "여기에 북마크",
     "removeBookmark": "북마크 삭제",
-    "noBookmarks": "북마크가 없습니다. 읽는 중에 {{shortcut}}를 누르세요.",
+    "noBookmarks": "북마크가 없습니다.\n읽는 중에 {{shortcut}}를 누르세요.",
     "searchFolderEmpty": "일치하는 항목이 없습니다.",
     "folderUnreadable": "이 폴더를 읽을 수 없습니다.",
     "previousImage": "이전 이미지",

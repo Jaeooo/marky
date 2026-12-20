@@ -87,7 +87,7 @@
   }
 
   .sidebar-note {
-    @apply py-2 text-ui-caption text-muted;
+    @apply whitespace-pre-line py-2 text-ui-caption text-muted;
     padding-inline: var(--sidebar-row-inset);
   }
 
