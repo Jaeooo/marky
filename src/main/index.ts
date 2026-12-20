@@ -47,6 +47,7 @@ import { ReadingPositions } from './reading-positions'
 import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
+import { listFolder } from './folder-listing'
 import { clearConverted, CONVERT_EXTENSIONS, convertToHtml } from './convert'
 import { homeBounds, normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
@@ -610,6 +611,7 @@ function showDocumentContextMenu(
   const view = documentViews.get(doc.id) ?? {
     zoom: 1,
     hasHeadings: false,
+    hasFolder: false,
     sidebarOpen: false,
     sidebarWidth: 0,
     settingsOpen: false
@@ -963,7 +965,9 @@ function syncTabs(win: BrowserWindow | undefined): void {
     navigation: navigationState(active),
     maximized: win.isMaximized(),
     sidebarWidth:
-      view?.hasHeadings && view.sidebarOpen && !view.settingsOpen ? view.sidebarWidth : null
+      (view?.hasHeadings || view?.hasFolder) && view.sidebarOpen && !view.settingsOpen
+        ? view.sidebarWidth
+        : null
   })
 }
 
@@ -1146,6 +1150,7 @@ app.whenReady().then(() => {
     if (
       !DOCUMENT_ZOOM_STEPS.includes(state.zoom) ||
       typeof state.hasHeadings !== 'boolean' ||
+      typeof state.hasFolder !== 'boolean' ||
       typeof state.sidebarOpen !== 'boolean' ||
       !Number.isFinite(state.sidebarWidth) ||
       typeof state.settingsOpen !== 'boolean'
@@ -1204,6 +1209,23 @@ app.whenReady().then(() => {
     }
   })
 
+  ipcMain.handle('folder:pick', async (e) => {
+    const doc = senderDoc(e)
+    const win = doc && docWindows.get(doc)
+    if (!win) return null
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      properties: ['openDirectory']
+    })
+    return canceled || !filePaths[0] ? null : resolve(filePaths[0])
+  })
+  ipcMain.handle('folder:list', async (_e, dir: unknown) => {
+    if (typeof dir !== 'string') return []
+    try {
+      return await listFolder(resolve(dir))
+    } catch {
+      return null // gone or unreadable: the sidebar tells the reader
+    }
+  })
   ipcMain.handle('recent:list', () => listRecent())
   ipcMain.handle('recent:open', (e, p: unknown) => {
     const doc = senderDoc(e)

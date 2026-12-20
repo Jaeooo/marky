@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import FileTree from './FileTree'
 import { Button, IconButton, SidebarIcon } from './ui'
 
 export interface Heading {
@@ -8,8 +9,17 @@ export interface Heading {
   level: number
 }
 
+export type SidebarTab = 'files' | 'outline'
+
 interface Props {
   headings: Heading[]
+  /** Folder open in the Files tab, if any. */
+  folder: string | null
+  currentPath: string | null
+  tab: SidebarTab
+  onTabChange: (tab: SidebarTab) => void
+  onPickFolder: () => void
+  onCloseFolder: () => void
   activeHeadingId: string | null
   onSelect: (id: string) => void
   onToggle: () => void
@@ -29,6 +39,12 @@ export const MAX_SIDEBAR_WIDTH = 480
  */
 export default function Sidebar({
   headings,
+  folder,
+  currentPath,
+  tab,
+  onTabChange,
+  onPickFolder,
+  onCloseFolder,
   activeHeadingId,
   onSelect,
   onToggle,
@@ -37,6 +53,9 @@ export default function Sidebar({
   onWidthChange
 }: Props): JSX.Element {
   const { t } = useTranslation()
+  const [refresh, setRefresh] = useState(0)
+  // Files needs a folder and Outline needs headings; with only one of them there is nothing to switch.
+  const showFiles = folder !== null && (tab === 'files' || headings.length === 0)
   const minLevel = Math.min(...headings.map((h) => h.level))
   const draggingRef = useRef(false)
   const listRef = useRef<HTMLUListElement>(null)
@@ -117,23 +136,75 @@ export default function Sidebar({
         </div>
       )}
 
-      <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto pb-3">
-        {headings.map((h, i) => (
-          <li key={`${h.id}-${i}`}>
-            <Button
-              ref={h.id === activeHeadingId ? activeRef : undefined}
-              size="none"
-              onClick={() => onSelect(h.id)}
-              aria-current={h.id === activeHeadingId ? 'location' : undefined}
-              title={h.text}
-              className="block w-full truncate rounded-none px-3 py-1 text-left"
-              style={{ paddingLeft: `${0.75 + (h.level - minLevel) * 0.75}rem` }}
-            >
-              {h.text || t('viewer.untitledHeading')}
-            </Button>
-          </li>
-        ))}
-      </ul>
+      <div className="flex shrink-0 items-center gap-1 px-2 pb-1">
+        {folder === null ? (
+          <Button size="none" className="px-1.5 py-0.5" onClick={onPickFolder}>
+            {t('viewer.openFolderButton')}
+          </Button>
+        ) : (
+          <>
+            {headings.length > 0 && (
+              <>
+                {(['files', 'outline'] as const).map((id) => (
+                  <Button
+                    key={id}
+                    size="none"
+                    onClick={() => onTabChange(id)}
+                    aria-pressed={(id === 'files') === showFiles}
+                    className="rounded-control px-2 py-0.5"
+                  >
+                    {t(id === 'files' ? 'viewer.sidebarFiles' : 'viewer.sidebarOutline')}
+                  </Button>
+                ))}
+              </>
+            )}
+            {showFiles && (
+              <>
+                <span className="min-w-0 flex-1 truncate text-muted" title={folder}>
+                  {headings.length === 0 ? folder.split(/[/\\]/).pop() : ''}
+                </span>
+                <Button
+                  size="none"
+                  className="px-1.5 py-0.5"
+                  onClick={() => setRefresh((n) => n + 1)}
+                >
+                  {t('viewer.refreshFolder')}
+                </Button>
+                <Button size="none" className="px-1.5 py-0.5" onClick={onCloseFolder}>
+                  {t('viewer.closeFolder')}
+                </Button>
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      {showFiles && folder !== null ? (
+        <FileTree
+          root={folder}
+          currentPath={currentPath}
+          refresh={refresh}
+          onOpen={(path) => void window.marky.openPath(path)}
+        />
+      ) : (
+        <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto pb-3">
+          {headings.map((h, i) => (
+            <li key={`${h.id}-${i}`}>
+              <Button
+                ref={h.id === activeHeadingId ? activeRef : undefined}
+                size="none"
+                onClick={() => onSelect(h.id)}
+                aria-current={h.id === activeHeadingId ? 'location' : undefined}
+                title={h.text}
+                className="block w-full truncate rounded-none px-3 py-1 text-left"
+                style={{ paddingLeft: `${0.75 + (h.level - minLevel) * 0.75}rem` }}
+              >
+                {h.text || t('viewer.untitledHeading')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Drag handle: centered on the border, grabbable a couple px either
           side of it. Needs no-drag since it overlaps the draggable strip. */}

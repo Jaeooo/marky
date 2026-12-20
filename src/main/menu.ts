@@ -120,6 +120,13 @@ export function buildMenu(actions: MenuActions): Menu {
           click: () => openFileDialog(focusedOrNewDoc())
         },
         {
+          label: t('menu.openFolder'),
+          click: () => {
+            const doc = focusedDoc()
+            if (doc && isReady(doc)) doc.send('folder:pick-request')
+          }
+        },
+        {
           label: t('quickOpen.title'),
           accelerator: SHORTCUTS.quickOpen,
           click: () => {

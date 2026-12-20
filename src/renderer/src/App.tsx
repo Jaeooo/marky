@@ -27,10 +27,16 @@ const PdfView = lazy(() => import('./components/PdfView'))
 const ImageView = lazy(() => import('./components/ImageView'))
 const HtmlView = lazy(() => import('./components/HtmlView'))
 const SettingsPage = lazy(() => import('./components/SettingsPage'))
-import Sidebar, { type Heading, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH } from './components/Sidebar'
+import Sidebar, {
+  type Heading,
+  type SidebarTab,
+  MIN_SIDEBAR_WIDTH,
+  MAX_SIDEBAR_WIDTH
+} from './components/Sidebar'
 
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
 const SIDEBAR_WIDTH_KEY = 'marky.sidebarWidth'
+const FOLDER_KEY = 'marky.folder'
 const DEFAULT_SIDEBAR_WIDTH = 224
 
 interface OpenFile {
@@ -122,6 +128,22 @@ export default function App(): JSX.Element {
     const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY))
     return saved >= MIN_SIDEBAR_WIDTH && saved <= MAX_SIDEBAR_WIDTH ? saved : DEFAULT_SIDEBAR_WIDTH
   })
+  // shortcut: the folder is remembered in localStorage per app, not per window; move it to settings if windows need their own.
+  const [folder, setFolder] = useState<string | null>(() => localStorage.getItem(FOLDER_KEY))
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('files')
+  const chooseFolder = useCallback(async () => {
+    const picked = await window.marky.pickFolder()
+    if (!picked) return
+    setFolder(picked)
+    setSidebarTab('files')
+    setSidebarOpen(true)
+  }, [])
+  const closeFolder = useCallback(() => setFolder(null), [])
+  useEffect(() => {
+    if (folder) localStorage.setItem(FOLDER_KEY, folder)
+    else localStorage.removeItem(FOLDER_KEY)
+  }, [folder])
+  useEffect(() => window.marky.onFolderPickRequest(() => void chooseFolder()), [chooseFolder])
   const scrollRef = useRef<HTMLDivElement>(null)
   const articleRef = useRef<HTMLElement>(null)
   const markdownSearch = useDocumentSearch({
@@ -347,7 +369,8 @@ export default function App(): JSX.Element {
     if (path) void window.marky.openPath(path)
   }, [])
 
-  const showSidebar = sidebarOpen && headings.length > 0
+  const hasSidebarContent = headings.length > 0 || folder !== null
+  const showSidebar = sidebarOpen && hasSidebarContent
   const hasDocument = Boolean(file || pdf || html)
 
   useEffect(() => {
@@ -399,11 +422,12 @@ export default function App(): JSX.Element {
     window.marky.updateDocumentView({
       zoom,
       hasHeadings: Boolean(file && headings.length),
+      hasFolder: folder !== null,
       sidebarOpen,
       sidebarWidth,
       settingsOpen
     })
-  }, [zoom, file, headings.length, sidebarOpen, sidebarWidth, settingsOpen])
+  }, [zoom, file, headings.length, folder, sidebarOpen, sidebarWidth, settingsOpen])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
@@ -491,6 +515,12 @@ export default function App(): JSX.Element {
         {showSidebar && (
           <Sidebar
             headings={headings}
+            folder={folder}
+            currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
+            tab={sidebarTab}
+            onTabChange={setSidebarTab}
+            onPickFolder={() => void chooseFolder()}
+            onCloseFolder={closeFolder}
             activeHeadingId={activeHeadingId}
             onSelect={scrollToHeading}
             onToggle={toggleSidebar}
@@ -515,7 +545,7 @@ export default function App(): JSX.Element {
               dark={theme.dark}
               isMac={isMac}
               onToggleTheme={toggleTheme}
-              showSidebarToggle={!showSidebar && headings.length > 0}
+              showSidebarToggle={!showSidebar && hasSidebarContent}
               reserveLeftInset={!showSidebar}
               onToggleSidebar={toggleSidebar}
               navigation={navigation}

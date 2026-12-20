@@ -5,6 +5,7 @@ import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
+import type { FolderEntry } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
 export type { ThemeMode, ThemeState } from '../shared/settings'
@@ -164,6 +165,17 @@ const api = {
     const listener = (_e: unknown, hash: string): void => cb(hash)
     ipcRenderer.on('document:open-anchor', listener)
     return () => ipcRenderer.removeListener('document:open-anchor', listener)
+  },
+
+  /** Folder shown in the sidebar: pick one, list one level of it, hear File → Open Folder. */
+  pickFolder: (): Promise<string | null> => ipcRenderer.invoke('folder:pick'),
+  /** `null` when the folder is gone or unreadable. */
+  listFolder: (dir: string): Promise<FolderEntry[] | null> =>
+    ipcRenderer.invoke('folder:list', dir),
+  onFolderPickRequest: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('folder:pick-request', listener)
+    return () => ipcRenderer.removeListener('folder:pick-request', listener)
   },
 
   listRecent: (): Promise<RecentEntry[]> => ipcRenderer.invoke('recent:list'),

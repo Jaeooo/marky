@@ -1,6 +1,8 @@
 export interface DocumentViewState {
   zoom: number
   hasHeadings: boolean
+  /** A folder is open in the sidebar. */
+  hasFolder: boolean
   sidebarOpen: boolean
   /** Outline width in CSS px; Windows' tab bar lines its left column up with it. */
   sidebarWidth: number
