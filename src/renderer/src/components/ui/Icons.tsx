@@ -119,6 +119,38 @@ export function SpreadIcon(props: IconProps): JSX.Element {
   )
 }
 
+/** Fit the whole page in the window (arrows pointing up and down in a page). */
+export function FitPageIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <rect x="4" y="2" width="8" height="12" rx="1" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="m6.5 6 1.5-1.5L9.5 6m-3 4L8 11.5 9.5 10"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** Fit the page to the window's width. */
+export function FitWidthIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <rect x="2" y="4" width="12" height="8" rx="1" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M6 6.5 4.5 8 6 9.5m4-3L11.5 8 10 9.5"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function ChevronLeftIcon(props: IconProps): JSX.Element {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

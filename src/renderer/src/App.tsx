@@ -74,6 +74,13 @@ export default function App(): JSX.Element {
     localStorage.setItem('pdfSpread', spread ? '1' : '0')
   }, [])
   useEffect(() => window.marky.onPdfSpread(changeSpread), [changeSpread])
+  const [pdfFit, setPdfFit] = useState<'page' | 'width'>(() =>
+    localStorage.getItem('pdfFit') === 'width' ? 'width' : 'page'
+  )
+  const changeFit = useCallback((fit: 'page' | 'width') => {
+    setPdfFit(fit)
+    localStorage.setItem('pdfFit', fit)
+  }, [])
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [quickOpen, setQuickOpen] = useState<{
     trigger: HTMLElement | null
@@ -539,6 +546,8 @@ export default function App(): JSX.Element {
                 zoom={zoom}
                 spread={pdfSpread}
                 onSpreadChange={changeSpread}
+                fit={pdfFit}
+                onFitChange={changeFit}
                 suspended={settingsOpen}
                 onSearchChange={handleEmbeddedSearchChange}
               />

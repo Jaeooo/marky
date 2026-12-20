@@ -4,6 +4,8 @@ export { Badge, Kbd } from './Display'
 export {
   ChevronLeftIcon,
   CloseIcon,
+  FitPageIcon,
+  FitWidthIcon,
   MinusIcon,
   PinIcon,
   PlusIcon,

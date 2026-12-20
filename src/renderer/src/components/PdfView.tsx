@@ -6,7 +6,7 @@ import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import type { DocumentSearchController } from '../search/search-controller'
-import { ChevronLeftIcon, IconButton, SpreadIcon } from './ui'
+import { ChevronLeftIcon, FitPageIcon, FitWidthIcon, IconButton, SpreadIcon } from './ui'
 import './PdfView.css'
 
 interface Props {
@@ -16,6 +16,9 @@ interface Props {
   /** Show two pages side by side, (1, 2), (3, 4)... */
   spread: boolean
   onSpreadChange: (spread: boolean) => void
+  /** What 100% means: the whole page in view, or the page as wide as the window. */
+  fit: 'page' | 'width'
+  onFitChange: (fit: 'page' | 'width') => void
   initialPosition?: ReadingPosition
   suspended: boolean
   onSearchChange: (path: string, search: DocumentSearchController) => void
@@ -32,6 +35,8 @@ export default function PdfView({
   zoom,
   spread,
   onSpreadChange,
+  fit: fitMode,
+  onFitChange,
   initialPosition,
   suspended,
   onSearchChange
@@ -192,10 +197,9 @@ export default function PdfView({
         const natural = pages.map((page) => page.getViewport({ scale: 1 }))
         const width = natural.reduce((sum, v) => sum + v.width, 0)
         const height = Math.max(...natural.map((v) => v.height))
-        const fit = Math.min(
-          (area.width - PAGE_MARGIN - (pages.length - 1) * PAGE_GAP) / width,
-          (area.height - PAGE_MARGIN) / height
-        )
+        const toWidth = (area.width - PAGE_MARGIN - (pages.length - 1) * PAGE_GAP) / width
+        const fit =
+          fitMode === 'width' ? toWidth : Math.min(toWidth, (area.height - PAGE_MARGIN) / height)
         const scale = zoom * Math.max(fit, 0.1)
         pages.forEach((page, index) => {
           const [canvas, text] = targets[index]
@@ -217,7 +221,7 @@ export default function PdfView({
       tasks.forEach((task) => task.cancel())
       clearSelection()
     }
-  }, [doc, start, hasRight, zoom, area])
+  }, [doc, start, hasRight, zoom, area, fitMode])
 
   const changePage = (delta: number): void => {
     navigate(start + delta * (spread ? 2 : 1))
@@ -255,10 +259,17 @@ export default function PdfView({
         </IconButton>
         <IconButton
           size="sm"
+          onClick={() => onFitChange(fitMode === 'page' ? 'width' : 'page')}
+          label={t(fitMode === 'page' ? 'viewer.fitWidth' : 'viewer.fitPage')}
+          className="ml-3"
+        >
+          {fitMode === 'page' ? <FitWidthIcon /> : <FitPageIcon />}
+        </IconButton>
+        <IconButton
+          size="sm"
           aria-pressed={spread}
           onClick={() => onSpreadChange(!spread)}
           label={t('viewer.twoPages')}
-          className="ml-3"
         >
           <SpreadIcon />
         </IconButton>

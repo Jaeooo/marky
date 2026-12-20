@@ -86,7 +86,9 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "pdfPage": "PDF page {{page}}",
-    "twoPages": "Two pages"
+    "twoPages": "Two pages",
+    "fitWidth": "Fit to width",
+    "fitPage": "Fit to page"
   },
   "navigation": {
     "back": "Go back",
