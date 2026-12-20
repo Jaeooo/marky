@@ -68,8 +68,8 @@ export function windowBounds(
 
 /** The home screen's compact size, centered; the window grows to the setting once a file opens. */
 export function homeBounds(area: Rect): Rect {
-  const width = Math.min(area.width, 880)
-  const height = Math.min(area.height, 640)
+  const width = Math.min(area.width, 1000)
+  const height = Math.min(area.height, 740)
   return {
     x: Math.round(area.x + (area.width - width) / 2),
     y: Math.round(area.y + (area.height - height) / 2),

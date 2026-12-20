@@ -13,7 +13,7 @@ function Mark(): JSX.Element {
   return (
     <span
       aria-hidden="true"
-      className="block h-20 w-20 bg-current"
+      className="block h-28 w-28 bg-current"
       style={{
         mask: `url(${mark}) center / contain no-repeat`,
         // Icon Composer moves the 1024px artwork up by 28px.
