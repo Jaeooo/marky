@@ -1360,7 +1360,8 @@ app.whenReady().then(() => {
   })
   ipcMain.on('tabs:close', (e, id: unknown) => {
     const doc = tabById(senderTabBar(e), id)
-    if (doc) closeTab(doc)
+    // Same as Ctrl+W: a tab with a document goes home first; a home tab closes.
+    if (doc) closeOrHome(doc)
   })
   ipcMain.on('settings:request', (e) => {
     if (senderDoc(e)) openSettings()
