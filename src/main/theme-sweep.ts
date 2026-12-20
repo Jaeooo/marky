@@ -1,5 +1,5 @@
 import { BrowserWindow, WebContentsView, systemPreferences } from 'electron'
-import type { WebContents } from 'electron'
+import type { NativeImage, WebContents } from 'electron'
 
 /**
  * Windows theme change, animated once for the whole window.
@@ -21,7 +21,7 @@ const PAINT_TIMEOUT_MS = 1000
 
 const OVERLAY_HTML = `<!doctype html><html><body style="margin:0;overflow:hidden;background:transparent">
 <div id="w" style="position:fixed;inset:0">
-<img id="a" style="position:absolute;left:0;top:0;width:100vw;height:100vh">
+<img id="a" style="position:absolute;left:0;top:0;width:100vw;height:${TAB_BAR_HEIGHT}px">
 <img id="b" style="position:absolute;left:0;top:${TAB_BAR_HEIGHT}px;width:100vw;height:calc(100vh - ${TAB_BAR_HEIGHT}px)">
 </div>
 <script>
@@ -38,6 +38,29 @@ window.sweep = (duration, easing) =>
   w.animate({ clipPath: ['inset(0 0 0 0)', 'inset(0 0 0 100%)'] }, { duration, easing, fill: 'forwards' })
     .finished.then(() => true)
 </script></body></html>`
+
+/**
+ * Longest wait for the overlay to show the picture. Its frames stop when Windows
+ * finds the window covered by others; a switch then goes ahead without the sweep
+ * instead of waiting for frames that never come.
+ */
+const SHOW_TIMEOUT_MS = 250
+
+/** Rejects when `promise` takes longer than `ms`. */
+function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timed out')), ms)
+  })
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer))
+}
+
+/** No see-through pixels (the clear theme has them), judged from every 101st pixel. */
+function isOpaque(image: NativeImage): boolean {
+  const pixels = image.toBitmap()
+  for (let i = 3; i < pixels.length; i += 4 * 101) if (pixels[i] !== 255) return false
+  return true
+}
 
 const overlays = new Map<number, WebContentsView>()
 const sweeping = new Set<number>()
@@ -118,12 +141,24 @@ export async function coverForTheme(
     sweeping.delete(win.id)
   }
   try {
-    const [bar, page] = await Promise.all([win.webContents.capturePage(), doc.capturePage()])
     const [width, height] = win.getContentSize()
+    // Only the tab bar's strip shows; the page below it is transparent. Measured on a
+    // 3456×1884 window: PNG for both full captures took ~250ms to encode, this ~26ms.
+    // The document capture is opaque, so JPEG loses nothing that matters for 400ms.
+    const [bar, page] = await Promise.all([
+      win.webContents.capturePage({ x: 0, y: 0, width, height: TAB_BAR_HEIGHT }),
+      doc.capturePage()
+    ])
+    const pageUrl = isOpaque(page)
+      ? `data:image/jpeg;base64,${page.toJPEG(92).toString('base64')}`
+      : page.toDataURL()
     view.setBounds({ x: 0, y: 0, width, height })
     win.contentView.addChildView(view)
-    await view.webContents.executeJavaScript(
-      `show(${JSON.stringify(bar.toDataURL())}, ${JSON.stringify(page.toDataURL())})`
+    await within(
+      view.webContents.executeJavaScript(
+        `show(${JSON.stringify(bar.toDataURL())}, ${JSON.stringify(pageUrl)})`
+      ),
+      SHOW_TIMEOUT_MS
     )
   } catch {
     finish()
@@ -135,7 +170,10 @@ export async function coverForTheme(
     try {
       await painted
       if (sweeping.has(win.id) && !win.isDestroyed())
-        await view.webContents.executeJavaScript(`sweep(${DURATION_MS}, ${JSON.stringify(EASING)})`)
+        await within(
+          view.webContents.executeJavaScript(`sweep(${DURATION_MS}, ${JSON.stringify(EASING)})`),
+          DURATION_MS + SHOW_TIMEOUT_MS
+        )
     } catch {
       /* the window closed mid-sweep */
     } finally {
