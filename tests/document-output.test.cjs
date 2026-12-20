@@ -139,7 +139,7 @@ test('only the output renderer can read its snapshot or release printing readine
   const event = h.event(window)
   const payload = h.handlers.get('output:document')(event)
   assert.equal(payload.source, '# Output snapshot')
-  assert.equal(payload.baseUrl, 'file:///tmp/source.md')
+  assert.equal(payload.baseUrl, require('node:url').pathToFileURL(resolve('/tmp/source.md')).href)
   assert.equal(payload.lineSpacing, 'relaxed')
   assert.throws(() => h.handlers.get('output:document')({ sender: { id: 9 } }))
   assert.throws(() => h.handlers.get('output:document')({ ...event, senderFrame: {} }))

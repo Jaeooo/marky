@@ -1,0 +1,310 @@
+import { app, BrowserWindow, Menu } from 'electron'
+import type { MenuItemConstructorOptions, WebContents } from 'electron'
+import { SHORTCUTS } from '../shared/shortcuts'
+import { check as checkForUpdates } from './updater'
+import type { DocumentOutputAction } from '../shared/document-output'
+import type { NavigationDirection } from '../shared/navigation'
+import {
+  CLEAR_APPEARANCES,
+  OPACITY_STEP,
+  type AppSettings,
+  type ClearAppearance,
+  type ThemeMode
+} from '../shared/settings'
+
+/** What a menu item can do; the main process owns the state behind each. */
+export interface MenuActions {
+  /** Windows: tabs, and no clear theme. */
+  tabbed: boolean
+  themes: readonly ThemeMode[]
+  settings: () => AppSettings
+  isReady: (doc: WebContents) => boolean
+  newTab: () => void
+  t: (key: string, values?: Record<string, unknown>) => string
+  focusedDoc: () => WebContents | undefined
+  focusedOrNewDoc: () => WebContents
+  canFindDocument: (doc: WebContents | undefined) => boolean
+  canOutputDocument: (doc: WebContents | undefined) => boolean
+  requestDocumentOutput: (doc: WebContents, action: DocumentOutputAction) => void
+  navigateDocument: (doc: WebContents, direction: NavigationDirection) => void
+  openFileDialog: (doc: WebContents) => Promise<void>
+  openSettings: () => void
+  closeOrHome: (doc: WebContents) => void
+  createWindow: () => WebContents
+  toggleTheme: () => void
+  setTheme: (mode: ThemeMode) => void
+  setClearAppearance: (appearance: ClearAppearance) => void
+  adjustOpacity: (delta: number) => void
+}
+
+export function buildMenu(actions: MenuActions): Menu {
+  const {
+    tabbed: TABBED,
+    themes: THEMES,
+    settings: currentSettings,
+    isReady,
+    newTab,
+    t,
+    focusedDoc,
+    focusedOrNewDoc,
+    canFindDocument,
+    canOutputDocument,
+    requestDocumentOutput,
+    navigateDocument,
+    openFileDialog,
+    openSettings,
+    closeOrHome,
+    createWindow,
+    toggleTheme,
+    setTheme,
+    setClearAppearance,
+    adjustOpacity
+  } = actions
+  const isMac = process.platform === 'darwin'
+
+  const template: MenuItemConstructorOptions[] = [
+    ...(isMac
+      ? [
+          {
+            label: app.name,
+            submenu: [
+              { role: 'about' as const },
+              {
+                label: t('settings.menu'),
+                accelerator: SHORTCUTS.settings,
+                click: openSettings
+              },
+              { type: 'separator' as const },
+              {
+                label: t('menu.checkForUpdates'),
+                click: () => void checkForUpdates(true)
+              },
+              { type: 'separator' as const },
+              { role: 'hide' as const },
+              { role: 'hideOthers' as const },
+              { role: 'unhide' as const },
+              { type: 'separator' as const },
+              { role: 'quit' as const }
+            ]
+          }
+        ]
+      : []),
+    {
+      label: t('menu.file'),
+      submenu: [
+        ...(!isMac
+          ? [
+              // Chromium spells the comma key out ("Ctrl+콤마", "Ctrl+Comma"), so the
+              // visible item shows no shortcut and a hidden twin keeps Ctrl+, working.
+              { label: t('settings.menu'), click: openSettings },
+              {
+                label: t('settings.menu'),
+                accelerator: SHORTCUTS.settings,
+                visible: false,
+                click: openSettings
+              },
+              { type: 'separator' as const }
+            ]
+          : []),
+        ...(TABBED
+          ? [{ label: t('menu.newTab'), accelerator: SHORTCUTS.newTab, click: newTab }]
+          : []),
+        {
+          label: t('menu.newWindow'),
+          accelerator: SHORTCUTS.newWindow,
+          click: () => createWindow()
+        },
+        {
+          label: t('menu.open'),
+          accelerator: SHORTCUTS.open,
+          click: () => openFileDialog(focusedOrNewDoc())
+        },
+        {
+          label: t('quickOpen.title'),
+          accelerator: SHORTCUTS.quickOpen,
+          click: () => {
+            const doc = focusedDoc()
+            if (doc && isReady(doc)) doc.send('recent:quick-open')
+          }
+        },
+        { type: 'separator' },
+        {
+          id: 'print-document',
+          label: t('output.print'),
+          accelerator: SHORTCUTS.print,
+          enabled: canOutputDocument(focusedDoc()),
+          click: () => {
+            const doc = focusedDoc()
+            if (doc) requestDocumentOutput(doc, 'print')
+          }
+        },
+        {
+          id: 'export-document-pdf',
+          label: t('output.exportPdf'),
+          enabled: canOutputDocument(focusedDoc()),
+          click: () => {
+            const doc = focusedDoc()
+            if (doc) requestDocumentOutput(doc, 'pdf')
+          }
+        },
+        { type: 'separator' },
+        {
+          label: t('menu.close'),
+          accelerator: SHORTCUTS.close,
+          click: () => {
+            const doc = focusedDoc()
+            if (doc) closeOrHome(doc)
+            else BrowserWindow.getFocusedWindow()?.close()
+          }
+        },
+        ...(isMac
+          ? []
+          : [{ type: 'separator' as const }, { role: 'quit' as const, label: t('menu.exit') }])
+      ]
+    },
+    {
+      label: t('menu.edit'),
+      submenu: [
+        // Explicit labels and keys: Windows shows role items in English with no shortcut.
+        { role: 'cut', label: t('menu.cut'), accelerator: 'CmdOrCtrl+X' },
+        { role: 'copy', label: t('menu.copy'), accelerator: 'CmdOrCtrl+C' },
+        { role: 'paste', label: t('menu.paste'), accelerator: 'CmdOrCtrl+V' },
+        { role: 'selectAll', label: t('menu.selectAll'), accelerator: 'CmdOrCtrl+A' },
+        { type: 'separator' },
+        {
+          id: 'find-document',
+          label: t('search.title'),
+          accelerator: SHORTCUTS.find,
+          enabled: canFindDocument(focusedDoc()),
+          click: () => {
+            const doc = focusedDoc()
+            if (doc && canFindDocument(doc)) doc.send('document:find')
+          }
+        }
+      ]
+    },
+    {
+      label: t('menu.view'),
+      submenu: [
+        {
+          id: 'navigate-back',
+          label: t('navigation.back'),
+          accelerator: SHORTCUTS.back,
+          enabled: false,
+          click: () => {
+            const doc = focusedDoc()
+            if (doc) navigateDocument(doc, 'back')
+          }
+        },
+        {
+          id: 'navigate-forward',
+          label: t('navigation.forward'),
+          accelerator: SHORTCUTS.forward,
+          enabled: false,
+          click: () => {
+            const doc = focusedDoc()
+            if (doc) navigateDocument(doc, 'forward')
+          }
+        },
+        { type: 'separator' },
+        {
+          label: t('menu.toggleSidebar'),
+          accelerator: SHORTCUTS.sidebar,
+          click: () => focusedDoc()?.send('sidebar:toggle')
+        },
+        {
+          label: t('menu.toggleTheme'),
+          accelerator: SHORTCUTS.theme,
+          click: () => toggleTheme()
+        },
+        {
+          label: t('menu.theme'),
+          submenu: THEMES.map((mode) => ({
+            label: t(`menu.themeMode.${mode}`),
+            type: 'radio' as const,
+            checked: currentSettings().theme === mode,
+            click: () => setTheme(mode)
+          }))
+        },
+        {
+          label: t('currentSettings().clearAppearance'),
+          enabled: currentSettings().theme === 'clear',
+          visible: !TABBED,
+          submenu: CLEAR_APPEARANCES.map((appearance) => ({
+            label: t(`currentSettings().themes.${appearance}`),
+            type: 'radio' as const,
+            checked: currentSettings().clearAppearance === appearance,
+            click: () => setClearAppearance(appearance)
+          }))
+        },
+        {
+          label: t('menu.moreTransparent'),
+          accelerator: SHORTCUTS.moreTransparent,
+          enabled: currentSettings().theme === 'clear',
+          visible: !TABBED,
+          click: () => adjustOpacity(-OPACITY_STEP)
+        },
+        {
+          label: t('menu.lessTransparent'),
+          accelerator: SHORTCUTS.lessTransparent,
+          enabled: currentSettings().theme === 'clear',
+          visible: !TABBED,
+          click: () => adjustOpacity(OPACITY_STEP)
+        },
+        { type: 'separator' },
+        {
+          label: t('viewer.zoomReset'),
+          accelerator: SHORTCUTS.zoomReset,
+          click: () => focusedDoc()?.send('document:zoom', 'reset')
+        },
+        {
+          label: t('viewer.zoomIn'),
+          accelerator: SHORTCUTS.zoomIn,
+          click: () => focusedDoc()?.send('document:zoom', 'in')
+        },
+        {
+          label: t('viewer.zoomOut'),
+          accelerator: SHORTCUTS.zoomOut,
+          click: () => focusedDoc()?.send('document:zoom', 'out')
+        },
+        { type: 'separator' },
+        {
+          role: 'togglefullscreen',
+          label: t('menu.fullscreen'),
+          accelerator: isMac ? 'Ctrl+Cmd+F' : 'F11'
+        },
+        ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' as const }])
+      ]
+    },
+    {
+      label: t('menu.window'),
+      submenu: isMac
+        ? [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }]
+        : [
+            { role: 'minimize', label: t('menu.minimize') },
+            // Ctrl+W closes the tab; Alt+F4 is the OS's own, shown here for reference.
+            {
+              role: 'close',
+              label: t('menu.closeWindow'),
+              accelerator: 'Alt+F4',
+              registerAccelerator: false
+            }
+          ]
+    },
+    ...(isMac
+      ? []
+      : [
+          {
+            label: t('menu.help'),
+            submenu: [
+              {
+                label: t('menu.checkForUpdates'),
+                click: (): void => void checkForUpdates(true)
+              }
+            ]
+          }
+        ])
+  ]
+
+  return Menu.buildFromTemplate(template)
+}
