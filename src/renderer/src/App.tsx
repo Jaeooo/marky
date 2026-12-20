@@ -455,6 +455,21 @@ export default function App(): JSX.Element {
     })
   }, [hasDocument, settingsOpen, mediaPreview, quickOpen, changeZoom])
 
+  // Ctrl + wheel (a trackpad pinch arrives the same way) zooms the document, a step at a time.
+  useEffect(() => {
+    let last = 0
+    const onWheel = (event: WheelEvent): void => {
+      if (!event.ctrlKey || !hasDocument || settingsOpen || mediaPreview || quickOpen) return
+      event.preventDefault()
+      const now = performance.now()
+      if (event.deltaY === 0 || now - last < 90) return
+      last = now
+      changeZoom(event.deltaY < 0 ? 'in' : 'out')
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+    return () => window.removeEventListener('wheel', onWheel)
+  }, [hasDocument, settingsOpen, mediaPreview, quickOpen, changeZoom])
+
   useEffect(() => {
     window.marky.updateDocumentView({
       zoom,

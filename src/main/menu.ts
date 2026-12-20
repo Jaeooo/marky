@@ -277,6 +277,13 @@ export function buildMenu(actions: MenuActions): Menu {
           accelerator: SHORTCUTS.zoomIn,
           click: () => focusedDoc()?.send('document:zoom', 'in')
         },
+        // 'Plus' needs Shift on most keyboards, so Ctrl+= and the numpad + zoom in too.
+        ...['CmdOrCtrl+=', 'CmdOrCtrl+numadd'].map((accelerator) => ({
+          label: t('viewer.zoomIn'),
+          accelerator,
+          visible: false,
+          click: () => focusedDoc()?.send('document:zoom', 'in')
+        })),
         {
           label: t('viewer.zoomOut'),
           accelerator: SHORTCUTS.zoomOut,
