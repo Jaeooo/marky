@@ -31,7 +31,8 @@ export function useDocumentSearch({
   const [revision, setRevision] = useState(0)
   // Scroll to the active match only when the reader moved it (typed, pressed Enter);
   // a re-index after a theme switch, resize or late render must not pull the view back.
-  const scrollPending = useRef(false)
+  const [scrollRequest, setScrollRequest] = useState(0)
+  const scrolledFor = useRef(0)
   /** The query `ranges` were found for; typing shows stale ranges until the search runs. */
   const foundFor = useRef('')
 
@@ -43,7 +44,7 @@ export function useDocumentSearch({
 
   const openSearch = useCallback(() => {
     if (!documentKey || suspended) return
-    scrollPending.current = true
+    setScrollRequest((request) => request + 1)
     setSearchKey(documentKey)
     setFocusRequest((request) => request + 1)
   }, [documentKey, suspended])
@@ -66,14 +67,14 @@ export function useDocumentSearch({
   }, [isOpen, suspended, closeSearch])
 
   const updateQuery = useCallback((value: string) => {
-    scrollPending.current = true
+    setScrollRequest((request) => request + 1)
     setQuery(value)
     setActiveIndex(0)
   }, [])
 
   const move = useCallback(
     (direction: 1 | -1) => {
-      scrollPending.current = true
+      setScrollRequest((request) => request + 1)
       setActiveIndex((index) => nextMatchIndex(index, ranges.length, direction))
     },
     [ranges.length]
@@ -151,8 +152,15 @@ export function useDocumentSearch({
       highlight.priority = 1
       CSS.highlights.set(ACTIVE_HIGHLIGHT, highlight)
     }
-    if (isOpen && !suspended && range && scroller && scrollPending.current && foundFor.current === query) {
-      scrollPending.current = false
+    if (
+      isOpen &&
+      !suspended &&
+      range &&
+      scroller &&
+      scrollRequest !== scrolledFor.current &&
+      foundFor.current === query
+    ) {
+      scrolledFor.current = scrollRequest
       const rect = range.getBoundingClientRect()
       const viewport = scroller.getBoundingClientRect()
       scroller.scrollTo({
@@ -169,7 +177,7 @@ export function useDocumentSearch({
     return () => {
       CSS.highlights.delete(ACTIVE_HIGHLIGHT)
     }
-  }, [activeIndex, isOpen, query, ranges, scrollRef, suspended])
+  }, [activeIndex, isOpen, query, ranges, scrollRef, scrollRequest, suspended])
 
   return {
     isOpen,

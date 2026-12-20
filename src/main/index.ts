@@ -174,7 +174,8 @@ function loadSettings(): void {
     // First run keeps the defaults. A damaged file is set aside first, so the next
     // save does not destroy what could still be recovered by hand.
     try {
-      if (existsSync(settingsFilePath)) copyFileSync(settingsFilePath, `${settingsFilePath}.damaged`)
+      if (existsSync(settingsFilePath))
+        copyFileSync(settingsFilePath, `${settingsFilePath}.damaged`)
     } catch {
       /* nothing more to keep */
     }
@@ -399,10 +400,12 @@ function followGuestScroll(doc: WebContents, guest: WebContents): void {
       ? run(`document.scrollingElement?.scrollTo(${position.scrollLeft}, ${position.scrollTop})`)
       : Promise.resolve()
     // Polling starts after the restore, so it never saves the page's first scroll of 0.
-    void restored.catch(() => undefined).then(() => {
-      clearInterval(timer)
-      timer = setInterval(() => void poll(), GUEST_SCROLL_POLL_MS)
-    })
+    void restored
+      .catch(() => undefined)
+      .then(() => {
+        clearInterval(timer)
+        timer = setInterval(() => void poll(), GUEST_SCROLL_POLL_MS)
+      })
   })
   guest.once('destroyed', () => {
     clearInterval(timer)
@@ -868,7 +871,10 @@ function showDocumentContextMenu(
         : undefined,
     outputEnabled: canOutputDocument(doc),
     // Images and media keep no reading position, so they take no bookmark.
-    bookmark: HTML_EXT.test(path) && !PAGE_EXT.test(path) ? undefined : { here: bookmarkHere(doc, pdfPage), page: pdfPage },
+    bookmark:
+      HTML_EXT.test(path) && !PAGE_EXT.test(path)
+        ? undefined
+        : { here: bookmarkHere(doc, pdfPage), page: pdfPage },
     close: () => closeOrHome(doc)
   })
 }
@@ -1237,9 +1243,7 @@ function syncTabs(win: BrowserWindow | undefined): void {
     maximized: win.isMaximized(),
     sidebarWidth:
       // The document reports the sidebar as shown on screen (it may have only Bookmarks).
-      view?.sidebarOpen && !view.settingsOpen
-        ? view.sidebarWidth
-        : null
+      view?.sidebarOpen && !view.settingsOpen ? view.sidebarWidth : null
   })
 }
 

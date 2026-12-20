@@ -104,7 +104,8 @@ export default function App(): JSX.Element {
   const [html, setHtml] = useState<OpenHtml | null>(null)
   // HTML pages, office files and e-books keep a reading position (main follows their
   // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
-  const htmlPage = html !== null && /\.(html?|docx|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i.test(html.path)
+  const htmlPage =
+    html !== null && /\.(html?|docx|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i.test(html.path)
   const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   // A tab made for settings starts on them (no home-screen flash first).
@@ -118,7 +119,10 @@ export default function App(): JSX.Element {
   useEffect(() => window.marky.onPdfContinuous(changeContinuous), [changeContinuous])
   const [pdfFitWidth, changeFitWidth] = useStoredFlag('pdfFit', false, 'width', 'page')
   const pdfFit = pdfFitWidth ? 'width' : 'page'
-  const changeFit = useCallback((fit: 'page' | 'width') => changeFitWidth(fit === 'width'), [changeFitWidth])
+  const changeFit = useCallback(
+    (fit: 'page' | 'width') => changeFitWidth(fit === 'width'),
+    [changeFitWidth]
+  )
   const [pdfInvert, changeInvert] = useStoredFlag('pdfInvert', false)
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [quickOpen, setQuickOpen] = useState<{
@@ -467,14 +471,17 @@ export default function App(): JSX.Element {
   const bookmarkLabelRef = useRef('')
   bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
   // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or un-bookmark it.
-  const toggleBookmarkHere = useCallback((page?: number) => {
-    if (!(file || pdf || htmlPage) || settingsOpen) return
-    void window.marky.toggleBookmark(bookmarkLabelRef.current, page).then((result) => {
-      if (result !== 'added') return
-      setSidebarTab('bookmarks')
-      setSidebarOpen(true)
-    })
-  }, [file, pdf, htmlPage, settingsOpen])
+  const toggleBookmarkHere = useCallback(
+    (page?: number) => {
+      if (!(file || pdf || htmlPage) || settingsOpen) return
+      void window.marky.toggleBookmark(bookmarkLabelRef.current, page).then((result) => {
+        if (result !== 'added') return
+        setSidebarTab('bookmarks')
+        setSidebarOpen(true)
+      })
+    },
+    [file, pdf, htmlPage, settingsOpen]
+  )
   useEffect(() => window.marky.onBookmarkAddRequest(toggleBookmarkHere), [toggleBookmarkHere])
   // Filled bookmark button while the reader is at a bookmarked spot.
   const [bookmarkedHere, setBookmarkedHere] = useState(false)
@@ -605,7 +612,8 @@ export default function App(): JSX.Element {
         : ''
     const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null
     // In a spread, the bookmark item marks the page that was clicked.
-    const page = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pdf-page]') : null
+    const page =
+      e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pdf-page]') : null
     window.marky.showContextMenu({
       type: 'document',
       selectionText,

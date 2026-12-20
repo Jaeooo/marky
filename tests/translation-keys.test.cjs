@@ -8,7 +8,9 @@ const locales = ['en', 'ko'].map((name) => ({
   strings: JSON.parse(readFileSync(join(__dirname, `../src/shared/locales/${name}.json`), 'utf8'))
 }))
 const lookup = (strings, key) =>
-  key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), strings)
+  key
+    .split('.')
+    .reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), strings)
 // i18next plurals live under key_other (and key_one in English).
 const has = (strings, key) =>
   lookup(strings, key) !== undefined || lookup(strings, `${key}_other`) !== undefined

@@ -8,7 +8,12 @@ function run(command) {
   const calls = []
   const actions = new Proxy(
     {},
-    { get: (_target, name) => (...args) => calls.push([name, ...args].join(':')) }
+    {
+      get:
+        (_target, name) =>
+        (...args) =>
+          calls.push([name, ...args].join(':'))
+    }
   )
   runTabCommand(command, actions)
   return calls
