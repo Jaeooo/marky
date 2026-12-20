@@ -280,7 +280,6 @@ export default function Sidebar({
                 size="none"
                 onClick={() => onSelect(h.id)}
                 aria-current={h.id === activeHeadingId ? 'location' : undefined}
-                title={h.text}
                 className="sidebar-row truncate"
                 style={{ paddingLeft: treeIndent(h.level - minLevel) }}
               >
