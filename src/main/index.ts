@@ -48,6 +48,7 @@ import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
 import { listFolder } from './folder-listing'
+import { searchFolder } from './folder-search'
 import { clearConverted, CONVERT_EXTENSIONS, convertToHtml } from './convert'
 import { homeBounds, normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
@@ -1226,6 +1227,11 @@ app.whenReady().then(() => {
       return null // gone or unreadable: the sidebar tells the reader
     }
   })
+  ipcMain.handle('folder:search', (_e, dir: unknown, query: unknown) =>
+    typeof dir === 'string' && typeof query === 'string'
+      ? searchFolder(resolve(dir), query).catch(() => [])
+      : []
+  )
   ipcMain.handle('recent:list', () => listRecent())
   ipcMain.handle('recent:open', (e, p: unknown) => {
     const doc = senderDoc(e)

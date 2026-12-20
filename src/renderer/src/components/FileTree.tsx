@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { FolderEntry } from '../../../shared/folder'
-import { Button } from './ui'
+import type { FolderEntry, FolderMatch } from '../../../shared/folder'
+import { Button, TextInput } from './ui'
 
 interface Props {
   root: string
@@ -18,6 +18,27 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
   const { t } = useTranslation()
   const [listing, setListing] = useState<Listing>(new Map())
   const [open, setOpen] = useState<Set<string>>(new Set([root]))
+  const [query, setQuery] = useState('')
+  // `null` while a search is running.
+  const [matches, setMatches] = useState<FolderMatch[] | null>([])
+
+  useEffect(() => {
+    if (!query.trim()) {
+      setMatches([])
+      return
+    }
+    setMatches(null)
+    let stale = false
+    const timer = setTimeout(() => {
+      void window.marky.searchFolder(root, query).then((found) => {
+        if (!stale) setMatches(found)
+      })
+    }, 250)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [root, query, refresh])
 
   const load = useCallback((dir: string) => {
     void window.marky.listFolder(dir).then((entries) => {
@@ -74,5 +95,43 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
     ])
   }
 
-  return <ul className="min-h-0 flex-1 overflow-y-auto pb-3">{rows(root, 0)}</ul>
+  const searching = query.trim() !== ''
+  return (
+    <>
+      <div className="shrink-0 px-2 pb-1">
+        <TextInput
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('viewer.searchFolder')}
+          aria-label={t('viewer.searchFolder')}
+        />
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto pb-3">
+        {!searching ? (
+          rows(root, 0)
+        ) : matches === null ? null : matches.length === 0 ? (
+          <li className="px-3 py-1 text-muted">{t('viewer.searchFolderEmpty')}</li>
+        ) : (
+          matches.map((match) => (
+            <li key={match.path}>
+              <Button
+                size="none"
+                onClick={() => onOpen(match.path)}
+                title={match.path}
+                className="block w-full rounded-none px-3 py-1 text-left"
+              >
+                <span className="block truncate">{match.name}</span>
+                {match.snippet && (
+                  <span className="block truncate text-ui-caption text-muted">
+                    {match.line}: {match.snippet}
+                  </span>
+                )}
+              </Button>
+            </li>
+          ))
+        )}
+      </ul>
+    </>
+  )
 }

@@ -5,7 +5,7 @@ import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
-import type { FolderEntry } from '../shared/folder'
+import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
 export type { ThemeMode, ThemeState } from '../shared/settings'
@@ -172,6 +172,8 @@ const api = {
   /** `null` when the folder is gone or unreadable. */
   listFolder: (dir: string): Promise<FolderEntry[] | null> =>
     ipcRenderer.invoke('folder:list', dir),
+  searchFolder: (dir: string, query: string): Promise<FolderMatch[]> =>
+    ipcRenderer.invoke('folder:search', dir, query),
   onFolderPickRequest: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('folder:pick-request', listener)

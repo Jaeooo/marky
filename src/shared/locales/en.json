@@ -87,6 +87,8 @@
     "closeFolder": "Close folder",
     "refreshFolder": "Refresh",
     "folderEmpty": "No documents in this folder.",
+    "searchFolder": "Search this folder",
+    "searchFolderEmpty": "No matches.",
     "folderUnreadable": "This folder cannot be read.",
     "previousImage": "Previous image",
     "nextImage": "Next image",

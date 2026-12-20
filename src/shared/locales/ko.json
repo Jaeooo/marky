@@ -84,6 +84,8 @@
     "closeFolder": "폴더 닫기",
     "refreshFolder": "새로고침",
     "folderEmpty": "이 폴더에 문서가 없습니다.",
+    "searchFolder": "이 폴더에서 검색",
+    "searchFolderEmpty": "일치하는 항목이 없습니다.",
     "folderUnreadable": "이 폴더를 읽을 수 없습니다.",
     "previousImage": "이전 이미지",
     "nextImage": "다음 이미지",
