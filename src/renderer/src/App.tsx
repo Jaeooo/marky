@@ -5,6 +5,7 @@ import EmptyState from './components/EmptyState'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import { useDocumentSearch } from './search/useDocumentSearch'
+import type { PdfOutlineItem } from './pdf/outline'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
@@ -99,6 +100,11 @@ export default function App(): JSX.Element {
   const changeFit = useCallback((fit: 'page' | 'width') => {
     setPdfFit(fit)
     localStorage.setItem('pdfFit', fit)
+  }, [])
+  const [pdfInvert, setPdfInvert] = useState(() => localStorage.getItem('pdfInvert') === '1')
+  const changeInvert = useCallback((invert: boolean) => {
+    setPdfInvert(invert)
+    localStorage.setItem('pdfInvert', invert ? '1' : '0')
   }, [])
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [quickOpen, setQuickOpen] = useState<{
@@ -357,7 +363,18 @@ export default function App(): JSX.Element {
   const toggleTheme = useCallback(() => void window.marky.toggleTheme(), [])
   const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
+  // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
+  const pdfNavRef = useRef<{ pages: Map<string, number>; go: (page: number) => void } | null>(null)
+  const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: (page: number) => void) => {
+    pdfNavRef.current = { pages: new Map(items.map((item) => [item.id, item.page])), go }
+    setHeadings(items.map(({ id, text, level }) => ({ id, text, level })))
+  }, [])
   const scrollToHeading = useCallback((id: string) => {
+    const page = pdfNavRef.current?.pages.get(id)
+    if (page) {
+      pdfNavRef.current?.go(page)
+      return
+    }
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
@@ -421,13 +438,13 @@ export default function App(): JSX.Element {
   useEffect(() => {
     window.marky.updateDocumentView({
       zoom,
-      hasHeadings: Boolean(file && headings.length),
+      hasHeadings: Boolean((file || pdf) && headings.length),
       hasFolder: folder !== null,
       sidebarOpen,
       sidebarWidth,
       settingsOpen
     })
-  }, [zoom, file, headings.length, folder, sidebarOpen, sidebarWidth, settingsOpen])
+  }, [zoom, file, pdf, headings.length, folder, sidebarOpen, sidebarWidth, settingsOpen])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
@@ -606,8 +623,11 @@ export default function App(): JSX.Element {
                   onContinuousChange={changeContinuous}
                   fit={pdfFit}
                   onFitChange={changeFit}
+                  invert={pdfInvert}
+                  onInvertChange={changeInvert}
                   suspended={settingsOpen}
                   onSearchChange={handleEmbeddedSearchChange}
+                  onOutline={handlePdfOutline}
                 />
               ) : html?.image ? (
                 <ImageView

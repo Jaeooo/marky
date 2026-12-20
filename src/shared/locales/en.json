@@ -97,6 +97,7 @@
     "twoPages": "Two pages",
     "fitWidth": "Fit to width",
     "fitPage": "Fit to page",
+    "invertPdf": "Dark pages (dark theme)",
     "continuous": "Continuous scroll"
   },
   "navigation": {

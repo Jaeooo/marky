@@ -1,0 +1,47 @@
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+
+export interface PdfOutlineItem {
+  id: string
+  text: string
+  level: number
+  /** 1-based page the entry points at. */
+  page: number
+}
+
+const MAX_ITEMS = 2000
+
+/** The PDF's bookmarks as a flat list with levels; entries that point nowhere are dropped. */
+export async function loadPdfOutline(
+  doc: Pick<PDFDocumentProxy, 'getOutline' | 'getDestination' | 'getPageIndex'>
+): Promise<PdfOutlineItem[]> {
+  const items: PdfOutlineItem[] = []
+  const walk = async (
+    nodes: Awaited<ReturnType<typeof doc.getOutline>>,
+    level: number
+  ): Promise<void> => {
+    for (const node of nodes ?? []) {
+      if (items.length >= MAX_ITEMS) return
+      const page = await pageOf(doc, node.dest)
+      if (page !== null)
+        items.push({ id: `pdf-outline-${items.length}`, text: node.title, level, page })
+      await walk(node.items, level + 1)
+    }
+  }
+  await walk(await doc.getOutline(), 1)
+  return items
+}
+
+async function pageOf(
+  doc: Pick<PDFDocumentProxy, 'getDestination' | 'getPageIndex'>,
+  dest: unknown
+): Promise<number | null> {
+  try {
+    const resolved = typeof dest === 'string' ? await doc.getDestination(dest) : dest
+    if (!Array.isArray(resolved) || resolved[0] == null) return null
+    const target = resolved[0]
+    // A destination names a page by reference, or (rarely) by index.
+    return typeof target === 'number' ? target + 1 : (await doc.getPageIndex(target)) + 1
+  } catch {
+    return null
+  }
+}

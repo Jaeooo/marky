@@ -5,6 +5,7 @@ import { restoredPage, type ReadingPosition } from '../../../shared/reading-posi
 import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { usePdfSearch } from '../pdf/usePdfSearch'
+import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
 import PdfContinuous, {
   PAGE_MARGIN,
@@ -17,6 +18,7 @@ import {
   FitPageIcon,
   FitWidthIcon,
   IconButton,
+  InvertIcon,
   SpreadIcon
 } from './ui'
 import './PdfView.css'
@@ -34,9 +36,14 @@ interface Props {
   /** What 100% means: the whole page in view, or the page as wide as the window. */
   fit: 'page' | 'width'
   onFitChange: (fit: 'page' | 'width') => void
+  /** Dark theme only: turn the white pages dark. */
+  invert: boolean
+  onInvertChange: (invert: boolean) => void
   initialPosition?: ReadingPosition
   suspended: boolean
   onSearchChange: (path: string, search: DocumentSearchController) => void
+  /** The PDF's bookmarks, with the function that jumps to a page. */
+  onOutline: (items: PdfOutlineItem[], goToPage: (page: number) => void) => void
 }
 
 /** Space between the two pages of a spread (gap-1). */
@@ -52,9 +59,12 @@ export default function PdfView({
   onContinuousChange,
   fit: fitMode,
   onFitChange,
+  invert,
+  onInvertChange,
   initialPosition,
   suspended,
-  onSearchChange
+  onSearchChange,
+  onOutline
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
@@ -142,6 +152,18 @@ export default function PdfView({
     },
     [doc, pageNum, continuous]
   )
+  const navigateRef = useRef(navigate)
+  navigateRef.current = navigate
+  useEffect(() => {
+    if (!doc) return
+    let cancelled = false
+    void loadPdfOutline(doc).then((items) => {
+      if (!cancelled) onOutline(items, (page) => navigateRef.current(page))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [doc, onOutline])
   const onLayer = useCallback((page: number, layer: TextLayer | null) => {
     setLayers((prev) => {
       if (layer) return { ...prev, [page]: layer }
@@ -322,7 +344,7 @@ export default function PdfView({
     )
 
   return (
-    <div className="flex h-full flex-col">
+    <div className={`flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
         <IconButton
           size="sm"
@@ -366,6 +388,14 @@ export default function PdfView({
           label={t('viewer.twoPages')}
         >
           <SpreadIcon />
+        </IconButton>
+        <IconButton
+          size="sm"
+          aria-pressed={invert}
+          onClick={() => onInvertChange(!invert)}
+          label={t('viewer.invertPdf')}
+        >
+          <InvertIcon />
         </IconButton>
       </div>
       {/* Light theme: a gray desk, so the white paper reads as a page and not as more screen. */}

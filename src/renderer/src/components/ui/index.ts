@@ -7,6 +7,7 @@ export {
   ContinuousIcon,
   FitPageIcon,
   FitWidthIcon,
+  InvertIcon,
   MinusIcon,
   PinIcon,
   PlusIcon,
