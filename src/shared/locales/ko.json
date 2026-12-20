@@ -52,7 +52,11 @@
       "office": "Office·전자책",
       "all": "모든 파일"
     },
-    "convertFailed": "Muni가 이 파일을 읽지 못했습니다. 파일이 손상되었거나 지원하지 않는 형식일 수 있습니다."
+    "convertFailed": "Muni가 이 파일을 읽지 못했습니다. 파일이 손상되었거나 지원하지 않는 형식일 수 있습니다.",
+    "folderMissing": "폴더가 없습니다. 옮겨졌거나 삭제되었을 수 있습니다.",
+    "noWritePermission": "Muni가 그 위치에 저장할 권한이 없습니다.",
+    "diskFull": "디스크에 남은 공간이 없습니다.",
+    "unexpected": "문제가 발생했습니다: {{detail}}"
   },
   "updater": {
     "readyTitle": "{{name}} {{version}} 설치 준비 완료",

@@ -31,7 +31,14 @@ export function rehypeStripActiveHtml(): (tree: Root) => void {
     for (const child of node.children) {
       if (child.type !== 'element') continue
       for (const key of Object.keys(child.properties)) {
-        if (/^on/i.test(key) || key.toLowerCase() === 'srcdoc') delete child.properties[key]
+        const value = child.properties[key]
+        if (
+          /^on/i.test(key) ||
+          key.toLowerCase() === 'srcdoc' ||
+          // Any attribute, not only href: SVG links and form actions carry URLs too.
+          (typeof value === 'string' && /^\s*(javascript|vbscript):/i.test(value))
+        )
+          delete child.properties[key]
       }
       clean(child)
     }

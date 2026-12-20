@@ -223,7 +223,10 @@ export default function PdfView({
         const workerUrl = await import('pdfjs-dist/build/pdf.worker.mjs?url')
         if (cancelled) return
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl.default
-        loadingTask = pdfjs.getDocument({ data: data.slice() })
+        // pdf.js moves these bytes to its worker (this array is left empty), so the
+        // page never holds a big PDF twice. Each `data` is loaded once: main sends
+        // new bytes with every open and every change on disk.
+        loadingTask = pdfjs.getDocument({ data })
         const loaded = await loadingTask.promise
         if (cancelled) return
         setPageNum(restoredPage(position?.page, loaded.numPages))

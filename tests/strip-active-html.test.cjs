@@ -20,6 +20,7 @@ test('raw HTML in Markdown loses active elements and event handlers, keeps the r
         el('SCRIPT'),
         el('img', { src: 'a.png', onError: 'steal()' }),
         el('object', { data: 'x.swf' }),
+        el('a', { xLinkHref: ' JavaScript:steal()', title: 'kept' }),
         { type: 'text', value: 'kept' }
       ])
     ]
@@ -30,7 +31,8 @@ test('raw HTML in Markdown loses active elements and event handlers, keeps the r
   assert.deepEqual(Object.keys(div.properties), ['className'])
   assert.deepEqual(
     div.children.map((c) => c.tagName ?? c.value),
-    ['img', 'kept']
+    ['img', 'a', 'kept']
   )
+  assert.deepEqual(Object.keys(div.children[1].properties), ['title'])
   assert.deepEqual(Object.keys(div.children[0].properties), ['src'])
 })

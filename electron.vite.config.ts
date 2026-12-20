@@ -27,7 +27,20 @@ export default defineConfig({
     resolve: {
       alias: { '@renderer': resolve('src/renderer/src') }
     },
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        // The built app has no inline script, so its policy forbids them: HTML that
+        // slips into a document cannot run code. (Dev needs them for hot reload.)
+        name: 'muni-strict-csp',
+        apply: 'build',
+        transformIndexHtml: (html) => {
+          const strict = html.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'")
+          if (strict === html) throw new Error('index.html: script-src policy not found')
+          return strict
+        }
+      }
+    ],
     build: {
       rollupOptions: {
         input: { index: resolve(__dirname, 'src/renderer/index.html') }

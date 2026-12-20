@@ -7,8 +7,7 @@ import {
   nativeTheme,
   Menu,
   screen,
-  session,
-  WebContentsView
+  session
 } from 'electron'
 import type { WebContents, WebPreferences } from 'electron'
 import { dirname, join, resolve } from 'path'
@@ -61,6 +60,24 @@ import { searchFolder } from './folder-search'
 import { clearConverted, CONVERT_EXTENSIONS } from './convert'
 import { convertedPage } from './convert-cache'
 import { runTabCommand } from './tab-commands'
+import { errorText } from './error-text'
+import {
+  activateTab,
+  activeTab,
+  addTab,
+  closeTab,
+  closeTabs,
+  goToTab,
+  hasTabs,
+  initTabs,
+  layoutTabs,
+  senderTabBar,
+  switchTab,
+  syncTabs,
+  tabbedWindows,
+  tabById,
+  tabsOf
+} from './tabs'
 import { homeBounds, normalizeSavedWindow, windowBounds, type SavedWindow } from './window-size'
 import {
   isDocumentOutputBusy,
@@ -128,7 +145,6 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 
 /** Windows draws its own title bar, with one document renderer per tab. */
 const TABBED = process.platform === 'win32'
-const TAB_BAR_HEIGHT = 40
 // Native occlusion tracking can leave a tab view "hidden" after the window
 // shows, painting a black document until the window is resized.
 if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
@@ -139,8 +155,6 @@ if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWin
  * renderer's WebContents id.
  */
 const docWindows = new Map<WebContents, BrowserWindow>()
-/** Tabs of each Windows window, keyed by BrowserWindow id. */
-const tabStrips = new Map<number, { views: WebContentsView[]; active: WebContentsView }>()
 
 /** One markdown/text/PDF file watcher per document renderer. */
 const watchers = new Map<number, FSWatcher>()
@@ -230,10 +244,7 @@ async function broadcastTheme(dark?: boolean): Promise<void> {
   // step, so each window is covered by one picture of its old look that sweeps away
   // once both have drawn the new theme (theme-sweep.ts).
   const uncovers = await Promise.all(
-    [...tabStrips.keys()].map((id) => {
-      const win = BrowserWindow.fromId(id)
-      return win ? coverForTheme(win, activeDoc(win)) : undefined
-    })
+    tabbedWindows().map((win) => coverForTheme(win, activeDoc(win)))
   )
   // A newer change came in while covering; it has sent its own theme.
   if (seq === themeSeq) broadcast('theme:updated', state)
@@ -283,7 +294,7 @@ function setTheme(mode: ThemeMode): void {
   try {
     updateSettings({ theme: mode })
   } catch (err) {
-    dialog.showErrorBox(t('settings.saveFailed'), String(err))
+    dialog.showErrorBox(t('settings.saveFailed'), errorText(err, t, 'write'))
   }
 }
 
@@ -291,7 +302,7 @@ function setClearAppearance(appearance: ClearAppearance): void {
   try {
     updateSettings({ clearAppearance: appearance })
   } catch (err) {
-    dialog.showErrorBox(t('settings.saveFailed'), String(err))
+    dialog.showErrorBox(t('settings.saveFailed'), errorText(err, t, 'write'))
   }
 }
 
@@ -300,7 +311,7 @@ function adjustOpacity(delta: number): void {
   try {
     updateSettings({ opacity: settings.opacity + delta })
   } catch (err) {
-    dialog.showErrorBox(t('settings.saveFailed'), String(err))
+    dialog.showErrorBox(t('settings.saveFailed'), errorText(err, t, 'write'))
   }
 }
 
@@ -453,7 +464,7 @@ function setRecentPinned(filePath: string, pinned: boolean): void {
 function broadcast(channel: string, payload: unknown): void {
   for (const doc of docWindows.keys()) doc.send(channel, payload)
   // Windows' tab bars follow the theme and language too.
-  for (const id of tabStrips.keys()) BrowserWindow.fromId(id)?.webContents.send(channel, payload)
+  for (const win of tabbedWindows()) win.webContents.send(channel, payload)
 }
 
 /** How long a deleted file may stay gone before the reader is told (save-by-rename comes back). */
@@ -625,21 +636,9 @@ async function loadFile(
 
 /** A reader-facing reason a file could not be opened, in the app's language. */
 function openErrorText(err: unknown, path: string): string {
-  const code = (err as NodeJS.ErrnoException | null)?.code
-  const reason =
-    code === 'ENOENT'
-      ? t('dialog.fileNotFound')
-      : code === 'EACCES' || code === 'EPERM'
-        ? t('dialog.noPermission')
-        : code === 'EISDIR'
-          ? t('dialog.notAFile')
-          : code === 'EBUSY'
-            ? t('dialog.fileBusy')
-            : CONVERT_EXT.test(path)
-              ? t('dialog.convertFailed')
-              : err instanceof Error
-                ? err.message
-                : String(err)
+  const known = (err as NodeJS.ErrnoException | null)?.code !== undefined
+  // A converter's own error is about the file's contents, not the disk.
+  const reason = !known && CONVERT_EXT.test(path) ? t('dialog.convertFailed') : errorText(err, t)
   return `${reason}\n\n${path}`
 }
 
@@ -698,8 +697,8 @@ function toggleTheme(): void {
 /** The document renderer a window shows: its own page, or its active tab. */
 function activeDoc(win: BrowserWindow | null | undefined): WebContents | undefined {
   if (!win || win.isDestroyed()) return undefined
-  const strip = tabStrips.get(win.id)
-  if (strip) return strip.active.webContents
+  const tab = activeTab(win)
+  if (tab) return tab
   return docWindows.has(win.webContents) ? win.webContents : undefined
 }
 
@@ -778,10 +777,9 @@ function navigateDocument(doc: WebContents, direction: NavigationDirection): voi
 function openSettings(): void {
   // Windows: settings get a tab of their own, or the one that already has them.
   const focused = BrowserWindow.getFocusedWindow()
-  const strip = TABBED && focused ? tabStrips.get(focused.id) : undefined
-  if (focused && strip) {
-    const open = strip.views.find((view) => documentViews.get(view.webContents.id)?.settingsOpen)
-    if (open) activateTab(open.webContents)
+  if (TABBED && focused && hasTabs(focused)) {
+    const open = tabsOf(focused).find((doc) => documentViews.get(doc.id)?.settingsOpen)
+    if (open) activateTab(open)
     else {
       // Grow first and open on the settings page from the first paint: neither the
       // resize nor a flash of the home screen happens while the tab is showing.
@@ -1005,9 +1003,7 @@ function createWindow(filePath?: string): WebContents {
   win.on('maximize', () => syncTabs(win))
   win.on('unmaximize', () => syncTabs(win))
   win.on('closed', () => {
-    // A view's renderer outlives its window unless closed explicitly.
-    for (const view of tabStrips.get(win.id)?.views ?? []) view.webContents.close()
-    tabStrips.delete(win.id)
+    closeTabs(win)
   })
   loadRenderer(win.webContents)
   return addTab(win, filePath)
@@ -1118,82 +1114,29 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
 
 // ─── tabs (Windows) ─────────────────────────────────────────────────────────
 
-function addTab(win: BrowserWindow, filePath?: string, settingsTab = false): WebContents {
-  const view = new WebContentsView({ webPreferences: webPreferences('document', settingsTab) })
-  view.setBackgroundColor('#00000000')
-  const strip = tabStrips.get(win.id)
-  if (strip) strip.views.push(view)
-  else tabStrips.set(win.id, { views: [view], active: view })
-  win.contentView.addChildView(view)
-  setupDoc(view.webContents, win, filePath)
-  loadRenderer(view.webContents)
-  activateTab(view.webContents)
-  return view.webContents
-}
-
-// prettier-ignore
-function tabOf(
-  doc: WebContents
-):
-  | {
-      win: BrowserWindow
-      strip: { views: WebContentsView[]; active: WebContentsView }
-      index: number
+// The tab strips themselves live in tabs.ts; this is what they need from here.
+initTabs({
+  webPreferences: (settingsTab) => webPreferences('document', settingsTab),
+  startDoc: (doc, win, filePath) => {
+    setupDoc(doc, win, filePath)
+    loadRenderer(doc)
+  },
+  windowOf: (doc) => docWindows.get(doc),
+  focusedDoc,
+  tabInfo: (doc) => ({
+    path: openDocs.get(doc.id) ?? null,
+    settings: Boolean(documentViews.get(doc.id)?.settingsOpen)
+  }),
+  activeInfo: (doc) => {
+    const view = documentViews.get(doc.id)
+    return {
+      navigation: navigationState(doc),
+      // The document reports the sidebar as shown on screen (it may have only Bookmarks).
+      sidebarWidth: view?.sidebarOpen && !view.settingsOpen ? view.sidebarWidth : null
     }
-  | undefined {
-  const win = docWindows.get(doc)
-  const strip = win && tabStrips.get(win.id)
-  const index = strip?.views.findIndex((view) => view.webContents === doc) ?? -1
-  return win && strip && index >= 0 ? { win, strip, index } : undefined
-}
-
-function activateTab(doc: WebContents): void {
-  const tab = tabOf(doc)
-  if (!tab) return
-  tab.strip.active = tab.strip.views[tab.index]
-  // Only the active tab stays attached to the window.
-  for (const view of tab.strip.views)
-    if (view !== tab.strip.active) tab.win.contentView.removeChildView(view)
-  tab.win.contentView.addChildView(tab.strip.active)
-  layoutTabs(tab.win)
-  doc.focus()
-  syncTabs(tab.win)
-  syncDocumentMenu()
-}
-
-function closeTab(doc: WebContents): void {
-  const tab = tabOf(doc)
-  if (!tab) return
-  const { win, strip, index } = tab
-  if (strip.views.length === 1) {
-    win.close()
-    return
-  }
-  const [view] = strip.views.splice(index, 1)
-  win.contentView.removeChildView(view)
-  doc.close()
-  if (strip.active === view)
-    activateTab(strip.views[Math.min(index, strip.views.length - 1)].webContents)
-  else syncTabs(win)
-}
-
-/** Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, wrapping around. */
-function switchTab(step: 1 | -1): void {
-  const doc = focusedDoc()
-  const tab = doc && tabOf(doc)
-  if (!tab || tab.strip.views.length < 2) return
-  const count = tab.strip.views.length
-  activateTab(tab.strip.views[(tab.index + step + count) % count].webContents)
-}
-
-/** Ctrl+1–8 pick that tab; Ctrl+9 the last, as in browsers. */
-function goToTab(number: number): void {
-  const doc = focusedDoc()
-  const tab = doc && tabOf(doc)
-  if (!tab) return
-  const view = number === 9 ? tab.strip.views.at(-1) : tab.strip.views[number - 1]
-  if (view) activateTab(view.webContents)
-}
+  },
+  activated: syncDocumentMenu
+})
 
 /** Files closed most recently last; Ctrl+Shift+T opens them again. */
 const closedFiles: string[] = []
@@ -1205,46 +1148,14 @@ function reopenClosed(): void {
   const win = doc && docWindows.get(doc)
   // An empty tab takes it; otherwise it gets a tab of its own, or a window off Windows.
   if (doc && !openDocs.has(doc.id) && readyDocs.has(doc.id)) void navigation.get(doc.id)?.open(path)
-  else if (win && tabStrips.has(win.id)) addTab(win, path)
+  else if (win && hasTabs(win)) addTab(win, path)
   else createWindow(path)
 }
 
 function newTab(): void {
   const focused = BrowserWindow.getFocusedWindow()
-  if (focused && tabStrips.has(focused.id)) addTab(focused)
+  if (focused && hasTabs(focused)) addTab(focused)
   else createWindow()
-}
-
-function layoutTabs(win: BrowserWindow): void {
-  const [width, height] = win.getContentSize()
-  for (const view of tabStrips.get(win.id)?.views ?? [])
-    view.setBounds({
-      x: 0,
-      y: TAB_BAR_HEIGHT,
-      width,
-      height: Math.max(0, height - TAB_BAR_HEIGHT)
-    })
-}
-
-/** Send a window's tab bar its tabs, the active tab's history, and the maximized state. */
-function syncTabs(win: BrowserWindow | undefined): void {
-  const strip = win && !win.isDestroyed() ? tabStrips.get(win.id) : undefined
-  if (!win || !strip) return
-  const active = strip.active.webContents
-  const view = documentViews.get(active.id)
-  win.webContents.send('tabs:updated', {
-    tabs: strip.views.map((view) => ({
-      id: view.webContents.id,
-      path: openDocs.get(view.webContents.id) ?? null,
-      settings: Boolean(documentViews.get(view.webContents.id)?.settingsOpen)
-    })),
-    activeId: active.id,
-    navigation: navigationState(active),
-    maximized: win.isMaximized(),
-    sidebarWidth:
-      // The document reports the sidebar as shown on screen (it may have only Bookmarks).
-      view?.sidebarOpen && !view.settingsOpen ? view.sidebarWidth : null
-  })
 }
 
 /** A document renderer showing the home screen with no document on the way to it. */
@@ -1265,7 +1176,7 @@ function openExternalFile(filePath: string): void {
     activateTab(doc)
   } else if (TABBED) {
     const host = [BrowserWindow.getFocusedWindow(), ...BrowserWindow.getAllWindows()].find(
-      (win) => win && tabStrips.has(win.id)
+      (win) => win && hasTabs(win)
     )
     if (host) doc = addTab(host, filePath)
   }
@@ -1678,16 +1589,6 @@ app.whenReady().then(() => {
 /** The document renderer behind an IPC message, if it came from one (not a tab bar or an HTML guest). */
 function senderDoc(e: { sender: WebContents }): WebContents | undefined {
   return docWindows.has(e.sender) ? e.sender : undefined
-}
-
-/** The window whose tab bar sent an IPC message. */
-function senderTabBar(e: { sender: WebContents }): BrowserWindow | undefined {
-  const win = BrowserWindow.fromWebContents(e.sender)
-  return win && e.sender === win.webContents && tabStrips.has(win.id) ? win : undefined
-}
-
-function tabById(win: BrowserWindow | undefined, id: unknown): WebContents | undefined {
-  return win && tabStrips.get(win.id)?.views.find((view) => view.webContents.id === id)?.webContents
 }
 
 app.on('window-all-closed', () => {

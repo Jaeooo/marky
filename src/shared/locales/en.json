@@ -52,7 +52,11 @@
       "office": "Office & E-books",
       "all": "All Files"
     },
-    "convertFailed": "Muni could not read this file. It may be damaged or in a format Muni does not support."
+    "convertFailed": "Muni could not read this file. It may be damaged or in a format Muni does not support.",
+    "folderMissing": "The folder is not there. It may have been moved or deleted.",
+    "noWritePermission": "Muni does not have permission to save there.",
+    "diskFull": "The disk is full.",
+    "unexpected": "Something went wrong: {{detail}}"
   },
   "updater": {
     "readyTitle": "{{name}} {{version}} is ready to install",

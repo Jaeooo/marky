@@ -4,6 +4,7 @@ import { basename, dirname, extname, join } from 'path'
 import { pathToFileURL } from 'url'
 import type { DocumentOutputAction, OutputDocument } from '../shared/document-output'
 import type { LineSpacing } from '../shared/settings'
+import { errorText } from './error-text'
 
 interface OutputJob {
   document: OutputDocument
@@ -42,7 +43,7 @@ interface Options {
   action: DocumentOutputAction
   lineSpacing: LineSpacing
   locale: string
-  t: (key: string) => string
+  t: (key: string, values?: Record<string, unknown>) => string
   onBusyChange: () => void
 }
 
@@ -134,7 +135,8 @@ export async function outputDocument({
       })
     }
   } catch (error) {
-    if (!owner.isDestroyed()) dialog.showErrorBox(t('output.failedTitle'), String(error))
+    if (!owner.isDestroyed())
+      dialog.showErrorBox(t('output.failedTitle'), errorText(error, t, 'write'))
   } finally {
     clearTimeout(deadline)
     if (output) {

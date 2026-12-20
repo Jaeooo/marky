@@ -1,5 +1,6 @@
 import { BrowserWindow, WebContentsView, systemPreferences } from 'electron'
 import type { NativeImage, WebContents } from 'electron'
+import { TAB_BAR_HEIGHT } from './tabs'
 
 /**
  * Windows theme change, animated once for the whole window.
@@ -11,8 +12,6 @@ import type { NativeImage, WebContents } from 'electron'
  * from the left. One element in one view uncovers both, so they change together.
  */
 
-/** Tab bar height (TabBar.tsx h-10); the document view starts below it. */
-const TAB_BAR_HEIGHT = 40
 /** Keep in step with --duration-theme and --ease-ui in tokens.css. */
 const DURATION_MS = 400
 const EASING = 'cubic-bezier(0.2, 0, 0, 1)'

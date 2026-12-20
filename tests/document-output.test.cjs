@@ -96,7 +96,7 @@ function setup({ save, printReason = '', writeError } = {}) {
     action: 'pdf',
     lineSpacing: 'relaxed',
     locale: 'en',
-    t: (key) => key,
+    t: (key, values) => (values ? `${key}: ${values.detail}` : key),
     onBusyChange: () => {}
   }
   const event = (window) => ({
