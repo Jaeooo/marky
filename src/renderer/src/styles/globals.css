@@ -23,6 +23,12 @@ body,
 
 /* pdf.js parks a measuring canvas in <body>; without its stylesheet it takes up
    150px and the whole page scrolls past the document. */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 .hiddenCanvasElement {
   display: none;
 }

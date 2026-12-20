@@ -180,11 +180,21 @@ function applyWindowMaterial(win: BrowserWindow): void {
   }
 }
 
+/** Send the theme to every renderer, once per change (the OS reports its own change too). */
+let lastThemeSent = ''
+function broadcastTheme(): void {
+  const state = themeState()
+  const key = JSON.stringify(state)
+  if (key === lastThemeSent) return
+  lastThemeSent = key
+  broadcast('theme:updated', state)
+}
+
 /** Push the current theme to the OS, every window's chrome, and the menu. */
 function applyTheme(): void {
   nativeTheme.themeSource = settings.theme === 'clear' ? settings.clearAppearance : settings.theme
   for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
-  broadcast('theme:updated', themeState())
+  broadcastTheme()
   rebuildMenu()
   syncDocumentMenu()
 }
@@ -203,7 +213,7 @@ function updateSettings(patch: Partial<AppSettings>): AppSettings {
   }
   if (next.theme !== previous.theme || next.clearAppearance !== previous.clearAppearance)
     applyTheme()
-  else if (next.opacity !== previous.opacity) broadcast('theme:updated', themeState())
+  else if (next.opacity !== previous.opacity) broadcastTheme()
   broadcast('settings:updated', settings)
   return settings
 }
@@ -1271,7 +1281,7 @@ app.whenReady().then(() => {
       Menu.getApplicationMenu()?.popup({ window: win, x: Math.round(x), y: Math.round(y) })
   })
 
-  nativeTheme.on('updated', () => broadcast('theme:updated', themeState()))
+  nativeTheme.on('updated', broadcastTheme)
 
   app.on('activate', () => {
     if (docWindows.size === 0) createWindow()

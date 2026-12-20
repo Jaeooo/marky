@@ -3,6 +3,13 @@ import type { ThemeState } from '../../preload'
 /** Apply the app theme to the page root; shared by documents and the Windows tab bar. */
 export function applyRootTheme(state: ThemeState): void {
   const root = document.documentElement
+  if (root.classList.contains('dark') !== state.dark) {
+    // Colors change in one step: no element fades on its own while the rest has switched.
+    root.classList.add('theme-switching')
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => root.classList.remove('theme-switching'))
+    )
+  }
   root.classList.toggle('dark', state.dark)
   // The clear theme is styled in globals.css off this attribute; the alpha
   // rides along as a custom property so stepping it repaints nothing else.
