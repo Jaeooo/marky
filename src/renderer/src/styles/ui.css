@@ -1,4 +1,29 @@
 @layer components {
+  /* Sidebar layout. Every sidebar view is: tool row, optional field row, then one list. */
+  .sidebar-toolbar {
+    @apply flex shrink-0 items-center gap-0.5 pb-1;
+    padding-inline: var(--sidebar-inset);
+  }
+
+  .sidebar-field {
+    @apply shrink-0 pb-1;
+    padding-inline: var(--sidebar-inset);
+  }
+
+  .sidebar-list {
+    @apply min-h-0 flex-1 overflow-y-auto pb-3;
+  }
+
+  .sidebar-row {
+    @apply block w-full rounded-none py-1 text-left;
+    padding-inline: var(--sidebar-row-inset);
+  }
+
+  .sidebar-note {
+    @apply py-2 text-ui-caption text-muted;
+    padding-inline: var(--sidebar-row-inset);
+  }
+
   .ui-button {
     @apply inline-flex items-center justify-center gap-2 rounded-control text-ui-body transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default disabled:opacity-30;
     transition-duration: var(--duration-ui);

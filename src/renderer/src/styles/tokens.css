@@ -27,6 +27,18 @@
   --radius-card: 0.75rem;
   --duration-ui: 150ms;
 
+  /* Spacing scale, 4px steps. Layout classes take their gaps from here; screens do not invent others. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  /* Sidebar: tool rows and fields sit 8px in; the 24px icon buttons add about 4px of their own,
+     so the first icon's glyph lines up with the 12px text inset of the rows below it. */
+  --sidebar-inset: var(--space-2);
+  --sidebar-row-inset: var(--space-3);
+
   /* Rem counts also let the settings preview share the document's width ratios. */
   --document-width-narrow: 48;
   --document-width-standard: 64;

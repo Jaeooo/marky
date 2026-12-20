@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import BookmarkList from './BookmarkList'
 import FileTree from './FileTree'
+import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import {
   BookmarkIcon,
+  BookmarkPlusIcon,
   Button,
   CloseIcon,
   FolderIcon,
@@ -162,7 +164,7 @@ export default function Sidebar({
         </div>
       )}
 
-      <div className="flex shrink-0 items-center gap-0.5 px-2 pb-1">
+      <div className="sidebar-toolbar">
         {tabs.map((id) => {
           const label = t(
             id === 'files'
@@ -191,6 +193,17 @@ export default function Sidebar({
           )
         })}
         <span className="flex-1" />
+        {current === 'bookmarks' && (
+          <IconButton
+            size="sm"
+            disabled={!canBookmark}
+            label={t('viewer.addBookmarkHere')}
+            title={`${t('viewer.addBookmarkHere')} (${formatShortcut(SHORTCUTS.bookmark, isMac)})`}
+            onClick={() => void window.marky.addBookmark('')}
+          >
+            <BookmarkPlusIcon />
+          </IconButton>
+        )}
         {current === 'files' && folder !== null && (
           <>
             <IconButton
@@ -221,9 +234,9 @@ export default function Sidebar({
           onOpen={(path) => void window.marky.openPath(path)}
         />
       ) : current === 'bookmarks' ? (
-        <BookmarkList canAdd={canBookmark} />
+        <BookmarkList />
       ) : (
-        <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto pb-3">
+        <ul ref={listRef} className="sidebar-list">
           {headings.map((h, i) => (
             <li key={`${h.id}-${i}`}>
               <Button
@@ -232,7 +245,7 @@ export default function Sidebar({
                 onClick={() => onSelect(h.id)}
                 aria-current={h.id === activeHeadingId ? 'location' : undefined}
                 title={h.text}
-                className="block w-full truncate rounded-none px-3 py-1 text-left"
+                className="sidebar-row truncate"
                 style={{ paddingLeft: `${0.75 + (h.level - minLevel) * 0.75}rem` }}
               >
                 {h.text || t('viewer.untitledHeading')}

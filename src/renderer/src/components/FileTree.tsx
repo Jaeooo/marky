@@ -69,7 +69,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
       return [
         <li
           key={`${dir}-note`}
-          className="px-3 py-1 text-muted"
+          className="sidebar-note"
           style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
         >
           {t(entries === null ? 'viewer.folderUnreadable' : 'viewer.folderEmpty')}
@@ -84,7 +84,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
           aria-current={entry.path === currentPath ? 'location' : undefined}
           aria-expanded={entry.directory ? open.has(entry.path) : undefined}
           title={entry.path}
-          className="block w-full truncate rounded-none px-3 py-1 text-left"
+          className="sidebar-row truncate"
           style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
         >
           {entry.directory ? (open.has(entry.path) ? '▾ ' : '▸ ') : ''}
@@ -98,7 +98,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
   const searching = query.trim() !== ''
   return (
     <>
-      <div className="shrink-0 px-2 pb-1">
+      <div className="sidebar-field">
         <TextInput
           type="search"
           value={query}
@@ -107,11 +107,11 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
           aria-label={t('viewer.searchFolder')}
         />
       </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto pb-3">
+      <ul className="sidebar-list">
         {!searching ? (
           rows(root, 0)
         ) : matches === null ? null : matches.length === 0 ? (
-          <li className="px-3 py-1 text-muted">{t('viewer.searchFolderEmpty')}</li>
+          <li className="sidebar-note">{t('viewer.searchFolderEmpty')}</li>
         ) : (
           matches.map((match) => (
             <li key={match.path}>
@@ -119,7 +119,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
                 size="none"
                 onClick={() => onOpen(match.path)}
                 title={match.path}
-                className="block w-full rounded-none px-3 py-1 text-left"
+                className="sidebar-row"
               >
                 <span className="block truncate">{match.name}</span>
                 {match.snippet && (
