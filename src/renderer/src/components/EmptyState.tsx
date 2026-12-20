@@ -100,7 +100,7 @@ export default function EmptyState(): JSX.Element {
           <div className="text-brand">
             <Mark />
           </div>
-          <h1 className="text-ui-title font-semibold tracking-[-0.04em] text-ink">Muni</h1>
+          <h1 className="brand-wordmark text-ink">{t('home.wordmark')}</h1>
 
           <Button
             variant="primary"

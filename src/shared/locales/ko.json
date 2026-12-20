@@ -59,7 +59,8 @@
     "justNow": "방금",
     "minutesAgo_other": "{{count}}분 전",
     "hoursAgo_other": "{{count}}시간 전",
-    "daysAgo_other": "{{count}}일 전"
+    "daysAgo_other": "{{count}}일 전",
+    "wordmark": "무늬"
   },
   "viewer": {
     "dropHere": "여기에 파일을 놓으세요",

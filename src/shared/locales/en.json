@@ -62,7 +62,8 @@
     "hoursAgo_one": "{{count}} hour ago",
     "hoursAgo_other": "{{count}} hours ago",
     "daysAgo_one": "{{count}} day ago",
-    "daysAgo_other": "{{count}} days ago"
+    "daysAgo_other": "{{count}} days ago",
+    "wordmark": "Muni"
   },
   "viewer": {
     "dropHere": "Drop the file here",
