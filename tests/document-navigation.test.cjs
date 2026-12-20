@@ -121,7 +121,7 @@ test('missing destinations do not mutate current visits or either history direct
   assert.deepEqual(loads.at(-1).position, saved)
 })
 
-test('rapid clicks cannot overlap loads and closing cancels late results', async () => {
+test('a new open replaces a slow load; back/forward wait; closing cancels late results', async () => {
   let finish
   let valid
   const nav = new DocumentNavigation(
@@ -133,8 +133,14 @@ test('rapid clicks cannot overlap loads and closing cancels late results', async
     },
     () => {}
   )
+  const slow = nav.open('/slow.pdf')
+  const slowValid = valid
+  const slowFinish = finish
   const opening = nav.open('/a.md')
-  assert.equal(await nav.open('/b.md'), false)
+  assert.equal(slowValid(), false)
+  slowFinish({ position: start })
+  assert.equal(await slow, false)
+  assert.equal(await nav.move('back'), false)
   nav.clear()
   assert.equal(valid(), false)
   finish({ position: start })

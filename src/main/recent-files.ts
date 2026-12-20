@@ -40,12 +40,9 @@ export class RecentFiles {
   }
 
   list(): RecentEntry[] {
-    const present = this.entries.filter((entry) => existsSync(entry.path))
-    if (present.length !== this.entries.length) {
-      this.entries = present
-      this.persist()
-    }
-    return this.entries.map((entry) => ({ ...entry }))
+    // Hidden, not forgotten: an unplugged drive's files (and pins) come back with it.
+    // Unpinned ones still age out past RECENT_LIMIT.
+    return this.entries.filter((entry) => existsSync(entry.path)).map((entry) => ({ ...entry }))
   }
 
   add(path: string): void {

@@ -82,6 +82,12 @@ function harness() {
     { react, './document-text-index': { DocumentTextIndex: Index } },
     {
       window: { addEventListener() {}, removeEventListener() {} },
+      // The typing delay runs at once here; these tests are about index lifecycles.
+      setTimeout(callback) {
+        callback()
+        return 0
+      },
+      clearTimeout() {},
       CSS: { highlights: new Map() },
       Highlight: Set,
       MutationObserver: Observer,

@@ -12,15 +12,17 @@ import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
+import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
 import type { OpenMediaPreview } from '../media/media-preview'
 import type { Heading } from './Sidebar'
 import type { LineSpacing, ReadingWidth } from '../../../shared/settings'
 
-// NOTE: rehype-raw passes author HTML straight through. Fine for local, trusted
-// files. If Marky ever opens remote/untrusted content, add rehype-sanitize here.
+// rehype-raw keeps author HTML for layout; rehypeStripActiveHtml then removes anything
+// that could run code (a downloaded .md is not trusted).
 const remarkPlugins = [remarkGfm, remarkMath]
 const rehypePlugins = [
   rehypeRaw,
+  rehypeStripActiveHtml,
   // KaTeX: render $…$ / $$…$$; show broken math in red instead of throwing
   [rehypeKatex, { errorColor: '#ef4444', strict: false, throwOnError: false }],
   rehypeCodeBlocks,

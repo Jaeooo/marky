@@ -42,7 +42,10 @@ export class DocumentNavigation {
     if (current?.path === path) current.position = { ...position }
   }
 
+  /** A new open replaces one still loading (a slow PDF or conversion), so it never waits. */
   async open(path: string, hash?: string): Promise<boolean> {
+    if (this.busy) this.generation++
+    this.busy = false
     return this.transition({ path, hash }, (target) => {
       const current = this.entries[this.index]
       if (current?.path === path && current.hash === hash) {

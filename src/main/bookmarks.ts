@@ -28,13 +28,11 @@ export class Bookmarks {
   }
 
   list(): Bookmark[] {
-    // Files that were moved or deleted drop out, like recent files.
-    const present = this.entries.filter((entry) => existsSync(entry.path))
-    if (present.length !== this.entries.length) {
-      this.entries = present
-      this.save()
-    }
-    return this.entries.map((entry) => ({ ...entry, position: { ...entry.position } }))
+    // Files that are not there are hidden, not forgotten: a drive that is unplugged
+    // or a share that is offline brings its bookmarks back when it returns.
+    return this.entries
+      .filter((entry) => existsSync(entry.path))
+      .map((entry) => ({ ...entry, position: { ...entry.position } }))
   }
 
   add(path: string, position: ReadingPosition, label: string): void {

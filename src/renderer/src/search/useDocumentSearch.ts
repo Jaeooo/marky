@@ -5,6 +5,8 @@ import type { DocumentSearchController } from './search-controller'
 
 const ALL_HIGHLIGHTS = 'marky-search-match'
 const ACTIVE_HIGHLIGHT = 'marky-search-active'
+/** Pause after a keystroke before the document is searched. */
+const FIND_DELAY_MS = 120
 
 interface Options {
   articleRef: RefObject<HTMLElement>
@@ -27,6 +29,11 @@ export function useDocumentSearch({
   const [focusRequest, setFocusRequest] = useState(0)
   const indexRef = useRef<DocumentTextIndex | null>(null)
   const [revision, setRevision] = useState(0)
+  // Scroll to the active match only when the reader moved it (typed, pressed Enter);
+  // a re-index after a theme switch, resize or late render must not pull the view back.
+  const scrollPending = useRef(false)
+  /** The query `ranges` were found for; typing shows stale ranges until the search runs. */
+  const foundFor = useRef('')
 
   useEffect(() => {
     setSearchKey(null)
@@ -36,6 +43,7 @@ export function useDocumentSearch({
 
   const openSearch = useCallback(() => {
     if (!documentKey || suspended) return
+    scrollPending.current = true
     setSearchKey(documentKey)
     setFocusRequest((request) => request + 1)
   }, [documentKey, suspended])
@@ -58,12 +66,14 @@ export function useDocumentSearch({
   }, [isOpen, suspended, closeSearch])
 
   const updateQuery = useCallback((value: string) => {
+    scrollPending.current = true
     setQuery(value)
     setActiveIndex(0)
   }, [])
 
   const move = useCallback(
     (direction: 1 | -1) => {
+      scrollPending.current = true
       setActiveIndex((index) => nextMatchIndex(index, ranges.length, direction))
     },
     [ranges.length]
@@ -107,9 +117,17 @@ export function useDocumentSearch({
   }, [articleRef, documentKey, isOpen, suspended])
 
   useEffect(() => {
-    const matches = indexRef.current?.find(query) ?? []
-    setRanges((previous) => (matches.length || previous.length ? matches : previous))
-    setActiveIndex((index) => Math.min(index, Math.max(0, matches.length - 1)))
+    // Typing waits a moment, so a long document is not searched on every keystroke.
+    const timer = setTimeout(
+      () => {
+        const matches = indexRef.current?.find(query) ?? []
+        foundFor.current = query
+        setRanges((previous) => (matches.length || previous.length ? matches : previous))
+        setActiveIndex((index) => Math.min(index, Math.max(0, matches.length - 1)))
+      },
+      query ? FIND_DELAY_MS : 0
+    )
+    return () => clearTimeout(timer)
   }, [articleRef, documentKey, isOpen, query, revision, suspended])
 
   useLayoutEffect(() => {
@@ -132,6 +150,9 @@ export function useDocumentSearch({
       const highlight = new Highlight(range)
       highlight.priority = 1
       CSS.highlights.set(ACTIVE_HIGHLIGHT, highlight)
+    }
+    if (isOpen && !suspended && range && scroller && scrollPending.current && foundFor.current === query) {
+      scrollPending.current = false
       const rect = range.getBoundingClientRect()
       const viewport = scroller.getBoundingClientRect()
       scroller.scrollTo({
@@ -148,7 +169,7 @@ export function useDocumentSearch({
     return () => {
       CSS.highlights.delete(ACTIVE_HIGHLIGHT)
     }
-  }, [activeIndex, isOpen, ranges, scrollRef, suspended])
+  }, [activeIndex, isOpen, query, ranges, scrollRef, suspended])
 
   return {
     isOpen,

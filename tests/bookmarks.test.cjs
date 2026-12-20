@@ -57,3 +57,14 @@ test('finds the bookmark at a spot: same PDF page, or text within two lines at a
   assert.equal(bookmarks.at(file, { zoom: 2, scrollTop: 5000, scrollLeft: 0, page: 3 })?.label, 'P3')
   assert.equal(bookmarks.at(file, { zoom: 1, scrollTop: 0, scrollLeft: 0, page: 4 }), undefined)
 })
+
+test('a bookmark whose file is away comes back when the file returns', (t) => {
+  const { dir, store } = setup(t)
+  const away = join(dir, 'usb.md')
+  writeFileSync(away, '# U')
+  new Bookmarks(store).add(away, position, 'U')
+  rmSync(away)
+  assert.equal(new Bookmarks(store).list().length, 0)
+  writeFileSync(away, '# U')
+  assert.deepEqual(plain(new Bookmarks(store).list().map((b) => b.label)), ['U'])
+})
