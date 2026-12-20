@@ -29,6 +29,14 @@ body,
   transition: none !important;
 }
 
+/* Theme change: theme.ts grows the new snapshot as a circle over the old one, in place of
+   the default cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 .hiddenCanvasElement {
   display: none;
 }
@@ -153,12 +161,3 @@ html.dark .prose {
   background-color: rgb(250 204 21 / 0.28);
 }
 
-/* Sidebar opens and closes with a short slide; the tab bar's left column follows it. */
-@media (prefers-reduced-motion: no-preference) {
-  .sidebar-slide,
-  .sidebar-column {
-    transition:
-      width var(--duration-slide) var(--ease-ui),
-      min-width var(--duration-slide) var(--ease-ui);
-  }
-}

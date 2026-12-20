@@ -62,13 +62,17 @@ Clear의 색상은 시스템·라이트·다크 중에서 따로 선택한다. �
 | 입력·배지      | 8px, `rounded-field`                       |
 | 카드·주요 버튼 | 12px, `rounded-card`                       |
 | 전환           | 150ms `--duration-ui`; reduced-motion에서는 생략 |
-| 배치 이동      | 240ms `--duration-slide` (사이드바 열기·닫기) |
+| 패널 열기      | 240ms `--duration-slide` (문서 검색)       |
+| 테마 전환      | 500ms `--duration-theme`                   |
 | 움직임 곡선    | `--ease-ui` `cubic-bezier(0.2, 0, 0, 1)`   |
 
 모든 움직임은 `--ease-ui` 곡선 하나를 쓴다. 빠르게 출발해 길고 부드럽게 멈춘다.
 Tailwind `transition-*` 유틸리티의 기본 곡선도 이 값이므로 따로 지정하지 않는다.
 CSS에 직접 쓰는 `transition`·`animation`은 `var(--ease-ui)`를 붙인다. `ease`·`linear` 같은 다른 곡선은 쓰지 않는다.
-사이드바와 Windows 탭 바의 왼쪽 칸은 같은 시간·곡선으로 함께 움직이고, 같은 순간에 끝난다.
+Windows에서 탭 바와 문서는 서로 다른 뷰라 프레임을 맞출 수 없다. 두 뷰에 걸친 배치 변화(사이드바
+열기·닫기)는 움직이지 않고 바로 바꾼다. 움직임은 한 뷰 안에서 끝나는 것에만 쓴다. 문서 검색 막대는
+오른쪽 끝에서 왼쪽으로 펼쳐진다. 테마 전환은 예외로, 두 뷰가 같은 창 좌표의 오른쪽 위 모서리를 중심으로
+원을 그려 하나의 원처럼 보이게 한다(`theme.ts`, View Transitions API).
 
 UI 행간은 두 가지다. 목록 행·버튼처럼 한 줄로 끝나는 글자는 글자 크기에 딸린 행간(위 표의
 두 번째 값)을 그대로 쓴다. 안내 문구·툴팁·설명처럼 줄이 바뀔 수 있는 글자는 `leading-ui-text`

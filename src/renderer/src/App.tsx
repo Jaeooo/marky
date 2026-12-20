@@ -210,9 +210,8 @@ export default function App(): JSX.Element {
 
   const applyTheme = useCallback((state: ThemeState) => {
     setTheme(state)
-    applyRootTheme(state)
-    // Tell main the page has painted so the tab strip can switch in the same frame.
-    requestAnimationFrame(() => requestAnimationFrame(() => window.marky.themePainted()))
+    // Tell main once the new theme is on screen, so the tab strip starts its circle then.
+    void applyRootTheme(state).then(() => window.marky.themePainted())
   }, [])
 
   useEffect(() => {
@@ -392,20 +391,6 @@ export default function App(): JSX.Element {
 
   const hasSidebarContent = headings.length > 0 || folder !== null
   const showSidebar = sidebarOpen && hasSidebarContent
-  // Slide only when the reader opens or closes the sidebar, not while dragging its edge.
-  const [sliding, setSliding] = useState(false)
-  // Set during render, so the new width and the transition land in the same commit;
-  // from an effect the width could paint first and the sidebar would jump.
-  const [shownBefore, setShownBefore] = useState(showSidebar)
-  if (shownBefore !== showSidebar) {
-    setShownBefore(showSidebar)
-    setSliding(true)
-  }
-  useEffect(() => {
-    if (!sliding) return
-    const timer = setTimeout(() => setSliding(false), 280) // --duration-slide + margin
-    return () => clearTimeout(timer)
-  }, [sliding, showSidebar])
   const hasDocument = Boolean(file || pdf || html)
 
   useEffect(() => {
@@ -581,11 +566,12 @@ export default function App(): JSX.Element {
       >
         {hasSidebarContent && (
           <div
-            className={`shrink-0 overflow-hidden ${sliding ? 'sidebar-slide' : ''}`}
+            // No slide: the Windows tab bar is a separate view and cannot move in step.
+            className="shrink-0 overflow-hidden"
             // Hidden once closed, so its buttons leave the tab order.
             style={{
               width: showSidebar ? sidebarWidth : 0,
-              visibility: showSidebar || sliding ? undefined : 'hidden'
+              visibility: showSidebar ? undefined : 'hidden'
             }}
           >
             <Sidebar
@@ -610,9 +596,8 @@ export default function App(): JSX.Element {
           className={`relative flex min-w-0 flex-1 flex-col ${
             window.marky.tabbed
               ? // Beside the sidebar the top corner is drawn by the tab bar, so this view
-                // rounds only where it meets the sidebar at the bottom. The closed look
-                // waits for the closing slide to end, as in the tab bar above.
-                `overflow-hidden bg-canvas ${showSidebar || sliding ? 'rounded-bl-xl' : 'rounded-t-xl'}`
+                // rounds only where it meets the sidebar at the bottom.
+                `overflow-hidden bg-canvas ${showSidebar ? 'rounded-bl-xl' : 'rounded-t-xl'}`
               : ''
           }`}
         >

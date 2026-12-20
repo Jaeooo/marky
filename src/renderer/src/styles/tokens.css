@@ -26,8 +26,10 @@
   --radius-field: 0.5rem;
   --radius-card: 0.75rem;
   --duration-ui: 150ms;
-  /* Layout moves (sidebar slide). App.tsx and TabBar.tsx wait this long, plus a margin. */
+  /* A panel opening inside one view (document search). */
   --duration-slide: 240ms;
+  /* The theme's circle spreading from the top-right corner (theme.ts). */
+  --duration-theme: 500ms;
   /* One curve for every motion: quick start, long soft landing. */
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
 

@@ -19,3 +19,21 @@
 .document-search-status {
   min-width: 42px;
 }
+
+/* Opens by widening leftward from its right edge, under the toolbar's search button. */
+@media (prefers-reduced-motion: no-preference) {
+  .document-search {
+    animation: document-search-open var(--duration-slide) var(--ease-ui);
+  }
+}
+
+@keyframes document-search-open {
+  from {
+    clip-path: inset(0 0 0 100% round var(--radius-field));
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--radius-field));
+    opacity: 1;
+  }
+}
