@@ -82,3 +82,41 @@
 .dark .pdf-invert canvas {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* A page on screen whose pixels are not there yet: a soft band sweeps across the blank
+   sheet. It waits a moment first, so a page that draws at once never flashes it. Pages
+   off screen have no canvas and do not animate. */
+[data-pdf-page]:has(canvas:not([data-drawn])) {
+  overflow: hidden;
+}
+
+[data-pdf-page]:has(canvas:not([data-drawn]))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgb(0 0 0 / 0.07) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: pdf-page-shimmer 1.3s ease-in-out 150ms infinite;
+}
+
+/* Inverted pages draw white paper as black; the waiting sheet matches. */
+.dark .pdf-invert [data-pdf-page]:has(canvas:not([data-drawn])) {
+  background-color: #000;
+}
+
+.dark .pdf-invert [data-pdf-page]:has(canvas:not([data-drawn]))::before {
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.1) 50%, transparent 70%);
+}
+
+@keyframes pdf-page-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pdf-page]:has(canvas:not([data-drawn]))::before {
+    animation: none;
+  }
+}

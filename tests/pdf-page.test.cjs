@@ -15,7 +15,17 @@ const deferred = () => {
 
 function setup({ ratio = 2, rotation = 0, contentPromise } = {}) {
   const calls = { canvasCancels: 0, textCancels: 0, text: [] }
-  const canvas = { style: {}, getContext: () => ({}) }
+  const canvas = {
+    style: {},
+    getContext: () => ({}),
+    drawn: true,
+    setAttribute: (name) => {
+      if (name === 'data-drawn') canvas.drawn = true
+    },
+    removeAttribute: (name) => {
+      if (name === 'data-drawn') canvas.drawn = false
+    }
+  }
   const container = {
     children: [],
     replaceChildren: (...children) => {
@@ -137,4 +147,18 @@ test('image-only pages still render and produce an empty selectable layer', asyn
   await h.renderPdfPage(h.page, h.canvas, h.container, 1).promise
   assert.equal(h.canvas.width, 1224)
   assert.equal(h.container.children[0].content.items.length, 0)
+})
+
+test('the canvas is marked drawn once its pixels are there, not while it renders or after a cancel', async () => {
+  const first = setup()
+  const task = first.renderPdfPage(first.page, first.canvas, first.container, 1)
+  assert.equal(first.canvas.drawn, false)
+  await task.promise
+  assert.equal(first.canvas.drawn, true)
+
+  const second = setup()
+  const cancelled = second.renderPdfPage(second.page, second.canvas, second.container, 1)
+  cancelled.cancel()
+  await cancelled.promise
+  assert.equal(second.canvas.drawn, false)
 })

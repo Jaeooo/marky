@@ -23,6 +23,8 @@ export function renderPdfPage(
   canvas.style.height = `${viewport.height}px`
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('PDF canvas is unavailable')
+  // Sizing the canvas blanked it. Until its pixels are back the sheet shimmers (PdfView.css).
+  canvas.removeAttribute('data-drawn')
 
   let cancelled = false
   let textLayer: TextLayer | undefined
@@ -37,6 +39,12 @@ export function renderPdfPage(
     viewport,
     transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0]
   })
+  void canvasTask.promise.then(
+    () => {
+      if (!cancelled) canvas.setAttribute('data-drawn', '')
+    },
+    () => undefined // cancelled or failed: the caller's promise reports it
+  )
   const textPromise = (async () => {
     const [pdfjs, content] = await Promise.all([
       import('pdfjs-dist'),
