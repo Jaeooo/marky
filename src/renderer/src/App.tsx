@@ -269,7 +269,7 @@ export default function App(): JSX.Element {
       ? basename(html.path)
       : file
         ? basename(file.path)
-        : 'Bon'
+        : 'Muni'
 
   useEffect(() => {
     document.title = settingsOpen ? t('settings.title') : title
