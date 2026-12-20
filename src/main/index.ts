@@ -195,8 +195,8 @@ function applyWindowMaterial(win: BrowserWindow): void {
 
 /** Send the theme to every renderer, once per change (the OS reports its own change too). */
 let lastThemeSent = ''
-function broadcastTheme(): void {
-  const state = themeState()
+function broadcastTheme(dark?: boolean): void {
+  const state = dark === undefined ? themeState() : { ...themeState(), dark }
   const key = JSON.stringify(state)
   if (key === lastThemeSent) return
   lastThemeSent = key
@@ -223,11 +223,16 @@ function sendStripTheme(winId: number): void {
 
 /** Push the current theme to the OS, every window's chrome, and the menu. */
 function applyTheme(): void {
-  nativeTheme.themeSource = settings.theme === 'clear' ? settings.clearAppearance : settings.theme
-  broadcastTheme()
+  const source = settings.theme === 'clear' ? settings.clearAppearance : settings.theme
+  // Setting themeSource makes every page restyle for the OS color scheme, which would
+  // hold up our own message behind it. For an explicit light or dark the pages get the
+  // new theme first; 'system' has to ask the OS, so it goes in order.
+  if (source === 'system') nativeTheme.themeSource = source
+  broadcastTheme(source === 'system' ? undefined : source === 'dark')
   for (const win of BrowserWindow.getAllWindows()) applyWindowMaterial(win)
   // Menu work is not needed for the new colors; keep it off the repaint path.
   setImmediate(() => {
+    nativeTheme.themeSource = source
     rebuildMenu()
     syncDocumentMenu()
   })
@@ -1404,7 +1409,7 @@ app.whenReady().then(() => {
       Menu.getApplicationMenu()?.popup({ window: win, x: Math.round(x), y: Math.round(y) })
   })
 
-  nativeTheme.on('updated', broadcastTheme)
+  nativeTheme.on('updated', () => broadcastTheme())
   ipcMain.on('theme:painted', (e) => {
     const win = docWindows.get(e.sender)
     if (win && activeDoc(win) === e.sender) sendStripTheme(win.id)

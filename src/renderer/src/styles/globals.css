@@ -29,14 +29,6 @@ body,
   transition: none !important;
 }
 
-/* Theme change: theme.ts grows the new snapshot as a circle over the old one, in place of
-   the default cross-fade. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
 .hiddenCanvasElement {
   display: none;
 }
