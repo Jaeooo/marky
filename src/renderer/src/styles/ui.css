@@ -14,7 +14,8 @@
     @apply min-h-0 flex-1 overflow-y-auto pb-3;
   }
 
-  .sidebar-row {
+  /* Doubled with .ui-button so the left-aligned block wins over its centered inline-flex. */
+  .ui-button.sidebar-row {
     @apply block w-full rounded-none py-1 text-left;
     padding-inline: var(--sidebar-row-inset);
   }
