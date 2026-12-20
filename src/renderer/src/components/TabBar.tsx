@@ -77,7 +77,8 @@ export default function TabBar(): JSX.Element {
       }}
     >
       <div
-        className="sidebar-column flex shrink-0 items-center pl-1 pr-1"
+        // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).
+        className="sidebar-column flex shrink-0 items-center pl-1.5 pr-1"
         style={{ minWidth: sidebarWidth ?? 0 }}
         data-titlebar
       >

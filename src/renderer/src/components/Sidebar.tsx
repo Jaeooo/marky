@@ -81,8 +81,9 @@ export function SidebarRail({
 }): JSX.Element {
   const { t } = useTranslation()
   return (
+    // pt-1: the first 32px icon centers on the document toolbar's 40px row beside it.
     <div
-      className="flex shrink-0 flex-col items-center gap-1 pt-2"
+      className="flex shrink-0 flex-col items-center gap-1 pt-1"
       style={{ width: SIDEBAR_RAIL_WIDTH }}
     >
       {tabs.map((id) => (
