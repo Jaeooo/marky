@@ -242,11 +242,11 @@ export function buildMenu(actions: MenuActions): Menu {
           }))
         },
         {
-          label: t('currentSettings().clearAppearance'),
+          label: t('settings.clearAppearance'),
           enabled: currentSettings().theme === 'clear',
           visible: !TABBED,
           submenu: CLEAR_APPEARANCES.map((appearance) => ({
-            label: t(`currentSettings().themes.${appearance}`),
+            label: t(`settings.themes.${appearance}`),
             type: 'radio' as const,
             checked: currentSettings().clearAppearance === appearance,
             click: () => setClearAppearance(appearance)

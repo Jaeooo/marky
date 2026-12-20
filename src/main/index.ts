@@ -1470,14 +1470,14 @@ app.whenReady().then(() => {
     } else if (command === 'theme') toggleTheme()
     else if (command === 'settings') openSettings()
     else if (command === 'minimize') win.minimize()
-    // A click on the bar focuses the bar's page; give the keys back to the document
-    // (arrows turn pages there). new-tab and settings focus their own tab.
-    if (!['new-tab', 'settings', 'minimize', 'close'].includes(command as string))
-      activeDoc(win)?.focus()
     else if (command === 'maximize') {
       if (win.isMaximized()) win.unmaximize()
       else win.maximize()
     } else if (command === 'close') win.close()
+    // A click on the bar focuses the bar's page; give the keys back to the document
+    // (arrows turn pages there). new-tab and settings focus their own tab.
+    if (!['new-tab', 'settings', 'minimize', 'close'].includes(command as string))
+      activeDoc(win)?.focus()
   })
   ipcMain.on('tabs:menu', (e, x: unknown, y: unknown) => {
     const win = senderTabBar(e)
