@@ -1,7 +1,12 @@
 export { Button, IconButton, type ButtonProps } from './Button'
 export { RadioCard, Select, Slider, Switch, TextInput } from './Controls'
 export { Badge, Kbd } from './Display'
+export { TooltipHost, tooltipProps } from './Tooltip'
+export { default as WindowControls } from './WindowControls'
 export {
+  FileSearchIcon,
+  MoonIcon,
+  SunIcon,
   BookmarkIcon,
   BookmarkPlusIcon,
   FolderIcon,

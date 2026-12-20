@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FolderEntry, FolderMatch } from '../../../shared/folder'
+import TreeGuides from './TreeGuides'
 import { Button, TextInput } from './ui'
 
 interface Props {
@@ -62,7 +63,8 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
       return next
     })
 
-  const rows = (dir: string, depth: number): JSX.Element[] => {
+  // `chain`: whether each branch from depth 1 down goes on below, for the guide lines.
+  const rows = (dir: string, depth: number, chain: boolean[]): JSX.Element[] => {
     const entries = listing.get(dir)
     if (entries === undefined) return []
     if (entries === null || entries.length === 0) {
@@ -76,23 +78,27 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
         </li>
       ]
     }
-    return entries.flatMap((entry) => [
-      <li key={entry.path}>
-        <Button
-          size="none"
-          onClick={() => (entry.directory ? toggle(entry.path) : onOpen(entry.path))}
-          aria-current={entry.path === currentPath ? 'location' : undefined}
-          aria-expanded={entry.directory ? open.has(entry.path) : undefined}
-          title={entry.path}
-          className="sidebar-row truncate"
-          style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
-        >
-          {entry.directory ? (open.has(entry.path) ? '▾ ' : '▸ ') : ''}
-          {entry.name}
-        </Button>
-      </li>,
-      ...(entry.directory && open.has(entry.path) ? rows(entry.path, depth + 1) : [])
-    ])
+    return entries.flatMap((entry, index) => {
+      const flags = depth === 0 ? [] : [...chain, index < entries.length - 1]
+      return [
+        <li key={entry.path}>
+          <Button
+            size="none"
+            onClick={() => (entry.directory ? toggle(entry.path) : onOpen(entry.path))}
+            aria-current={entry.path === currentPath ? 'location' : undefined}
+            aria-expanded={entry.directory ? open.has(entry.path) : undefined}
+            title={entry.path}
+            className="sidebar-row truncate"
+            style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
+          >
+            <TreeGuides continues={flags} />
+            {entry.directory ? (open.has(entry.path) ? '▾ ' : '▸ ') : ''}
+            {entry.name}
+          </Button>
+        </li>,
+        ...(entry.directory && open.has(entry.path) ? rows(entry.path, depth + 1, flags) : [])
+      ]
+    })
   }
 
   const searching = query.trim() !== ''
@@ -109,7 +115,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
       </div>
       <ul className="sidebar-list">
         {!searching ? (
-          rows(root, 0)
+          rows(root, 0, [])
         ) : matches === null ? null : matches.length === 0 ? (
           <li className="sidebar-note">{t('viewer.searchFolderEmpty')}</li>
         ) : (

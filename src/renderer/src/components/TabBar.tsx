@@ -7,10 +7,11 @@ import mark from '../../../../build/icon.icon/Assets/artwork.png'
 import {
   ChevronLeftIcon,
   CloseIcon,
+  FileSearchIcon,
   FolderIcon,
   IconButton,
+  WindowControls,
   PlusIcon,
-  SearchIcon,
   SidebarIcon
 } from './ui'
 
@@ -185,75 +186,24 @@ export default function TabBar(): JSX.Element {
               title={`${t('quickOpen.title')} (${formatShortcut(SHORTCUTS.quickOpen, false)})`}
               onClick={() => window.marky.tabCommand('quick-open')}
             >
-              <SearchIcon />
+              <FileSearchIcon />
             </IconButton>
           )}
         </div>
         <div className="flex shrink-0 items-stretch" style={noDrag}>
-          <WindowButton
-            label={t('tabs.minimize')}
-            onClick={() => window.marky.tabCommand('minimize')}
-          >
-            <path d="M0.5 5.5h10" />
-          </WindowButton>
-          <WindowButton
-            label={state?.maximized ? t('tabs.restore') : t('tabs.maximize')}
-            onClick={() => window.marky.tabCommand('maximize')}
-          >
-            {state?.maximized ? (
-              <>
-                <rect x="0.5" y="2.5" width="8" height="8" />
-                <path d="M2.5 2.5v-2h8v8h-2" />
-              </>
-            ) : (
-              <rect x="0.5" y="0.5" width="10" height="10" />
-            )}
-          </WindowButton>
-          <WindowButton
-            label={t('tabs.closeWindow')}
-            danger
-            onClick={() => window.marky.tabCommand('close')}
-          >
-            <path d="M0.5 0.5l10 10M10.5 0.5l-10 10" />
-          </WindowButton>
+          <WindowControls
+            maximized={Boolean(state?.maximized)}
+            labels={{
+              minimize: t('tabs.minimize'),
+              maximize: t('tabs.maximize'),
+              restore: t('tabs.restore'),
+              close: t('tabs.closeWindow')
+            }}
+            onCommand={(command) => window.marky.tabCommand(command)}
+          />
         </div>
       </div>
     </header>
-  )
-}
-
-function WindowButton({
-  label,
-  danger = false,
-  onClick,
-  children
-}: {
-  label: string
-  danger?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}): JSX.Element {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={`flex w-[46px] items-center justify-center text-ink ${
-        danger ? 'hover:bg-[#c42b1c] hover:text-white' : 'hover:bg-hover'
-      }`}
-    >
-      <svg
-        width="11"
-        height="11"
-        viewBox="0 0 11 11"
-        fill="none"
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        {children}
-      </svg>
-    </button>
   )
 }
 

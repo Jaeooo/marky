@@ -241,3 +241,72 @@ export function RefreshIcon(props: IconProps): JSX.Element {
     </svg>
   )
 }
+
+/** Quick Open: a page with a magnifier, so it reads differently from in-document find. */
+export function FileSearchIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M9 1.8H4.5a1.2 1.2 0 0 0-1.2 1.2v10a1.2 1.2 0 0 0 1.2 1.2h2M9 1.8l3.7 3.7V7M9 1.8v3a.7.7 0 0 0 .7.7h3"
+        {...stroke}
+      />
+      <circle cx="10.6" cy="11" r="2.4" {...stroke} />
+      <path d="m12.4 12.8 1.6 1.6" {...stroke} />
+    </svg>
+  )
+}
+
+export function SunIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <circle cx="8" cy="8" r="2.7" {...stroke} />
+      <path
+        d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M12.5 3.5l-1.1 1.1M4.6 11.4l-1.1 1.1"
+        {...stroke}
+      />
+    </svg>
+  )
+}
+
+export function MoonIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M13.5 9.6A5.7 5.7 0 0 1 6.4 2.5a5.7 5.7 0 1 0 7.1 7.1z" {...stroke} />
+    </svg>
+  )
+}
+
+/** Window caption glyphs, drawn on a 10px grid with 1px lines like the system's own. */
+const caption = { stroke: 'currentColor', strokeWidth: 1, fill: 'none' } as const
+
+export function MinimizeIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" {...props}>
+      <path d="M0 5.5h10" {...caption} />
+    </svg>
+  )
+}
+
+export function MaximizeIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" {...props}>
+      <rect x="0.5" y="0.5" width="9" height="9" {...caption} />
+    </svg>
+  )
+}
+
+export function RestoreIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" {...props}>
+      <path d="M2.5 2.5v-2h7v7h-2M0.5 2.5h7v7h-7z" {...caption} />
+    </svg>
+  )
+}
+
+export function WindowCloseIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" {...props}>
+      <path d="M0 0l10 10M10 0 0 10" {...caption} />
+    </svg>
+  )
+}

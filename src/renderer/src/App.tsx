@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
+import { TooltipHost } from './components/ui'
 import EmptyState from './components/EmptyState'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import DocumentSearchBar from './components/DocumentSearchBar'
@@ -762,6 +763,7 @@ export default function App(): JSX.Element {
           </Suspense>
         </div>
       )}
+      <TooltipHost />
       <Suspense fallback={null}>
         {mediaPreview && <MediaPreview {...mediaPreview} onClose={closeMediaPreview} />}
         {quickOpen && <QuickOpen {...quickOpen} onClose={closeQuickOpen} />}

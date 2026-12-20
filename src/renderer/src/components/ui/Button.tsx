@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { tooltipProps } from './Tooltip'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'row'
@@ -21,12 +22,13 @@ const sizeClasses = {
 const iconSizeClasses = { sm: 'ui-icon-button--sm', md: 'ui-icon-button--md' }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'ghost', size = 'md', type = 'button', className = '', ...props },
+  { variant = 'ghost', size = 'md', type = 'button', className = '', title, ...props },
   ref
 ) {
   return (
     <button
       {...props}
+      {...tooltipProps(title)}
       ref={ref}
       type={type}
       className={`ui-button ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import BookmarkList from './BookmarkList'
+import TreeGuides, { outlineGuides } from './TreeGuides'
 import FileTree from './FileTree'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import {
@@ -76,6 +77,7 @@ export default function Sidebar({
     'bookmarks'
   ]
   const current = tabs.includes(tab) ? tab : tabs[0]
+  const guides = outlineGuides(headings.map((h) => h.level))
   const minLevel = Math.min(...headings.map((h) => h.level))
   const draggingRef = useRef(false)
   const listRef = useRef<HTMLUListElement>(null)
@@ -248,6 +250,7 @@ export default function Sidebar({
                 className="sidebar-row truncate"
                 style={{ paddingLeft: `${0.75 + (h.level - minLevel) * 0.75}rem` }}
               >
+                <TreeGuides continues={guides[i]} />
                 {h.text || t('viewer.untitledHeading')}
               </Button>
             </li>

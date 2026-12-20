@@ -3,7 +3,18 @@ import { useTranslation } from 'react-i18next'
 import type { ZoomAction } from '../../../shared/zoom'
 import type { NavigationDirection, NavigationState } from '../../../shared/navigation'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
-import { Button, ChevronLeftIcon, IconButton, SearchIcon, SettingsIcon, SidebarIcon } from './ui'
+import {
+  Button,
+  ChevronLeftIcon,
+  IconButton,
+  MinusIcon,
+  MoonIcon,
+  PlusIcon,
+  SearchIcon,
+  SettingsIcon,
+  SidebarIcon,
+  SunIcon
+} from './ui'
 import './Toolbar.css'
 
 interface Props {
@@ -146,7 +157,7 @@ export default function Toolbar({
               label={t('viewer.zoomOut')}
               title={`${t('viewer.zoomOut')} (${isMac ? '⌘' : 'Ctrl+'}−)`}
             >
-              −
+              <MinusIcon />
             </IconButton>
             <Button
               size="none"
@@ -164,7 +175,7 @@ export default function Toolbar({
               label={t('viewer.zoomIn')}
               title={`${t('viewer.zoomIn')} (${isMac ? '⌘' : 'Ctrl+'}+)`}
             >
-              +
+              <PlusIcon />
             </IconButton>
           </div>
         )}
@@ -188,7 +199,7 @@ export default function Toolbar({
               : t('viewer.darkModeHint', { shortcut: '⌘⇧L' })
           }
         >
-          {dark ? '☀' : '☾'}
+          {dark ? <SunIcon /> : <MoonIcon />}
         </IconButton>
         <IconButton
           onClick={onToggleSettings}

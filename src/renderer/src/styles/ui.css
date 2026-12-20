@@ -1,4 +1,37 @@
 @layer components {
+  /* Tooltip: dark on light, light on dark, small and quiet. Drawn by TooltipHost. */
+  .ui-tooltip {
+    @apply pointer-events-none fixed z-50 max-w-72 rounded-control bg-ink px-2 py-1 text-ui-caption text-canvas shadow-lg;
+    animation: ui-tooltip-in 100ms ease-out;
+  }
+
+  @keyframes ui-tooltip-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-tooltip {
+      animation: none;
+    }
+  }
+
+  /* Window caption buttons, full bar height like the system's own. */
+  .window-controls {
+    @apply flex items-stretch;
+  }
+
+  .window-controls button {
+    @apply flex w-[46px] items-center justify-center text-ink transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus;
+    transition-duration: var(--duration-ui);
+  }
+
+  .window-controls .window-controls__close:hover {
+    background: #c42b1c;
+    color: #fff;
+  }
+
   /* Sidebar layout. Every sidebar view is: tool row, optional field row, then one list. */
   .sidebar-toolbar {
     @apply flex shrink-0 items-center gap-0.5 pb-1;
@@ -14,9 +47,42 @@
     @apply min-h-0 flex-1 overflow-y-auto pb-3;
   }
 
+  /* Branch lines for trees (outline, folders): 12px columns inside a row's left padding. */
+  .tree-guides {
+    @apply pointer-events-none absolute inset-y-0 flex;
+    left: var(--sidebar-row-inset);
+  }
+
+  .tree-col {
+    @apply relative;
+    width: var(--space-3);
+  }
+
+  .tree-col::before {
+    content: '';
+    @apply absolute bottom-0 top-0 border-l border-control-line/70;
+    left: 50%;
+  }
+
+  .tree-col--end::before {
+    bottom: 50%;
+  }
+
+  .tree-col--none::before {
+    display: none;
+  }
+
+  .tree-col--elbow::after {
+    content: '';
+    @apply absolute border-t border-control-line/70;
+    left: 50%;
+    right: 2px;
+    top: 50%;
+  }
+
   /* Doubled with .ui-button so the left-aligned block wins over its centered inline-flex. */
   .ui-button.sidebar-row {
-    @apply block w-full rounded-none py-1 text-left;
+    @apply relative block w-full rounded-none py-1 text-left;
     padding-inline: var(--sidebar-row-inset);
   }
 
