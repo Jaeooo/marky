@@ -10,6 +10,16 @@ import './styles/globals.css'
 const App = lazy(() => import('./App'))
 const PrintDocument = lazy(() => import('./output/PrintDocument'))
 
+// A mouse click leaves focus where it was instead of on the button, so the arrow keys
+// keep driving the viewer after a toolbar click. Tab still reaches every button.
+document.addEventListener(
+  'mousedown',
+  (e) => {
+    if (e.button === 0 && (e.target as Element).closest('button')) e.preventDefault()
+  },
+  true
+)
+
 document.documentElement.lang = i18n.language
 document.documentElement.classList.toggle('document-output', window.marky.isOutputWindow)
 

@@ -34,7 +34,10 @@ import Sidebar, {
   type Heading,
   type SidebarTab,
   MIN_SIDEBAR_WIDTH,
-  MAX_SIDEBAR_WIDTH
+  MAX_SIDEBAR_WIDTH,
+  SIDEBAR_RAIL_WIDTH,
+  SidebarRail,
+  sidebarTabs
 } from './components/Sidebar'
 
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
@@ -389,9 +392,21 @@ export default function App(): JSX.Element {
     if (path) void window.marky.openPath(path)
   }, [])
 
-  const hasSidebarContent = headings.length > 0 || folder !== null
-  const showSidebar = sidebarOpen && hasSidebarContent
   const hasDocument = Boolean(file || pdf || html)
+  // Windows keeps the sidebar's tabs in an icon rail; with Bookmarks always there,
+  // every document has a sidebar.
+  const rail = window.marky.tabbed && hasDocument
+  const hasSidebarContent = headings.length > 0 || folder !== null || rail
+  const showSidebar = sidebarOpen && hasSidebarContent
+  const railTabs = sidebarTabs(folder, headings)
+  const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
+  const selectRailTab = (tab: SidebarTab): void => {
+    if (showSidebar && tab === railTab) setSidebarOpen(false)
+    else {
+      setSidebarTab(tab)
+      setSidebarOpen(true)
+    }
+  }
 
   useEffect(() => {
     if (settingsOpen || !settingsTabRef.current) return
@@ -474,8 +489,9 @@ export default function App(): JSX.Element {
       zoom,
       hasHeadings: Boolean((file || pdf) && headings.length),
       hasFolder: folder !== null,
-      sidebarOpen,
-      sidebarWidth,
+      // What is on screen: the tab bar splits over the visible sidebar, rail included.
+      sidebarOpen: showSidebar,
+      sidebarWidth: sidebarWidth + (rail ? SIDEBAR_RAIL_WIDTH : 0),
       settingsOpen
     }
     // Report after this page has drawn the change: the Windows tab bar follows the
@@ -495,7 +511,7 @@ export default function App(): JSX.Element {
       cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
-  }, [zoom, file, pdf, headings.length, folder, sidebarOpen, sidebarWidth, settingsOpen])
+  }, [zoom, file, pdf, headings.length, folder, showSidebar, rail, sidebarWidth, settingsOpen])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
@@ -581,6 +597,14 @@ export default function App(): JSX.Element {
         style={{ visibility: settingsOpen ? 'hidden' : undefined }}
         aria-hidden={settingsOpen}
       >
+        {rail && (
+          <SidebarRail
+            tabs={railTabs}
+            current={railTab}
+            open={showSidebar}
+            onSelect={selectRailTab}
+          />
+        )}
         {hasSidebarContent && (
           <div
             // No slide: the Windows tab bar is a separate view and cannot move in step.
@@ -613,8 +637,8 @@ export default function App(): JSX.Element {
           className={`relative flex min-w-0 flex-1 flex-col ${
             window.marky.tabbed
               ? // Beside the sidebar the top corner is drawn by the tab bar, so this view
-                // rounds only where it meets the sidebar at the bottom.
-                `overflow-hidden bg-canvas ${showSidebar ? 'rounded-bl-xl' : 'rounded-t-xl'}`
+                // rounds only where it meets the sidebar (or the rail) at the bottom.
+                `overflow-hidden bg-canvas ${showSidebar ? 'rounded-bl-xl' : rail ? 'rounded-t-xl rounded-bl-xl' : 'rounded-t-xl'}`
               : ''
           }`}
         >

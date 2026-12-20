@@ -997,7 +997,8 @@ function syncTabs(win: BrowserWindow | undefined): void {
     navigation: navigationState(active),
     maximized: win.isMaximized(),
     sidebarWidth:
-      (view?.hasHeadings || view?.hasFolder) && view.sidebarOpen && !view.settingsOpen
+      // The document reports the sidebar as shown on screen (it may have only Bookmarks).
+      view?.sidebarOpen && !view.settingsOpen
         ? view.sidebarWidth
         : null
   })
@@ -1382,6 +1383,10 @@ app.whenReady().then(() => {
     } else if (command === 'theme') toggleTheme()
     else if (command === 'settings') openSettings()
     else if (command === 'minimize') win.minimize()
+    // A click on the bar focuses the bar's page; give the keys back to the document
+    // (arrows turn pages there). new-tab and settings focus their own tab.
+    if (!['new-tab', 'settings', 'minimize', 'close'].includes(command as string))
+      activeDoc(win)?.focus()
     else if (command === 'maximize') {
       if (win.isMaximized()) win.unmaximize()
       else win.maximize()
