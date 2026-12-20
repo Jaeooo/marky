@@ -6,19 +6,37 @@
 /* One centered column at every width: side-by-side columns drift apart on wide screens. */
 .home-layout {
   display: flex;
-  min-height: 100%;
+  /* Fills the page so the intro stays put and only the recent list scrolls;
+     under 31rem of page height the whole page scrolls instead. */
+  height: 100%;
+  min-height: 31rem;
   max-width: 36rem;
   flex-direction: column;
   justify-content: center;
   gap: 2.5rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  /* A little more below than above lifts the block to the optical center. */
+  padding: 2rem 1.5rem 3rem;
 }
 
-.home-intro,
-.home-recent {
+.home-intro {
   min-width: 0;
   flex-shrink: 0;
+}
+
+.home-recent {
+  min-width: 0;
+  min-height: 0;
+  max-height: 30rem;
+  overflow-y: auto;
+}
+
+/* Group titles stay visible while their rows scroll underneath. */
+.home-recent-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: rgb(var(--color-canvas));
 }
 
 .home-recent-list {

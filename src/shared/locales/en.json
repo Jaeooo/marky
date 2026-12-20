@@ -46,7 +46,6 @@
     "devDetail": "This only runs in a packaged app."
   },
   "home": {
-    "tagline": "Documents · images · media",
     "openFile": "Open File",
     "dropHint": "You can also drop a file on the window",
     "recent": "Recent",

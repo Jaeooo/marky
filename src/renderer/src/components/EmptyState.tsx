@@ -95,33 +95,36 @@ export default function EmptyState(): JSX.Element {
 
   return (
     <div className="home-screen">
-      <div className={`home-layout ${recent.length > 0 ? 'home-layout--with-recent' : ''}`}>
+      <div className="home-layout">
         <div className="home-intro flex flex-col items-center text-center">
           <div className="text-brand">
             <Mark />
           </div>
-          <h1 className="brand-wordmark text-ink">{t('home.wordmark')}</h1>
+          <h1 className="brand-wordmark -mt-2 text-ink">{t('home.wordmark')}</h1>
 
           <Button
             variant="primary"
             size="lg"
             onClick={() => void window.marky.openDialog()}
-            className="mt-5 gap-5"
+            className="mt-8 gap-5"
           >
             {t('home.openFile')}
             <Kbd onAccent>{openHint}</Kbd>
           </Button>
+          {recent.length === 0 && (
+            <p className="mt-3 text-ui-caption text-muted">{t('home.dropHint')}</p>
+          )}
         </div>
 
         {recent.length > 0 && (
           <div className="home-recent">
-            <div ref={listRef} className="home-recent-list flex flex-col gap-8">
+            <div ref={listRef} className="home-recent-list flex flex-col gap-6">
               {groups.map((group) => {
                 const entries = recent.filter((entry) => entry.pinned === group.pinned)
                 if (entries.length === 0) return null
                 return (
                   <section key={group.id} aria-labelledby={group.id}>
-                    <div className="mb-2 flex min-h-6 items-center justify-between gap-4 pl-3 pr-10">
+                    <div className="home-recent-head mb-2 flex min-h-6 items-center justify-between gap-4 pl-3 pr-10">
                       <h2 id={group.id} className="text-ui-caption font-medium text-muted">
                         {group.label}
                       </h2>
@@ -154,7 +157,7 @@ export default function EmptyState(): JSX.Element {
                             aria-label={`${kind(e.path)} ${e.name} ${relTime(e.openedAt, now, t, i18n.language)}`}
                             className="absolute inset-0 h-full group-hover:bg-hover/80"
                           />
-                          <div className="pointer-events-none relative flex min-h-12 items-center gap-3 px-3 py-2 pr-10">
+                          <div className="pointer-events-none relative flex min-h-10 items-center gap-3 px-3 py-2 pr-10">
                             <Badge>{kind(e.path)}</Badge>
                             <span className="min-w-0 flex-1">
                               <span className="flex min-w-0 items-center gap-1 text-ui-body text-ink">
