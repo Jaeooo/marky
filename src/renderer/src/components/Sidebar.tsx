@@ -2,7 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import BookmarkList from './BookmarkList'
 import FileTree from './FileTree'
-import { Button, IconButton, SidebarIcon } from './ui'
+import {
+  BookmarkIcon,
+  Button,
+  CloseIcon,
+  FolderIcon,
+  IconButton,
+  OutlineIcon,
+  RefreshIcon,
+  SidebarIcon
+} from './ui'
 
 export interface Heading {
   id: string
@@ -135,6 +144,14 @@ export default function Sidebar({
           style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
         >
           <IconButton
+            onClick={onPickFolder}
+            label={t('menu.openFolder')}
+            title={t('menu.openFolder')}
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+          >
+            <FolderIcon />
+          </IconButton>
+          <IconButton
             onClick={onToggle}
             label={t('viewer.closeSidebar')}
             title={t('viewer.closeSidebarHint', { shortcut: '⌘B' })}
@@ -145,39 +162,54 @@ export default function Sidebar({
         </div>
       )}
 
-      <div className="flex shrink-0 items-center gap-1 px-2 pb-1">
-        {tabs.map((id) => (
-          <Button
-            key={id}
-            size="none"
-            onClick={() => onTabChange(id)}
-            aria-pressed={id === current}
-            className="rounded-control px-2 py-0.5"
-          >
-            {t(
-              id === 'files'
-                ? 'viewer.sidebarFiles'
-                : id === 'outline'
-                  ? 'viewer.sidebarOutline'
-                  : 'viewer.sidebarBookmarks'
-            )}
-          </Button>
-        ))}
+      <div className="flex shrink-0 items-center gap-0.5 px-2 pb-1">
+        {tabs.map((id) => {
+          const label = t(
+            id === 'files'
+              ? 'viewer.sidebarFiles'
+              : id === 'outline'
+                ? 'viewer.sidebarOutline'
+                : 'viewer.sidebarBookmarks'
+          )
+          return (
+            <IconButton
+              key={id}
+              size="sm"
+              label={label}
+              title={label}
+              aria-pressed={id === current}
+              onClick={() => onTabChange(id)}
+            >
+              {id === 'files' ? (
+                <FolderIcon />
+              ) : id === 'outline' ? (
+                <OutlineIcon />
+              ) : (
+                <BookmarkIcon />
+              )}
+            </IconButton>
+          )
+        })}
         <span className="flex-1" />
         {current === 'files' && folder !== null && (
           <>
-            <Button size="none" className="px-1.5 py-0.5" onClick={() => setRefresh((n) => n + 1)}>
-              {t('viewer.refreshFolder')}
-            </Button>
-            <Button size="none" className="px-1.5 py-0.5" onClick={onCloseFolder}>
-              {t('viewer.closeFolder')}
-            </Button>
+            <IconButton
+              size="sm"
+              label={t('viewer.refreshFolder')}
+              title={t('viewer.refreshFolder')}
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              <RefreshIcon />
+            </IconButton>
+            <IconButton
+              size="sm"
+              label={t('viewer.closeFolder')}
+              title={t('viewer.closeFolder')}
+              onClick={onCloseFolder}
+            >
+              <CloseIcon />
+            </IconButton>
           </>
-        )}
-        {folder === null && (
-          <Button size="none" className="px-1.5 py-0.5" onClick={onPickFolder}>
-            {t('viewer.openFolderButton')}
-          </Button>
         )}
       </div>
 

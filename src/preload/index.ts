@@ -46,7 +46,15 @@ export interface TabsState {
 }
 
 export type TabCommand =
-  'new-tab' | 'back' | 'forward' | 'sidebar' | 'quick-open' | 'minimize' | 'maximize' | 'close'
+  | 'new-tab'
+  | 'back'
+  | 'forward'
+  | 'sidebar'
+  | 'open-folder'
+  | 'quick-open'
+  | 'minimize'
+  | 'maximize'
+  | 'close'
 
 /** Language main picked for this window, handed over via additionalArguments. */
 const locale =

@@ -1355,6 +1355,7 @@ app.whenReady().then(() => {
     if (command === 'new-tab') addTab(win)
     else if (command === 'back' || command === 'forward') navigateDocument(doc, command)
     else if (command === 'sidebar') doc.send('sidebar:toggle')
+    else if (command === 'open-folder' && readyDocs.has(doc.id)) doc.send('folder:pick-request')
     else if (command === 'quick-open' && readyDocs.has(doc.id)) {
       doc.focus()
       doc.send('recent:quick-open')

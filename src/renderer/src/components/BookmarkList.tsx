@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Bookmark } from '../../../shared/bookmark'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
-import { Button } from './ui'
+import { BookmarkPlusIcon, Button, IconButton } from './ui'
 
 const basename = (p: string): string => p.split(/[/\\]/).pop() ?? p
 const isMac = navigator.platform.toLowerCase().includes('mac')
@@ -19,14 +19,15 @@ export default function BookmarkList({ canAdd }: { canAdd: boolean }): JSX.Eleme
   return (
     <>
       <div className="shrink-0 px-2 pb-1">
-        <Button
-          size="none"
+        <IconButton
+          size="sm"
           disabled={!canAdd}
-          className="px-1.5 py-0.5"
+          label={t('viewer.addBookmarkHere')}
+          title={`${t('viewer.addBookmarkHere')} (${formatShortcut(SHORTCUTS.bookmark, isMac)})`}
           onClick={() => void window.marky.addBookmark('')}
         >
-          {t('viewer.addBookmarkHere')}
-        </Button>
+          <BookmarkPlusIcon />
+        </IconButton>
       </div>
       <ul className="min-h-0 flex-1 overflow-y-auto pb-3">
         {bookmarks.length === 0 && (

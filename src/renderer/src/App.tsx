@@ -389,6 +389,18 @@ export default function App(): JSX.Element {
 
   const hasSidebarContent = headings.length > 0 || folder !== null
   const showSidebar = sidebarOpen && hasSidebarContent
+  // Slide only when the reader opens or closes the sidebar, not while dragging its edge.
+  const [sliding, setSliding] = useState(false)
+  const firstSidebarRender = useRef(true)
+  useEffect(() => {
+    if (firstSidebarRender.current) {
+      firstSidebarRender.current = false
+      return
+    }
+    setSliding(true)
+    const timer = setTimeout(() => setSliding(false), 220)
+    return () => clearTimeout(timer)
+  }, [showSidebar])
   const hasDocument = Boolean(file || pdf || html)
 
   useEffect(() => {
@@ -565,23 +577,32 @@ export default function App(): JSX.Element {
         style={{ visibility: settingsOpen ? 'hidden' : undefined }}
         aria-hidden={settingsOpen}
       >
-        {showSidebar && (
-          <Sidebar
-            headings={headings}
-            folder={folder}
-            currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
-            tab={sidebarTab}
-            onTabChange={setSidebarTab}
-            onPickFolder={() => void chooseFolder()}
-            onCloseFolder={closeFolder}
-            canBookmark={Boolean(file || pdf)}
-            activeHeadingId={activeHeadingId}
-            onSelect={scrollToHeading}
-            onToggle={toggleSidebar}
-            isMac={isMac}
-            width={sidebarWidth}
-            onWidthChange={setSidebarWidth}
-          />
+        {hasSidebarContent && (
+          <div
+            className={`shrink-0 overflow-hidden ${sliding ? 'sidebar-slide' : ''}`}
+            // Hidden once closed, so its buttons leave the tab order.
+            style={{
+              width: showSidebar ? sidebarWidth : 0,
+              visibility: showSidebar || sliding ? undefined : 'hidden'
+            }}
+          >
+            <Sidebar
+              headings={headings}
+              folder={folder}
+              currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
+              tab={sidebarTab}
+              onTabChange={setSidebarTab}
+              onPickFolder={() => void chooseFolder()}
+              onCloseFolder={closeFolder}
+              canBookmark={Boolean(file || pdf)}
+              activeHeadingId={activeHeadingId}
+              onSelect={scrollToHeading}
+              onToggle={toggleSidebar}
+              isMac={isMac}
+              width={sidebarWidth}
+              onWidthChange={setSidebarWidth}
+            />
+          </div>
         )}
 
         <div

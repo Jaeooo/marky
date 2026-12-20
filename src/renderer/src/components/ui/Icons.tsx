@@ -191,3 +191,53 @@ export function InvertIcon(props: IconProps): JSX.Element {
     </svg>
   )
 }
+
+const stroke = {
+  stroke: 'currentColor',
+  strokeWidth: 1.4,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round'
+} as const
+
+export function FolderIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"
+        {...stroke}
+      />
+    </svg>
+  )
+}
+
+export function OutlineIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M2.5 4h11M5 8h8.5M7.5 12h6" {...stroke} />
+    </svg>
+  )
+}
+
+export function BookmarkIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M4.5 2.5h7v11L8 10.8 4.5 13.5z" {...stroke} />
+    </svg>
+  )
+}
+
+export function BookmarkPlusIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M4.5 13.5v-11h4M4.5 13.5 8 10.8l3.5 2.7V9.5M11 2v4M9 4h4" {...stroke} />
+    </svg>
+  )
+}
+
+export function RefreshIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.5v2.4h-2.4" {...stroke} />
+    </svg>
+  )
+}

@@ -4,7 +4,15 @@ import type { TabsState } from '../../../preload'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import { applyRootTheme } from '../theme'
 import mark from '../../../../build/icon.icon/Assets/artwork.png'
-import { ChevronLeftIcon, CloseIcon, IconButton, PlusIcon, SearchIcon, SidebarIcon } from './ui'
+import {
+  ChevronLeftIcon,
+  CloseIcon,
+  FolderIcon,
+  IconButton,
+  PlusIcon,
+  SearchIcon,
+  SidebarIcon
+} from './ui'
 
 const drag = { WebkitAppRegion: 'drag' } as CSSProperties
 const noDrag = { WebkitAppRegion: 'no-drag' } as CSSProperties
@@ -60,8 +68,8 @@ export default function TabBar(): JSX.Element {
       }}
     >
       <div
-        className="flex shrink-0 items-center pl-1 pr-1"
-        style={{ minWidth: sidebarWidth ?? undefined }}
+        className="sidebar-column flex shrink-0 items-center pl-1 pr-1"
+        style={{ minWidth: sidebarWidth ?? 0 }}
         data-titlebar
       >
         <div className="flex items-center gap-0.5" style={noDrag}>
@@ -83,6 +91,13 @@ export default function TabBar(): JSX.Element {
               <SidebarIcon />
             </IconButton>
           )}
+          <IconButton
+            label={t('menu.openFolder')}
+            title={t('menu.openFolder')}
+            onClick={() => window.marky.tabCommand('open-folder')}
+          >
+            <FolderIcon />
+          </IconButton>
           {(!home || history) && (
             <>
               <IconButton
