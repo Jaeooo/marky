@@ -105,6 +105,11 @@ const HTML_EXT = {
  * opened HTML files get no cookies/storage that outlive the window. */
 const HTML_VIEW_PARTITION = 'html-viewer'
 
+// The app was called Marky; keep reading settings, recents and positions from there.
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  app.setPath('userData', join(app.getPath('appData'), 'marky'))
+}
+
 /** Windows draws its own title bar, with one document renderer per tab. */
 const TABBED = process.platform === 'win32'
 const TAB_BAR_HEIGHT = 40
