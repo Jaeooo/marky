@@ -26,6 +26,10 @@
   --radius-field: 0.5rem;
   --radius-card: 0.75rem;
   --duration-ui: 150ms;
+  /* Layout moves (sidebar slide). App.tsx and TabBar.tsx wait this long, plus a margin. */
+  --duration-slide: 240ms;
+  /* One curve for every motion: quick start, long soft landing. */
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
 
   /* Spacing scale, 4px steps. Layout classes take their gaps from here; screens do not invent others. */
   --space-1: 0.25rem;

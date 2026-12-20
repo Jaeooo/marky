@@ -394,16 +394,18 @@ export default function App(): JSX.Element {
   const showSidebar = sidebarOpen && hasSidebarContent
   // Slide only when the reader opens or closes the sidebar, not while dragging its edge.
   const [sliding, setSliding] = useState(false)
-  const firstSidebarRender = useRef(true)
-  useEffect(() => {
-    if (firstSidebarRender.current) {
-      firstSidebarRender.current = false
-      return
-    }
+  // Set during render, so the new width and the transition land in the same commit;
+  // from an effect the width could paint first and the sidebar would jump.
+  const [shownBefore, setShownBefore] = useState(showSidebar)
+  if (shownBefore !== showSidebar) {
+    setShownBefore(showSidebar)
     setSliding(true)
-    const timer = setTimeout(() => setSliding(false), 220)
+  }
+  useEffect(() => {
+    if (!sliding) return
+    const timer = setTimeout(() => setSliding(false), 280) // --duration-slide + margin
     return () => clearTimeout(timer)
-  }, [showSidebar])
+  }, [sliding, showSidebar])
   const hasDocument = Boolean(file || pdf || html)
 
   useEffect(() => {

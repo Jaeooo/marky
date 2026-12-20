@@ -2,7 +2,7 @@
   /* Tooltip: dark on light, light on dark, small and quiet. Drawn by TooltipHost. */
   .ui-tooltip {
     @apply pointer-events-none fixed z-50 max-w-72 rounded-control bg-ink px-2 py-1 text-ui-caption leading-ui-text text-canvas shadow-lg;
-    animation: ui-tooltip-in 100ms ease-out;
+    animation: ui-tooltip-in 100ms var(--ease-ui);
   }
 
   @keyframes ui-tooltip-in {

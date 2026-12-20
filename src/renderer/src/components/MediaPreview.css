@@ -1,6 +1,6 @@
 .media-preview-trigger {
   cursor: zoom-in;
-  transition: opacity var(--duration-ui);
+  transition: opacity var(--duration-ui) var(--ease-ui);
 }
 .media-preview-trigger:hover {
   opacity: 0.88;

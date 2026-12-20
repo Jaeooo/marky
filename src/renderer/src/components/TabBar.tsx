@@ -1,4 +1,11 @@
-import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TabsState, ThemeState } from '../../../preload'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
@@ -65,14 +72,22 @@ export default function TabBar(): JSX.Element {
   // With the outline open, the bar splits like the window below it: the left
   // column matches the sidebar, the tabs sit over the document.
   const sidebarWidth = state?.sidebarWidth ?? null
-  // Keep the split look while the column slides shut (globals.css: 180ms), so the
-  // curved corner travels with the sidebar instead of vanishing at the first frame.
+  // Keep the split look while the column slides shut (--duration-slide + margin, as in
+  // App.tsx), so the curved corner travels with the sidebar instead of vanishing at once.
   const [split, setSplit] = useState(sidebarWidth !== null)
   useEffect(() => {
     if (sidebarWidth !== null) return setSplit(true)
-    const timer = setTimeout(() => setSplit(false), 180)
+    const timer = setTimeout(() => setSplit(false), 280)
     return () => clearTimeout(timer)
   }, [sidebarWidth])
+  // Closed, the column shrinks to its buttons, not to 0: animating toward 0 it would
+  // reach the buttons' width early and stop while the sidebar below still slides.
+  const buttonsRef = useRef<HTMLDivElement>(null)
+  const [buttonsWidth, setButtonsWidth] = useState(0)
+  useLayoutEffect(() => {
+    // + the column's pl-1 pr-1
+    setButtonsWidth((buttonsRef.current?.offsetWidth ?? 0) + 8)
+  }, [home, history])
 
   return (
     <header
@@ -86,10 +101,10 @@ export default function TabBar(): JSX.Element {
     >
       <div
         className="sidebar-column flex shrink-0 items-center pl-1 pr-1"
-        style={{ minWidth: sidebarWidth ?? 0 }}
+        style={{ minWidth: sidebarWidth ?? buttonsWidth }}
         data-titlebar
       >
-        <div className="flex items-center gap-0.5" style={noDrag}>
+        <div ref={buttonsRef} className="flex items-center gap-0.5" style={noDrag}>
           <span className="flex h-8 w-8 items-center justify-center text-brand" aria-hidden="true">
             <span
               className="block h-[18px] w-[18px] bg-current"

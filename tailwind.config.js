@@ -31,6 +31,8 @@ module.exports = {
         'ui-title': ['1.25rem', '1.75rem']
       },
       lineHeight: { 'ui-text': 'var(--ui-line-height-text)' },
+      // Every transition-* utility eases on the design system's curve.
+      transitionTimingFunction: { DEFAULT: 'var(--ease-ui)' },
       borderRadius: {
         control: 'var(--radius-control)',
         field: 'var(--radius-field)',

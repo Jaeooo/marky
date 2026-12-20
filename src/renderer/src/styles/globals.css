@@ -158,7 +158,7 @@ html.dark .prose {
   .sidebar-slide,
   .sidebar-column {
     transition:
-      width 180ms ease,
-      min-width 180ms ease;
+      width var(--duration-slide) var(--ease-ui),
+      min-width var(--duration-slide) var(--ease-ui);
   }
 }
