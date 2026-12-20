@@ -546,6 +546,8 @@ function closeOrHome(doc: WebContents): void {
     return
   }
   if (openDocs.has(doc.id)) {
+    closedFiles.push(openDocs.get(doc.id)!)
+    if (closedFiles.length > 20) closedFiles.shift()
     navigation.get(doc.id)?.clear()
     void watchers.get(doc.id)?.close()
     watchers.delete(doc.id)
@@ -725,6 +727,7 @@ function showDocumentContextMenu(
     contents: doc,
     path,
     t,
+    defaultZoom: settings.defaultZoom,
     view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
     selectionText,
     pdf: PDF_EXT.test(path) ? pdf : undefined,
@@ -1041,6 +1044,38 @@ function closeTab(doc: WebContents): void {
   else syncTabs(win)
 }
 
+/** Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, wrapping around. */
+function switchTab(step: 1 | -1): void {
+  const doc = focusedDoc()
+  const tab = doc && tabOf(doc)
+  if (!tab || tab.strip.views.length < 2) return
+  const count = tab.strip.views.length
+  activateTab(tab.strip.views[(tab.index + step + count) % count].webContents)
+}
+
+/** Ctrl+1–8 pick that tab; Ctrl+9 the last, as in browsers. */
+function goToTab(number: number): void {
+  const doc = focusedDoc()
+  const tab = doc && tabOf(doc)
+  if (!tab) return
+  const view = number === 9 ? tab.strip.views.at(-1) : tab.strip.views[number - 1]
+  if (view) activateTab(view.webContents)
+}
+
+/** Files closed most recently last; Ctrl+Shift+T opens them again. */
+const closedFiles: string[] = []
+
+function reopenClosed(): void {
+  const path = closedFiles.pop()
+  if (!path) return
+  const doc = focusedDoc()
+  const win = doc && docWindows.get(doc)
+  // An empty tab takes it; otherwise it gets a tab of its own, or a window off Windows.
+  if (doc && !openDocs.has(doc.id) && readyDocs.has(doc.id)) void navigation.get(doc.id)?.open(path)
+  else if (win && tabStrips.has(win.id)) addTab(win, path)
+  else createWindow(path)
+}
+
 function newTab(): void {
   const focused = BrowserWindow.getFocusedWindow()
   if (focused && tabStrips.has(focused.id)) addTab(focused)
@@ -1154,6 +1189,9 @@ function rebuildMenu(): void {
       settings: () => settings,
       isReady: (doc) => readyDocs.has(doc.id),
       newTab,
+      switchTab,
+      goToTab,
+      reopenClosed,
       t,
       focusedDoc,
       focusedOrNewDoc,

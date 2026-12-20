@@ -20,6 +20,9 @@ export interface MenuActions {
   settings: () => AppSettings
   isReady: (doc: WebContents) => boolean
   newTab: () => void
+  switchTab: (step: 1 | -1) => void
+  goToTab: (number: number) => void
+  reopenClosed: () => void
   t: (key: string, values?: Record<string, unknown>) => string
   focusedDoc: () => WebContents | undefined
   focusedOrNewDoc: () => WebContents
@@ -44,6 +47,9 @@ export function buildMenu(actions: MenuActions): Menu {
     settings: currentSettings,
     isReady,
     newTab,
+    switchTab,
+    goToTab,
+    reopenClosed,
     t,
     focusedDoc,
     focusedOrNewDoc,
@@ -107,7 +113,27 @@ export function buildMenu(actions: MenuActions): Menu {
             ]
           : []),
         ...(TABBED
-          ? [{ label: t('menu.newTab'), accelerator: SHORTCUTS.newTab, click: newTab }]
+          ? [
+              { label: t('menu.newTab'), accelerator: SHORTCUTS.newTab, click: newTab },
+              {
+                label: t('menu.reopenClosed'),
+                accelerator: SHORTCUTS.reopenClosed,
+                click: reopenClosed
+              },
+              { label: t('menu.nextTab'), accelerator: SHORTCUTS.nextTab, click: () => switchTab(1) },
+              {
+                label: t('menu.previousTab'),
+                accelerator: SHORTCUTS.previousTab,
+                click: () => switchTab(-1)
+              },
+              // Ctrl+1–9 work without nine menu rows.
+              ...Array.from({ length: 9 }, (_, i) => ({
+                label: t('menu.goToTab', { number: i + 1 }),
+                accelerator: `CmdOrCtrl+${i + 1}`,
+                visible: false,
+                click: () => goToTab(i + 1)
+              }))
+            ]
           : []),
         {
           label: t('menu.newWindow'),

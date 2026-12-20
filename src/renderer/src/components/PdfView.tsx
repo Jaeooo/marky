@@ -316,24 +316,38 @@ export default function PdfView({
   const onPage = useCallback((page: number) => setPageNum(page), [])
 
   // Left and right arrows turn the page, unless a field has the keys or a zoomed page
-  // scrolls sideways. Alt+arrows stay with back and forward.
+  // scrolls sideways. Alt+arrows stay with back and forward. Page by page, PageUp and
+  // PageDown turn the page once the current one is scrolled to its end, and Home and
+  // End go to the first and last page (continuous view scrolls there on its own).
   const changePageRef = useRef(changePage)
   changePageRef.current = changePage
   useEffect(() => {
     if (suspended) return
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented) return
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
       const target = e.target as HTMLElement | null
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
       const scroller = scrollRef.current
-      if (scroller && scroller.scrollWidth > scroller.clientWidth) return
-      e.preventDefault()
-      changePageRef.current(e.key === 'ArrowRight' ? 1 : -1)
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (scroller && scroller.scrollWidth > scroller.clientWidth) return
+        e.preventDefault()
+        changePageRef.current(e.key === 'ArrowRight' ? 1 : -1)
+        return
+      }
+      if (continuous || !scroller) return
+      const atTop = scroller.scrollTop <= 0
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1
+      if ((e.key === 'PageDown' && atBottom) || (e.key === 'PageUp' && atTop)) {
+        e.preventDefault()
+        changePageRef.current(e.key === 'PageDown' ? 1 : -1)
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault()
+        navigateRef.current(e.key === 'Home' ? 1 : Number.MAX_SAFE_INTEGER)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [suspended])
+  }, [suspended, continuous])
   const lastShown = start + (hasRight ? 1 : 0)
 
   if (error)
@@ -354,8 +368,14 @@ export default function PdfView({
         >
           <ChevronLeftIcon />
         </IconButton>
-        <span className="tabular-nums">
-          {hasRight ? `${start}–${start + 1}` : start} / {doc?.numPages ?? '–'}
+        <span className="flex items-center gap-1 tabular-nums">
+          <PageField
+            page={start}
+            disabled={!doc}
+            label={t('viewer.goToPage')}
+            onGo={(page) => navigate(page)}
+          />
+          {hasRight && `–${start + 1}`} / {doc?.numPages ?? '–'}
         </span>
         <IconButton
           size="sm"
@@ -445,5 +465,46 @@ export default function PdfView({
         )}
       </div>
     </div>
+  )
+}
+
+/** The page number, typed over to jump: Enter goes, Esc or leaving puts it back. */
+function PageField({
+  page,
+  disabled,
+  label,
+  onGo
+}: {
+  page: number
+  disabled: boolean
+  label: string
+  onGo: (page: number) => void
+}): JSX.Element {
+  const [text, setText] = useState<string | null>(null)
+  return (
+    <input
+      inputMode="numeric"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      value={text ?? String(page)}
+      size={Math.max(2, String(page).length)}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setText(e.currentTarget.value.replace(/\D/g, ''))}
+      onBlur={() => setText(null)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          const target = Number(text)
+          if (target >= 1) onGo(target)
+          setText(null)
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          setText(null)
+          e.currentTarget.blur()
+        }
+      }}
+      className="rounded-field bg-transparent px-1 text-center text-ink outline-none hover:bg-ink/[0.06] focus:bg-ink/[0.06] focus-visible:ring-1 focus-visible:ring-focus disabled:text-muted"
+    />
   )
 }

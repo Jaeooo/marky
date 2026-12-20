@@ -203,6 +203,19 @@ export default function App(): JSX.Element {
       }),
     [openSearch, mediaPreview, quickOpen]
   )
+  // F3 / Shift+F3: next or previous match, opening the search bar if it is closed.
+  const { move: moveMatch } = search
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'F3' || event.ctrlKey || event.altKey || event.metaKey) return
+      event.preventDefault()
+      if (mediaPreview || quickOpen) return
+      if (searchOpen) moveMatch(event.shiftKey ? -1 : 1)
+      else openSearch()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [searchOpen, moveMatch, openSearch, mediaPreview, quickOpen])
   useEffect(
     () =>
       window.marky.onDocumentFindClose(() => {
@@ -464,7 +477,8 @@ export default function App(): JSX.Element {
   }, [bookmarkPath])
   const changeZoom = useCallback((action: ZoomAction) => {
     setZoomIndex((index) => {
-      if (action === 'reset') return DEFAULT_DOCUMENT_ZOOM_INDEX
+      // Ctrl+0 goes back to the zoom chosen in settings, not always 100%.
+      if (action === 'reset') return DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current)
       return Math.min(
         DOCUMENT_ZOOM_STEPS.length - 1,
         Math.max(0, index + (action === 'in' ? 1 : -1))

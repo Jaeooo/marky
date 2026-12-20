@@ -9,6 +9,14 @@ const groups = [
       ['menu.open', SHORTCUTS.open],
       ['quickOpen.title', SHORTCUTS.quickOpen],
       ['menu.newWindow', SHORTCUTS.newWindow],
+      ...(window.marky.tabbed
+        ? ([
+            ['menu.newTab', SHORTCUTS.newTab],
+            ['menu.reopenClosed', SHORTCUTS.reopenClosed],
+            ['menu.nextTab', SHORTCUTS.nextTab],
+            ['menu.previousTab', SHORTCUTS.previousTab]
+          ] as const)
+        : []),
       ['menu.close', SHORTCUTS.close],
       ['output.print', SHORTCUTS.print],
       ['settings.title', SHORTCUTS.settings]
@@ -40,6 +48,8 @@ const groups = [
     entries: [
       ['search.next', 'Enter'],
       ['search.previous', 'Shift+Enter'],
+      ['search.next', SHORTCUTS.findNext],
+      ['search.previous', SHORTCUTS.findPrevious],
       ['search.close', 'Esc']
     ]
   },
@@ -69,7 +79,9 @@ export default function ShortcutGuide(): JSX.Element {
             <h2 className="mb-2 text-ui-caption font-medium text-muted">{t(group.title)}</h2>
             <dl>
               {group.entries.map(([label, accelerator]) => (
-                <div key={label} className="flex min-h-8 items-center justify-between gap-4 py-1">
+                <div
+                  key={`${label} ${accelerator}`}
+                  className="flex min-h-8 items-center justify-between gap-4 py-1">
                   <dt className="text-ui-body">{t(label)}</dt>
                   <dd className="shrink-0">
                     <Kbd>{formatShortcut(accelerator, isMac)}</Kbd>

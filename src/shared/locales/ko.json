@@ -30,7 +30,11 @@
     "selectAll": "모두 선택",
     "fullscreen": "전체 화면",
     "minimize": "최소화",
-    "closeWindow": "창 닫기"
+    "closeWindow": "창 닫기",
+    "reopenClosed": "닫은 문서 다시 열기",
+    "nextTab": "다음 탭",
+    "previousTab": "이전 탭",
+    "goToTab": "{{number}}번 탭"
   },
   "dialog": {
     "openFailedTitle": "열기 실패"
@@ -102,7 +106,8 @@
     "fitWidth": "너비에 맞추기",
     "fitPage": "페이지에 맞추기",
     "invertPdf": "어두운 페이지 (다크 테마)",
-    "continuous": "연속 스크롤"
+    "continuous": "연속 스크롤",
+    "goToPage": "페이지로 이동"
   },
   "navigation": {
     "back": "뒤로 가기",

@@ -16,6 +16,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
   /** The document renderer, which on Windows is a tab inside `window`. */
   contents: WebContents
   view: DocumentViewState
+  /** The zoom from settings, which Ctrl+0 returns to. */
+  defaultZoom: number
   selectionText: string
   selectAll?: () => void
   /** Set for a PDF: how it is laid out. */
@@ -48,6 +50,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     contents,
     t,
     view,
+    defaultZoom,
     selectionText,
     selectAll,
     pdf,
@@ -144,7 +147,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       submenu: [
         zoomItem('viewer.zoomIn', 'in', 'CmdOrCtrl+Plus', view.zoom < DOCUMENT_ZOOM_STEPS.at(-1)!),
         zoomItem('viewer.zoomOut', 'out', 'CmdOrCtrl+-', view.zoom > DOCUMENT_ZOOM_STEPS[0]),
-        zoomItem('viewer.zoomReset', 'reset', 'CmdOrCtrl+0', view.zoom !== 1)
+        zoomItem('viewer.zoomReset', 'reset', 'CmdOrCtrl+0', view.zoom !== defaultZoom)
       ]
     }
   )

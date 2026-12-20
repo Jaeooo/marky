@@ -30,7 +30,11 @@
     "selectAll": "Select All",
     "fullscreen": "Full Screen",
     "minimize": "Minimize",
-    "closeWindow": "Close Window"
+    "closeWindow": "Close Window",
+    "reopenClosed": "Reopen Closed Document",
+    "nextTab": "Next Tab",
+    "previousTab": "Previous Tab",
+    "goToTab": "Tab {{number}}"
   },
   "dialog": {
     "openFailedTitle": "Could not open the file"
@@ -105,7 +109,8 @@
     "fitWidth": "Fit to width",
     "fitPage": "Fit to page",
     "invertPdf": "Dark pages (dark theme)",
-    "continuous": "Continuous scroll"
+    "continuous": "Continuous scroll",
+    "goToPage": "Go to page"
   },
   "navigation": {
     "back": "Go back",
