@@ -53,6 +53,7 @@ import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
 import { coverForTheme, notePainted, prepareThemeSweep } from './theme-sweep'
 import { Bookmarks } from './bookmarks'
+import type { Bookmark } from '../shared/bookmark'
 import { Highlights } from './highlights'
 import { normalizeNewHighlight } from '../shared/highlight'
 import { listFolder } from './folder-listing'
@@ -304,10 +305,22 @@ function bookmarkSpot(path: string, page?: unknown): ReadingPosition {
   return { zoom: position.zoom, scrollTop: 0, scrollLeft: 0, page: page as number }
 }
 
-/** Whether the spot the reader is at (or `page`) in this document has a bookmark. */
+/**
+ * Whether `page`, or else the spot the reader is at, has a bookmark. In a PDF spread
+ * the reader is at both pages on screen, so either one counts.
+ */
+function bookmarkOnScreen(doc: WebContents, path: string, page?: unknown): Bookmark | undefined {
+  const own = bookmarks.at(path, bookmarkSpot(path, page))
+  const reading = readingPositions.get(path)?.page
+  if (own || page !== undefined || !reading || !documentViews.get(doc.id)?.pdfSpread) return own
+  // The spread's left page is the odd one (PdfView's `start`).
+  const partner = reading % 2 === 1 ? reading + 1 : reading - 1
+  return bookmarks.at(path, bookmarkSpot(path, partner))
+}
+
 function bookmarkHere(doc: WebContents, page?: number): boolean {
   const path = openDocs.get(doc.id)
-  return Boolean(path && bookmarks.at(path, bookmarkSpot(path, page)))
+  return Boolean(path && bookmarkOnScreen(doc, path, page))
 }
 
 /** Last "bookmarked here" each document was told, so a scroll sends only changes. */
@@ -692,7 +705,8 @@ function showDocumentContextMenu(
     hasFolder: false,
     sidebarOpen: false,
     sidebarWidth: 0,
-    settingsOpen: false
+    settingsOpen: false,
+    pdfSpread: false
   }
   if (view.settingsOpen) return
   showDocumentMenu({
@@ -1240,11 +1254,13 @@ app.whenReady().then(() => {
       typeof state.hasFolder !== 'boolean' ||
       typeof state.sidebarOpen !== 'boolean' ||
       !Number.isFinite(state.sidebarWidth) ||
-      typeof state.settingsOpen !== 'boolean'
+      typeof state.settingsOpen !== 'boolean' ||
+      typeof state.pdfSpread !== 'boolean'
     ) {
       return
     }
     documentViews.set(doc.id, state)
+    syncBookmarkHere(doc)
     syncDocumentMenu()
     syncTabs(docWindows.get(doc))
   })
@@ -1354,7 +1370,8 @@ app.whenReady().then(() => {
     // HTML pages keep no reading position, so there is nothing to come back to.
     if (!path || HTML_EXT.test(path) || documentViews.get(doc.id)?.settingsOpen) return false
     const position = bookmarkSpot(path, page)
-    const existing = bookmarks.at(path, position)
+    // The toolbar shows filled for either page of a spread; pressing it removes that one.
+    const existing = bookmarkOnScreen(doc, path, page)
     // The section name belongs to where the reader is, not to another page.
     const elsewhere = position.page !== readingPositions.get(path)?.page
     if (existing) bookmarks.remove(existing.id)

@@ -7,6 +7,8 @@ export interface DocumentViewState {
   /** Outline width in CSS px; Windows' tab bar lines its left column up with it. */
   sidebarWidth: number
   settingsOpen: boolean
+  /** A PDF shown two pages side by side. */
+  pdfSpread: boolean
 }
 
 /** What the highlight items of the document menu can do where the reader clicked. */

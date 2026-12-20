@@ -501,7 +501,8 @@ export default function App(): JSX.Element {
       // What is on screen: the tab bar splits over the visible sidebar, rail included.
       sidebarOpen: showSidebar,
       sidebarWidth: sidebarWidth + (rail ? SIDEBAR_RAIL_WIDTH : 0),
-      settingsOpen
+      settingsOpen,
+      pdfSpread: Boolean(pdf) && pdfSpread
     }
     // Report after this page has drawn the change: the Windows tab bar follows the
     // sidebar from this report and, being light, would otherwise redraw first.
@@ -520,7 +521,18 @@ export default function App(): JSX.Element {
       cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
-  }, [zoom, file, pdf, headings.length, folder, showSidebar, rail, sidebarWidth, settingsOpen])
+  }, [
+    zoom,
+    file,
+    pdf,
+    headings.length,
+    folder,
+    showSidebar,
+    rail,
+    sidebarWidth,
+    settingsOpen,
+    pdfSpread
+  ])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
