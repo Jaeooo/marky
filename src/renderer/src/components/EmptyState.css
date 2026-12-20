@@ -13,7 +13,7 @@
   max-width: 36rem;
   flex-direction: column;
   justify-content: center;
-  gap: 2.5rem;
+  gap: 3.5rem;
   margin: 0 auto;
   /* A little more below than above lifts the block to the optical center. */
   padding: 2rem 1.5rem 3rem;

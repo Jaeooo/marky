@@ -106,7 +106,7 @@ export default function EmptyState(): JSX.Element {
             variant="primary"
             size="lg"
             onClick={() => void window.marky.openDialog()}
-            className="mt-8 gap-5"
+            className="mt-5 gap-5"
           >
             {t('home.openFile')}
             <Kbd onAccent>{openHint}</Kbd>
