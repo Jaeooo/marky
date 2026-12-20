@@ -201,20 +201,25 @@ function broadcastTheme(): void {
   if (key === lastThemeSent) return
   lastThemeSent = key
   for (const doc of docWindows.keys()) doc.send('theme:updated', state)
-  // The tab strip is light and repaints at once; hold it until a document has painted
-  // so the header and the page change together (timer: no document, or a slow one).
+  // The tab strip is light and repaints at once; hold each window's strip until the
+  // tab showing below it has painted, so header and page change together. Only that
+  // tab counts: a hidden tab answers at once without drawing anything. The timer
+  // covers a tab that never answers.
   clearTimeout(stripThemeTimer)
-  const sendStrips = (): void => {
-    clearTimeout(stripThemeTimer)
-    pendingStripTheme = undefined
-    for (const id of tabStrips.keys())
-      BrowserWindow.fromId(id)?.webContents.send('theme:updated', state)
-  }
-  pendingStripTheme = sendStrips
-  stripThemeTimer = setTimeout(sendStrips, 300)
+  pendingStripThemes.clear()
+  for (const id of tabStrips.keys()) pendingStripThemes.set(id, state)
+  stripThemeTimer = setTimeout(() => {
+    for (const id of [...pendingStripThemes.keys()]) sendStripTheme(id)
+  }, 1500)
 }
 let stripThemeTimer: NodeJS.Timeout | undefined
-let pendingStripTheme: (() => void) | undefined
+const pendingStripThemes = new Map<number, ThemeState>()
+function sendStripTheme(winId: number): void {
+  const state = pendingStripThemes.get(winId)
+  if (!state) return
+  pendingStripThemes.delete(winId)
+  BrowserWindow.fromId(winId)?.webContents.send('theme:updated', state)
+}
 
 /** Push the current theme to the OS, every window's chrome, and the menu. */
 function applyTheme(): void {
@@ -1400,7 +1405,10 @@ app.whenReady().then(() => {
   })
 
   nativeTheme.on('updated', broadcastTheme)
-  ipcMain.on('theme:painted', () => pendingStripTheme?.())
+  ipcMain.on('theme:painted', (e) => {
+    const win = docWindows.get(e.sender)
+    if (win && activeDoc(win) === e.sender) sendStripTheme(win.id)
+  })
 
   app.on('activate', () => {
     if (docWindows.size === 0) createWindow()
