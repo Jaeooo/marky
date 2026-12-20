@@ -148,6 +148,8 @@
     "copyPath": "Copy File Path",
     "zoom": "Zoom",
     "tableOfContents": "Table of Contents",
+    "highlight": "Highlight",
+    "removeHighlight": "Remove highlight",
     "closeDocument": "Close Document",
     "open": "Open",
     "pinRecent": "Pin File",

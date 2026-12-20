@@ -21,7 +21,11 @@ import { buildMenu } from './menu'
 import appIcon from '../../build/icon-win.png?asset'
 import { createI18n, resolveAppLanguage } from '../shared/i18n'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
-import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
+import type {
+  ContextMenuRequest,
+  DocumentViewState,
+  HighlightMenuState
+} from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
 import {
   EMPTY_NAVIGATION,
@@ -48,6 +52,8 @@ import { isCompletePdf } from './pdf-file'
 import { RecentFiles } from './recent-files'
 import { registerSettingsResetHandler } from './settings-reset'
 import { Bookmarks } from './bookmarks'
+import { Highlights } from './highlights'
+import { normalizeNewHighlight } from '../shared/highlight'
 import { listFolder } from './folder-listing'
 import { searchFolder } from './folder-search'
 import { clearConverted, CONVERT_EXTENSIONS, convertToHtml } from './convert'
@@ -250,6 +256,7 @@ function adjustOpacity(delta: number): void {
 
 let recentFiles: RecentFiles
 let bookmarks: Bookmarks
+let highlights: Highlights
 
 function listRecent(): RecentEntry[] {
   return recentFiles.list()
@@ -606,7 +613,8 @@ function showDocumentContextMenu(
   selectionText: string,
   href?: string,
   guest?: WebContents,
-  pdf?: { spread: boolean; continuous: boolean }
+  pdf?: { spread: boolean; continuous: boolean },
+  highlight?: HighlightMenuState
 ): void {
   const path = openDocs.get(doc.id)
   const win = docWindows.get(doc)
@@ -633,6 +641,7 @@ function showDocumentContextMenu(
       else doc.send('document:select-all')
     },
     link: documentLink(doc, path, href, guest),
+    highlight: highlight && !PDF_EXT.test(path) && !HTML_EXT.test(path) ? highlight : undefined,
     output:
       !PDF_EXT.test(path) && !HTML_EXT.test(path)
         ? (action) => requestDocumentOutput(doc, action)
@@ -1082,6 +1091,7 @@ app.whenReady().then(() => {
   // Sync, so a file opened at launch cannot be converted before the sweep.
   rmSync(join(app.getPath('temp'), 'marky-preview'), { recursive: true, force: true })
   recentFiles = new RecentFiles(join(app.getPath('userData'), 'recent.json'))
+  highlights = new Highlights(join(app.getPath('userData'), 'highlights.json'))
   bookmarks = new Bookmarks(join(app.getPath('userData'), 'bookmarks.json'))
   readingPositions = new ReadingPositions(join(app.getPath('userData'), 'reading-positions.json'))
   initI18n()
@@ -1186,7 +1196,10 @@ app.whenReady().then(() => {
       typeof request.selectionText === 'string' &&
       (request.href === undefined || typeof request.href === 'string') &&
       (request.pdfSpread === undefined || typeof request.pdfSpread === 'boolean') &&
-      (request.pdfContinuous === undefined || typeof request.pdfContinuous === 'boolean')
+      (request.pdfContinuous === undefined || typeof request.pdfContinuous === 'boolean') &&
+      (request.highlight === undefined ||
+        (typeof request.highlight.canAdd === 'boolean' &&
+          typeof request.highlight.canRemove === 'boolean'))
     ) {
       showDocumentContextMenu(
         doc,
@@ -1195,7 +1208,8 @@ app.whenReady().then(() => {
         undefined,
         request.pdfSpread === undefined
           ? undefined
-          : { spread: request.pdfSpread, continuous: request.pdfContinuous !== false }
+          : { spread: request.pdfSpread, continuous: request.pdfContinuous !== false },
+        request.highlight
       )
     } else if (request.type === 'recent') {
       const path = request.path
@@ -1235,6 +1249,26 @@ app.whenReady().then(() => {
       ? searchFolder(resolve(dir), query).catch(() => [])
       : []
   )
+  const sendHighlights = (path: string): void =>
+    broadcast('highlights:updated', { path, list: highlights.list(path) })
+  ipcMain.handle('highlights:list', (_e, path: unknown) =>
+    typeof path === 'string' ? highlights.list(path) : []
+  )
+  ipcMain.handle('highlights:add', (e, value: unknown) => {
+    const doc = senderDoc(e)
+    const path = doc && openDocs.get(doc.id)
+    const fields = normalizeNewHighlight(value)
+    if (!path || !fields || PDF_EXT.test(path) || HTML_EXT.test(path)) return
+    highlights.add(path, fields)
+    sendHighlights(path)
+  })
+  ipcMain.handle('highlights:remove', (e, id: unknown) => {
+    const doc = senderDoc(e)
+    const path = doc && openDocs.get(doc.id)
+    if (!path || typeof id !== 'string') return
+    highlights.remove(path, id)
+    sendHighlights(path)
+  })
   ipcMain.handle('bookmarks:list', () => bookmarks.list())
   ipcMain.handle('bookmarks:add', (e, label: unknown) => {
     const doc = senderDoc(e)

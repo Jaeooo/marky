@@ -6,6 +6,7 @@ import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
+import type { Highlight, NewHighlight } from '../shared/highlight'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
@@ -181,6 +182,21 @@ const api = {
     return () => ipcRenderer.removeListener('folder:pick-request', listener)
   },
 
+  listHighlights: (path: string): Promise<Highlight[]> =>
+    ipcRenderer.invoke('highlights:list', path),
+  addHighlight: (highlight: NewHighlight): Promise<void> =>
+    ipcRenderer.invoke('highlights:add', highlight),
+  removeHighlight: (id: string): Promise<void> => ipcRenderer.invoke('highlights:remove', id),
+  onHighlightsUpdated: (cb: (update: { path: string; list: Highlight[] }) => void): Unsubscribe => {
+    const listener = (_e: unknown, update: { path: string; list: Highlight[] }): void => cb(update)
+    ipcRenderer.on('highlights:updated', listener)
+    return () => ipcRenderer.removeListener('highlights:updated', listener)
+  },
+  onHighlightRequest: (cb: (action: 'add' | 'remove') => void): Unsubscribe => {
+    const listener = (_e: unknown, action: 'add' | 'remove'): void => cb(action)
+    ipcRenderer.on('highlight:request', listener)
+    return () => ipcRenderer.removeListener('highlight:request', listener)
+  },
   listBookmarks: (): Promise<Bookmark[]> => ipcRenderer.invoke('bookmarks:list'),
   /** Bookmark the open document where the reader is. False when it cannot be bookmarked. */
   addBookmark: (label: string): Promise<boolean> => ipcRenderer.invoke('bookmarks:add', label),

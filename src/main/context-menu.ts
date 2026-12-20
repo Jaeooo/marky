@@ -1,6 +1,6 @@
 import { clipboard, Menu, shell } from 'electron'
 import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'electron'
-import type { DocumentViewState } from '../shared/context-menu'
+import type { DocumentViewState, HighlightMenuState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
 
@@ -21,6 +21,7 @@ interface DocumentMenuOptions extends FileMenuOptions {
   /** Set for a PDF: how it is laid out. */
   pdf?: { spread: boolean; continuous: boolean }
   link?: { url: string; open?: () => void }
+  highlight?: HighlightMenuState
   close: () => void
   output?: (action: DocumentOutputAction) => void
   outputEnabled?: boolean
@@ -46,6 +47,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     selectAll,
     pdf,
     link,
+    highlight,
     close,
     output,
     outputEnabled
@@ -57,6 +59,18 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       accelerator: 'CmdOrCtrl+C',
       registerAccelerator: false,
       click: () => clipboard.writeText(selectionText)
+    })
+  }
+  if (highlight?.canAdd) {
+    items.push({
+      label: t('context.highlight'),
+      click: () => contents.send('highlight:request', 'add')
+    })
+  }
+  if (highlight?.canRemove) {
+    items.push({
+      label: t('context.removeHighlight'),
+      click: () => contents.send('highlight:request', 'remove')
     })
   }
   if (selectAll) {

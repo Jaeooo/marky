@@ -145,6 +145,8 @@
     "copyPath": "파일 경로 복사",
     "zoom": "확대·축소",
     "tableOfContents": "목차",
+    "highlight": "하이라이트",
+    "removeHighlight": "하이라이트 삭제",
     "closeDocument": "문서 닫기",
     "open": "열기",
     "pinRecent": "파일 고정",

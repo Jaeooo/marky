@@ -143,3 +143,12 @@ html.dark .prose {
 ::-webkit-scrollbar-button {
   display: none;
 }
+
+/* Reader highlights (CSS Custom Highlight API): painted over the text, no markup added. */
+::highlight(muni-highlight) {
+  background-color: rgb(250 204 21 / 0.4);
+  color: inherit;
+}
+.dark ::highlight(muni-highlight) {
+  background-color: rgb(250 204 21 / 0.28);
+}

@@ -9,6 +9,19 @@ export interface DocumentViewState {
   settingsOpen: boolean
 }
 
+/** What the highlight items of the document menu can do where the reader clicked. */
+export interface HighlightMenuState {
+  canAdd: boolean
+  canRemove: boolean
+}
+
 export type ContextMenuRequest =
-  | { type: 'document'; selectionText: string; href?: string; pdfSpread?: boolean; pdfContinuous?: boolean }
+  | {
+      type: 'document'
+      selectionText: string
+      href?: string
+      pdfSpread?: boolean
+      pdfContinuous?: boolean
+      highlight?: HighlightMenuState
+    }
   | { type: 'recent'; path: string }

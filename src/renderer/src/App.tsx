@@ -9,6 +9,7 @@ import type { PdfOutlineItem } from './pdf/outline'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
+import { useHighlights } from './highlights/useHighlights'
 import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
@@ -411,6 +412,11 @@ export default function App(): JSX.Element {
     zoom,
     onChange: saveReadingScroll
   })
+  const highlights = useHighlights({
+    containerRef: scrollRef,
+    articleRef,
+    path: file?.path ?? null
+  })
   const activeHeadingId = useActiveHeading({
     articleRef,
     scrollRef,
@@ -507,7 +513,8 @@ export default function App(): JSX.Element {
       selectionText,
       href: anchor?.getAttribute('href') ?? undefined,
       pdfSpread: pdf ? pdfSpread : undefined,
-      pdfContinuous: pdf ? pdfContinuous : undefined
+      pdfContinuous: pdf ? pdfContinuous : undefined,
+      highlight: file ? highlights.menuState(e.clientX, e.clientY) : undefined
     })
   }
 
