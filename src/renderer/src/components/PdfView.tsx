@@ -398,10 +398,11 @@ export default function PdfView({
           <InvertIcon />
         </IconButton>
       </div>
-      {/* Light theme: a gray desk, so the white paper reads as a page and not as more screen. */}
+      {/* Light theme: a gray desk, so the white paper reads as a page and not as more screen.
+          Darker than the sidebar's chrome color, or the two merge into one gray. */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-auto bg-ink/[0.06] dark:bg-transparent"
+        className="min-h-0 flex-1 overflow-auto bg-line dark:bg-transparent"
         style={continuous ? { scrollbarGutter: 'stable' } : undefined}
       >
         {continuous ? (

@@ -30,6 +30,7 @@ module.exports = {
         'ui-body': ['0.8125rem', '1.25rem'],
         'ui-title': ['1.25rem', '1.75rem']
       },
+      lineHeight: { 'ui-text': 'var(--ui-line-height-text)' },
       borderRadius: {
         control: 'var(--radius-control)',
         field: 'var(--radius-field)',

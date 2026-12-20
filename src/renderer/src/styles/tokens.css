@@ -41,6 +41,10 @@
   /* One level of a tree (outline, folders): the width of a branch-line column. */
   --tree-indent: var(--space-4);
 
+  /* UI line height. Single-line rows keep the type scale's own (caption 16px, body 20px);
+     text that can wrap to several lines (notes, tooltips, descriptions) uses this. */
+  --ui-line-height-text: 1.5;
+
   /* Rem counts also let the settings preview share the document's width ratios. */
   --document-width-narrow: 48;
   --document-width-standard: 64;

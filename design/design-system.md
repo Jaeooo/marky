@@ -54,13 +54,18 @@ Clear의 색상은 시스템·라이트·다크 중에서 따로 선택한다. �
 | -------------- | ------------------------------------------ |
 | UI 폰트        | 시스템 sans-serif, `--font-ui`             |
 | 보조 텍스트    | 12px / 16px, `text-ui-caption`             |
-| 일반 컨트롤    | 14px / 20px, `text-ui-body`                |
-| 화면 제목      | 24px / 32px, `text-ui-title font-semibold` |
+| 일반 컨트롤    | 13px / 20px, `text-ui-body`                |
+| 화면 제목      | 20px / 28px, `text-ui-title font-semibold` |
+| 여러 줄 행간   | 1.5배, `leading-ui-text`                   |
 | 기본 간격      | Tailwind 4px 단위; 8·12·16·24·32px 중심    |
 | 작은 컨트롤    | 6px, `rounded-control`                     |
 | 입력·배지      | 8px, `rounded-field`                       |
 | 카드·주요 버튼 | 12px, `rounded-card`                       |
 | 전환           | 150ms; reduced-motion에서는 생략           |
+
+UI 행간은 두 가지다. 목록 행·버튼처럼 한 줄로 끝나는 글자는 글자 크기에 딸린 행간(위 표의
+두 번째 값)을 그대로 쓴다. 안내 문구·툴팁·설명처럼 줄이 바뀔 수 있는 글자는 `leading-ui-text`
+(`--ui-line-height-text`, 1.5배)를 붙인다. 다른 행간 값을 새로 쓰지 않는다.
 
 UI 글자 크기는 문서 확대에 영향받지 않는다. Markdown 본문은 기존 `prose` 규칙과
 문서 배율을 사용한다. 버튼 안 단축키는 `Kbd`, 파일 종류는 `Badge`로 표현한다.
