@@ -115,18 +115,26 @@ const pendingOpenPaths: string[] = []
 // ─── opening files ──────────────────────────────────────────────────────────
 
 /**
- * Cmd/Ctrl+W. With a file open, close the document and drop back to the home screen
- * (recent files), keeping the window or tab. Only from the home screen does it close
- * the tab (Windows; the window goes with its last tab) or the window (macOS).
+ * Cmd/Ctrl+W and a tab's close button. On Windows a tab among others just closes; the
+ * last tab drops back to the home screen first, and closes the window from there. On
+ * macOS a window with a file goes home first, and closes from the home screen.
  */
 function closeOrHome(doc: WebContents): void {
   if (documentViews.get(doc.id)?.settingsOpen) {
     doc.send('settings:close')
     return
   }
-  if (openDocs.has(doc.id)) {
-    closedFiles.push(openDocs.get(doc.id)!)
+  const path = openDocs.get(doc.id)
+  if (path) {
+    closedFiles.push(path)
     if (closedFiles.length > 20) closedFiles.shift()
+  }
+  const win = docWindows.get(doc)
+  if (TABBED && win && tabsOf(win).length > 1) {
+    closeTab(doc)
+    return
+  }
+  if (path) {
     navigation.get(doc.id)?.clear()
     void watchers.get(doc.id)?.close()
     watchers.delete(doc.id)
