@@ -457,12 +457,6 @@ export default function App(): JSX.Element {
   const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
   const [sidebarSlide, endSidebarSlide] = useSlide(showSidebar)
   const [agentSlide, endAgentSlide] = useSlide(showAgent)
-  // While a panel slides, the document keeps the width it had when the slide began and
-  // lays out once at the end: a heavy PDF cannot lay out every frame, and the slide jumped.
-  const slideWidth = useRef(0)
-  if (!sidebarSlide && !agentSlide) slideWidth.current = 0
-  else if (!slideWidth.current) slideWidth.current = scrollRef.current?.offsetWidth ?? 0
-  const frozenWidth = slideWidth.current || undefined
 
   // Ctrl+E from the View menu; with no document there is nothing to ask about.
   useEffect(() => {
@@ -739,7 +733,6 @@ export default function App(): JSX.Element {
           // Inline, not classes: a class change here restyles every element of a PDF
           // (about 200ms), which held up the first frame of a panel's slide.
           style={{
-            overflow: frozenWidth ? 'hidden' : undefined,
             borderBottomLeftRadius:
               window.marky.tabbed && (showSidebar || rail) ? CARD_RADIUS : undefined,
             borderBottomRightRadius: window.marky.tabbed && showAgent ? CARD_RADIUS : undefined
@@ -809,7 +802,6 @@ export default function App(): JSX.Element {
             onClick={onDocumentLink}
             onAuxClick={onDocumentLink}
             className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
-            style={{ width: frozenWidth }}
           >
             <Suspense fallback={<DocumentSkeleton />}>
               {pdf ? (

@@ -23,6 +23,9 @@ import {
 } from './ui'
 import './PdfView.css'
 
+/** Quiet time after the last resize before pages redraw at the new size. */
+const RESIZE_SETTLE_MS = 150
+
 interface Props {
   data: Uint8Array
   path: string
@@ -251,9 +254,19 @@ export default function PdfView({
           : { width: el.clientWidth, height: el.clientHeight }
       )
     measure()
-    const observer = new ResizeObserver(measure)
+    // Pages redraw at a new size only once a resize settles: a sliding side panel or a
+    // dragged window edge resizes every frame, and pdf.js cannot draw that fast. Until
+    // then the drawn pages stay centered and move with the edge.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const observer = new ResizeObserver(() => {
+      clearTimeout(timer)
+      timer = setTimeout(measure, RESIZE_SETTLE_MS)
+    })
     observer.observe(el)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
   }, [])
 
   useEffect(() => {
