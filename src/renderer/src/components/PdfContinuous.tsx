@@ -77,9 +77,21 @@ function PageSlot({
         if (cancelled || !canvas || !text) return
         const natural = pdfPage.getViewport({ scale: 1 })
         sizeRef.current(page, [natural.width, natural.height])
-        task = renderPdfPage(pdfPage, canvas, text, scale)
+        // A page already drawn redraws off screen and swaps, so it never blanks on a resize.
+        const keep = canvas.hasAttribute('data-drawn')
+        const surface = keep ? document.createElement('canvas') : canvas
+        task = renderPdfPage(pdfPage, surface, text, scale)
         const layer = await task.promise
-        if (!cancelled && layer) layerRef.current(page, layer)
+        if (cancelled) return
+        if (keep) {
+          canvas.width = surface.width
+          canvas.height = surface.height
+          canvas.getContext('2d')?.drawImage(surface, 0, 0)
+        }
+        // Fills its page box, so a new scale stretches the old picture until this redraw.
+        canvas.style.width = '100%'
+        canvas.style.height = '100%'
+        if (layer) layerRef.current(page, layer)
       } catch {
         // A cancelled render (scrolled away, rescaled) is expected; a real failure
         // leaves the page blank rather than breaking the others.
@@ -140,19 +152,23 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     [doc.numPages, perRow]
   )
 
+  // The first row's fit in an area of this size sets every page's scale.
+  const fitOf = useCallback(
+    (box: { width: number; height: number }): number => {
+      const pages = pagesOf(0).map(sizeOf)
+      const width = pages.reduce((sum, [w]) => sum + w, 0) + (pages.length - 1) * PAIR_GAP
+      const height = Math.max(...pages.map(([, h]) => h))
+      const toWidth = (box.width - PAGE_MARGIN) / width
+      return Math.max(
+        fit === 'width' ? toWidth : Math.min(toWidth, (box.height - PAGE_MARGIN) / height),
+        0.1
+      )
+    },
+    [pagesOf, sizeOf, fit]
+  )
+
   const { scale, tops, rowHeights } = useMemo(() => {
-    const dims = (row: number): { width: number; height: number } => {
-      const pages = pagesOf(row).map(sizeOf)
-      return {
-        width: pages.reduce((sum, [w]) => sum + w, 0) + (pages.length - 1) * PAIR_GAP,
-        height: Math.max(...pages.map(([, h]) => h))
-      }
-    }
-    const first = dims(0)
-    const toWidth = (area.width - PAGE_MARGIN) / first.width
-    const fitScale =
-      fit === 'width' ? toWidth : Math.min(toWidth, (area.height - PAGE_MARGIN) / first.height)
-    const scale = zoom * Math.max(fitScale, 0.1)
+    const scale = zoom * fitOf(area)
     const rowHeights: number[] = []
     const tops: number[] = []
     let y = PAD
@@ -164,7 +180,28 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
       y += rowHeights[row] + ROW_GAP
     }
     return { scale, tops, rowHeights }
-  }, [area.width, area.height, fit, zoom, rows, pagesOf, sizeOf])
+  }, [area, fitOf, zoom, rows, pagesOf, sizeOf])
+
+  // PdfView passes a new area only once a resize settles. Until then the pages scale with
+  // the live size around the window's top, so they grow or shrink with a sliding panel.
+  const fitRef = useRef(fitOf)
+  fitRef.current = fitOf
+  const areaRef = useRef(area)
+  areaRef.current = area
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const observer = new ResizeObserver(() => {
+      const content = contentRef.current
+      if (!content) return
+      const live = { width: scroller.clientWidth, height: scroller.clientHeight }
+      const ratio = fitRef.current(live) / fitRef.current(areaRef.current)
+      content.style.transformOrigin = `50% ${scroller.scrollTop}px`
+      content.style.transform = ratio === 1 ? '' : `scale(${ratio})`
+    })
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [scrollRef, contentRef])
 
   const layout = useMemo<ContinuousLayout>(
     () => ({ tops, rowOf: (page) => Math.min(rows - 1, Math.floor((page - 1) / perRow)) }),
@@ -179,7 +216,9 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     const before = scaleRef.current
     scaleRef.current = scale
     if (scroller && before && before !== scale) scroller.scrollTop *= scale / before
-  }, [scale, scrollRef])
+    // The pages now lay out at the new scale, in the same frame the stand-in scale goes.
+    if (contentRef.current) contentRef.current.style.transform = ''
+  }, [scale, scrollRef, contentRef])
 
   const rowAt = useCallback(
     (y: number): number => {
@@ -261,7 +300,9 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     <article
       ref={contentRef}
       tabIndex={-1}
-      className="flex min-w-fit flex-col items-center outline-none"
+      // As wide as the pages, not the window: scaled while a panel slides, a full-width box
+      // would spill past the edge, add a scrollbar and change the size it was scaled for.
+      className="mx-auto flex w-fit flex-col items-center outline-none"
       style={{ gap: ROW_GAP, padding: PAD }}
     >
       {Array.from({ length: rows }, (_, row) => (

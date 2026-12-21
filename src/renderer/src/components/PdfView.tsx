@@ -26,6 +26,26 @@ import './PdfView.css'
 /** Quiet time after the last resize before pages redraw at the new size. */
 const RESIZE_SETTLE_MS = 150
 
+interface DrawnFit {
+  /** Pages, zoom and fit mode drawn; a redraw for the same view only changed size. */
+  view: string
+  area: { width: number; height: number }
+  mode: string
+  /** The drawn pages' natural size at scale 1, side by side. */
+  width: number
+  height: number
+  gaps: number
+}
+
+/** The fit the page-by-page view gives the drawn pages in an area of this size. */
+function fitScale(fit: DrawnFit, area: { width: number; height: number }): number {
+  const toWidth = (area.width - PAGE_MARGIN - fit.gaps) / fit.width
+  return Math.max(
+    fit.mode === 'width' ? toWidth : Math.min(toWidth, (area.height - PAGE_MARGIN) / fit.height),
+    0.1
+  )
+}
+
 interface Props {
   data: Uint8Array
   path: string
@@ -93,6 +113,8 @@ export default function PdfView({
   const pageRef = useRef<HTMLElement>(null)
   // Size of the reading area; 100% zoom fits a whole page inside it.
   const [area, setArea] = useState<{ width: number; height: number } | null>(null)
+  // What the drawn pages were fitted to, so a resize can scale them until they redraw.
+  const drawnFit = useRef<DrawnFit | null>(null)
   const shownRef = useRef({ doc, pageNum, zoom })
   shownRef.current = { doc, pageNum, zoom }
   const savePosition = useCallback(
@@ -259,6 +281,15 @@ export default function PdfView({
     // then the drawn pages stay centered and move with the edge.
     let timer: ReturnType<typeof setTimeout> | undefined
     const observer = new ResizeObserver(() => {
+      // Meanwhile the pages scale with the area, so they grow or shrink with the edge.
+      const fit = drawnFit.current
+      const page = pageRef.current
+      if (fit && page) {
+        const ratio =
+          fitScale(fit, { width: el.clientWidth, height: el.clientHeight }) /
+          fitScale(fit, fit.area)
+        page.style.transform = ratio === 1 ? '' : `scale(${ratio})`
+      }
       clearTimeout(timer)
       timer = setTimeout(measure, RESIZE_SETTLE_MS)
     })
@@ -270,7 +301,13 @@ export default function PdfView({
   }, [])
 
   useEffect(() => {
+    if (continuous) drawnFit.current = null
     if (!doc || !area || continuous) return
+    // Only the area changed: draw off screen and swap, so the scaled pages stay up
+    // instead of blanking. A new page or zoom blanks to its shimmer as before.
+    const view = `${start} ${hasRight} ${zoom} ${fitMode}`
+    const keep = drawnFit.current?.view === view
+    if (!keep && pageRef.current) pageRef.current.style.transform = ''
     setDrawn(null)
     let cancelled = false
     const tasks: ReturnType<typeof renderPdfPage>[] = []
@@ -304,12 +341,33 @@ export default function PdfView({
         const fit =
           fitMode === 'width' ? toWidth : Math.min(toWidth, (area.height - PAGE_MARGIN) / height)
         const scale = zoom * Math.max(fit, 0.1)
+        const surfaces = pages.map((_, index) =>
+          keep ? document.createElement('canvas') : targets[index][0]!
+        )
         pages.forEach((page, index) => {
-          const [canvas, text] = targets[index]
-          tasks.push(renderPdfPage(page, canvas!, text!, scale))
+          tasks.push(renderPdfPage(page, surfaces[index], targets[index][1]!, scale))
         })
         const layers = await Promise.all(tasks.map((task) => task.promise))
         if (cancelled || layers.some((layer) => !layer)) return
+        if (keep)
+          surfaces.forEach((surface, index) => {
+            const canvas = targets[index][0]!
+            canvas.width = surface.width
+            canvas.height = surface.height
+            canvas.style.width = surface.style.width
+            canvas.style.height = surface.style.height
+            canvas.getContext('2d')?.drawImage(surface, 0, 0)
+          })
+        // In the same frame as the swap, so the pages never show at twice the scale.
+        if (pageRef.current) pageRef.current.style.transform = ''
+        drawnFit.current = {
+          view,
+          area,
+          mode: fitMode,
+          width,
+          height,
+          gaps: (pages.length - 1) * PAGE_GAP
+        }
         setDrawn({
           start,
           zoom,
@@ -464,7 +522,7 @@ export default function PdfView({
           <div className="flex min-h-full min-w-fit justify-center p-6">
             <article
               ref={pageRef}
-              className="flex h-fit shrink-0 gap-1 outline-none"
+              className="flex h-fit shrink-0 origin-top gap-1 outline-none"
               tabIndex={-1}
               aria-label={t('viewer.pdfPage', { page: start })}
             >
