@@ -68,6 +68,8 @@ export default function TabBar(): JSX.Element {
   // With the outline open, the bar splits like the window below it: the left
   // column matches the sidebar, the tabs sit over the document.
   const sidebarWidth = state?.sidebarWidth ?? null
+  // The agent panel on the right gets a column of its own the same way.
+  const agentWidth = state?.agentWidth ?? null
 
   return (
     <header
@@ -136,7 +138,7 @@ export default function TabBar(): JSX.Element {
 
       {/* Over the document column, with a curved corner where it meets the sidebar. */}
       <div
-        className={`flex min-w-0 flex-1 items-stretch ${sidebarWidth === null ? '' : 'rounded-tl-xl bg-canvas'}`}
+        className={`flex min-w-0 flex-1 items-stretch ${sidebarWidth === null ? '' : 'rounded-tl-xl bg-canvas'} ${sidebarWidth !== null && agentWidth !== null ? 'rounded-tr-xl' : ''}`}
         data-titlebar
       >
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
@@ -190,7 +192,14 @@ export default function TabBar(): JSX.Element {
         </div>
 
         <div className="min-w-4 flex-1" data-titlebar />
+      </div>
 
+      {/* Over the agent panel when it is open: the panel then reads as one full-height column. */}
+      <div
+        className="flex shrink-0 items-stretch justify-end"
+        style={{ minWidth: agentWidth ?? 0 }}
+        data-titlebar
+      >
         <div className="flex shrink-0 items-center pr-2" style={noDrag}>
           {!home && (
             <IconButton

@@ -286,6 +286,7 @@ function showDocumentContextMenu(
     hasFolder: false,
     sidebarOpen: false,
     sidebarWidth: 0,
+    agentWidth: 0,
     settingsOpen: false,
     pdfSpread: false
   }
@@ -528,7 +529,8 @@ initTabs({
     return {
       navigation: navigationState(doc),
       // The document reports the sidebar as shown on screen (it may have only Bookmarks).
-      sidebarWidth: view?.sidebarOpen && !view.settingsOpen ? view.sidebarWidth : null
+      sidebarWidth: view?.sidebarOpen && !view.settingsOpen ? view.sidebarWidth : null,
+      agentWidth: view?.agentWidth && !view.settingsOpen ? view.agentWidth : null
     }
   },
   activated: syncDocumentMenu
@@ -741,6 +743,7 @@ app.whenReady().then(() => {
       typeof state.hasFolder !== 'boolean' ||
       typeof state.sidebarOpen !== 'boolean' ||
       !Number.isFinite(state.sidebarWidth) ||
+      !Number.isFinite(state.agentWidth) ||
       typeof state.settingsOpen !== 'boolean' ||
       typeof state.pdfSpread !== 'boolean'
     ) {

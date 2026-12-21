@@ -6,6 +6,8 @@ export interface DocumentViewState {
   sidebarOpen: boolean
   /** Outline width in CSS px; Windows' tab bar lines its left column up with it. */
   sidebarWidth: number
+  /** Agent panel width in CSS px, 0 when closed; the tab bar keeps a column over it. */
+  agentWidth: number
   settingsOpen: boolean
   /** A PDF shown two pages side by side. */
   pdfSpread: boolean

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import DocumentSkeleton from './components/DocumentSkeleton'
-import AgentPanel from './components/AgentPanel'
+import AgentPanel, { AGENT_PANEL_WIDTH } from './components/AgentPanel'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
 import { TooltipHost } from './components/ui'
@@ -541,6 +541,7 @@ export default function App(): JSX.Element {
       // What is on screen: the tab bar splits over the visible sidebar, rail included.
       sidebarOpen: showSidebar,
       sidebarWidth: sidebarWidth + (rail ? SIDEBAR_RAIL_WIDTH : 0),
+      agentWidth: showAgent ? AGENT_PANEL_WIDTH : 0,
       settingsOpen,
       pdfSpread: Boolean(pdf) && pdfSpread
     }
@@ -570,6 +571,7 @@ export default function App(): JSX.Element {
     showSidebar,
     rail,
     sidebarWidth,
+    showAgent,
     settingsOpen,
     pdfSpread
   ])
