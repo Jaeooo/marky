@@ -13,8 +13,6 @@ const SUGGESTIONS = [
 ] as const
 
 interface Props {
-  /** The open document's name, shown as what the question is about. */
-  documentName: string
   onClose: () => void
 }
 
@@ -22,7 +20,7 @@ interface Props {
  * The right-hand panel for asking a model about the open document. Layout only for now:
  * no model is connected, so sending is off and the panel says so.
  */
-export default function AgentPanel({ documentName, onClose }: Props): JSX.Element {
+export default function AgentPanel({ onClose }: Props): JSX.Element {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -81,12 +79,6 @@ export default function AgentPanel({ documentName, onClose }: Props): JSX.Elemen
         className="m-3 mt-0 flex flex-col gap-2 rounded-xl border border-control-line/50 bg-ink/[0.03] p-2 focus-within:border-control-line"
         onSubmit={(e) => e.preventDefault()}
       >
-        <span
-          className="self-start truncate rounded-full bg-ink/[0.06] px-2 py-0.5 text-ui-caption text-muted"
-          title={documentName}
-        >
-          {t('agent.about', { name: documentName })}
-        </span>
         <textarea
           ref={inputRef}
           value={draft}

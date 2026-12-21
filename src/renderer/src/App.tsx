@@ -78,26 +78,29 @@ const isMac = navigator.platform.toLowerCase().includes('mac')
  * A yes/no preference kept in this page's localStorage under `key` as `on` or `off`;
  * anything else stored (or nothing) reads as `initial`.
  */
-const SLIDE = 'width var(--duration-slide) var(--ease-ui), visibility var(--duration-slide)'
+const SLIDE = 'transform var(--duration-slide) var(--ease-ui)'
 
 /**
- * The transition for a side panel's width, on only while it opens or closes: a width
- * change from dragging the panel's edge must follow the pointer at once.
+ * Whether a side panel is mid-slide. The panel moves by transform while its column
+ * keeps the open width, so the document beside it lays out once, not every frame:
+ * a heavy PDF cannot keep up with a width animation and the slide looked like a jump.
  */
-function useSlide(open: boolean): string | undefined {
+function useSlide(open: boolean): [sliding: boolean, end: () => void] {
   const [shown, setShown] = useState(open)
   const [sliding, setSliding] = useState(false)
-  // Set during render, so the frame that changes the width already has the transition.
+  // Set during render, so the frame that moves the panel already has the transition.
   if (shown !== open) {
     setShown(open)
     setSliding(!matchMedia('(prefers-reduced-motion: reduce)').matches)
   }
   useEffect(() => {
     if (!sliding) return
-    const timer = setTimeout(() => setSliding(false), 300)
+    // A fallback only: a slow frame can stretch the slide, so transitionend ends it.
+    const timer = setTimeout(() => setSliding(false), 1000)
     return () => clearTimeout(timer)
   }, [sliding, shown])
-  return sliding ? SLIDE : undefined
+  const end = useCallback(() => setSliding(false), [])
+  return [sliding, end]
 }
 
 function useStoredFlag(
@@ -451,8 +454,8 @@ export default function App(): JSX.Element {
   const showSidebar = sidebarOpen && hasSidebarContent
   const showAgent = agentOpen && hasDocument && !settingsOpen
   const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
-  const sidebarSlide = useSlide(showSidebar)
-  const agentSlide = useSlide(showAgent)
+  const [sidebarSlide, endSidebarSlide] = useSlide(showSidebar)
+  const [agentSlide, endAgentSlide] = useSlide(showAgent)
 
   // Ctrl+E from the View menu; with no document there is nothing to ask about.
   useEffect(() => {
@@ -694,26 +697,34 @@ export default function App(): JSX.Element {
             className="shrink-0 overflow-hidden"
             // Hidden once closed, so its buttons leave the tab order.
             style={{
-              width: showSidebar ? sidebarWidth : 0,
-              visibility: showSidebar ? undefined : 'hidden',
-              transition: sidebarSlide
+              width: showSidebar || sidebarSlide ? sidebarWidth : 0,
+              visibility: showSidebar || sidebarSlide ? undefined : 'hidden'
             }}
           >
-            <Sidebar
-              headings={headings}
-              folder={folder}
-              currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
-              tab={sidebarTab}
-              onTabChange={setSidebarTab}
-              onPickFolder={() => void chooseFolder()}
-              onCloseFolder={closeFolder}
-              activeHeadingId={activeHeadingId}
-              onSelect={scrollToHeading}
-              onToggle={toggleSidebar}
-              isMac={isMac}
-              width={sidebarWidth}
-              onWidthChange={setSidebarWidth}
-            />
+            <div
+              className="h-full"
+              onTransitionEnd={(e) => e.target === e.currentTarget && endSidebarSlide()}
+              style={{
+                transform: showSidebar ? undefined : 'translateX(-100%)',
+                transition: sidebarSlide ? SLIDE : undefined
+              }}
+            >
+              <Sidebar
+                headings={headings}
+                folder={folder}
+                currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
+                tab={sidebarTab}
+                onTabChange={setSidebarTab}
+                onPickFolder={() => void chooseFolder()}
+                onCloseFolder={closeFolder}
+                activeHeadingId={activeHeadingId}
+                onSelect={scrollToHeading}
+                onToggle={toggleSidebar}
+                isMac={isMac}
+                width={sidebarWidth}
+                onWidthChange={setSidebarWidth}
+              />
+            </div>
           </div>
         )}
 
@@ -858,12 +869,20 @@ export default function App(): JSX.Element {
             className="flex shrink-0 justify-end overflow-hidden"
             // Hidden once closed, so its controls leave the tab order.
             style={{
-              width: showAgent ? AGENT_PANEL_WIDTH : 0,
-              visibility: showAgent ? undefined : 'hidden',
-              transition: agentSlide
+              width: showAgent || agentSlide ? AGENT_PANEL_WIDTH : 0,
+              visibility: showAgent || agentSlide ? undefined : 'hidden'
             }}
           >
-            <AgentPanel documentName={title} onClose={toggleAgent} />
+            <div
+              className="flex shrink-0"
+              onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
+              style={{
+                transform: showAgent ? undefined : 'translateX(100%)',
+                transition: agentSlide ? SLIDE : undefined
+              }}
+            >
+              <AgentPanel onClose={toggleAgent} />
+            </div>
           </div>
         )}
       </div>
