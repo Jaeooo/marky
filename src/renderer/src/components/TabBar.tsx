@@ -90,7 +90,10 @@ export default function TabBar(): JSX.Element {
     const root = getComputedStyle(document.documentElement)
     const animation = column.animate([{ minWidth: from }, { minWidth: `${edge}px` }], {
       duration: parseFloat(root.getPropertyValue('--duration-slide')),
-      easing: root.getPropertyValue('--ease-ui').trim() || 'ease'
+      easing: root.getPropertyValue('--ease-ui').trim() || 'ease',
+      // The document's start time can be ahead of this bar's frame clock; without a
+      // backwards fill the tabs would show their end position for that frame and flicker.
+      fill: 'backwards'
     })
     animation.startTime = startedAt - performance.timeOrigin
   }, [])
