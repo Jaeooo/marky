@@ -15,6 +15,7 @@ import {
   SearchIcon,
   SettingsIcon,
   SidebarIcon,
+  SparkleIcon,
   SunIcon
 } from './ui'
 import './Toolbar.css'
@@ -40,6 +41,9 @@ interface Props {
   /** The reading spot has a bookmark: the button shows filled and removes it. */
   bookmarked?: boolean
   findOpen?: boolean
+  /** Show or hide the agent panel; absent where there is no document to ask about. */
+  onToggleAgent?: () => void
+  agentOpen?: boolean
   navigation?: NavigationState
   onNavigate?: (direction: NavigationDirection) => void
 }
@@ -65,6 +69,8 @@ export default function Toolbar({
   onToggleSettings,
   onFind,
   onBookmark,
+  onToggleAgent,
+  agentOpen,
   bookmarked = false,
   findOpen = false,
   navigation,
@@ -205,6 +211,16 @@ export default function Toolbar({
             title={`${t(bookmarked ? 'viewer.removeBookmark' : 'viewer.addBookmarkHere')} (${formatShortcut(SHORTCUTS.bookmark, isMac)})`}
           >
             {bookmarked ? <BookmarkIcon filled /> : <BookmarkPlusIcon />}
+          </IconButton>
+        )}
+        {onToggleAgent && (
+          <IconButton
+            onClick={onToggleAgent}
+            label={t('agent.title')}
+            aria-pressed={agentOpen}
+            title={t('agent.title')}
+          >
+            <SparkleIcon />
           </IconButton>
         )}
         {/* Windows: theme and settings sit in the tab bar, beside the window controls. */}

@@ -231,6 +231,26 @@ export function BookmarkIcon({ filled, ...props }: IconProps & { filled?: boolea
   )
 }
 
+/** The agent panel: a four-point spark. */
+export function SparkleIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M8 2.5c.4 2.6 1.4 3.6 4 4v.1c-2.6.4-3.6 1.4-4 4h-.1c-.4-2.6-1.4-3.6-4-4v-.1c2.6-.4 3.6-1.4 4-4Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12.5 11v3M11 12.5h3"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 export function BookmarkPlusIcon(props: IconProps): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

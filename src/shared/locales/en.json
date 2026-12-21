@@ -284,5 +284,20 @@
     "maximize": "Maximize",
     "restore": "Restore Down",
     "closeWindow": "Close"
+  },
+  "agent": {
+    "title": "Ask",
+    "close": "Close",
+    "noModel": "No model connected",
+    "connect": "Connect",
+    "connectSoon": "Connecting a model comes next",
+    "empty": "Ask about this document. Try one of these:",
+    "suggestSummary": "Summarize this document",
+    "suggestTerms": "List the key terms and what they mean",
+    "suggestQuestions": "Make three questions to check my understanding",
+    "about": "About {{name}}",
+    "placeholder": "Ask about this document",
+    "notConnected": "Connect a model to send",
+    "send": "Send"
   }
 }

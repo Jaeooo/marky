@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import DocumentSkeleton from './components/DocumentSkeleton'
+import AgentPanel from './components/AgentPanel'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
 import { TooltipHost } from './components/ui'
@@ -125,6 +126,8 @@ export default function App(): JSX.Element {
     [changeFitWidth]
   )
   const [pdfInvert, changeInvert] = useStoredFlag('pdfInvert', false)
+  // The agent panel on the right, kept open or closed across launches.
+  const [agentOpen, changeAgentOpen] = useStoredFlag('agentOpen', false)
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [quickOpen, setQuickOpen] = useState<{
     trigger: HTMLElement | null
@@ -425,6 +428,7 @@ export default function App(): JSX.Element {
   const rail = window.marky.tabbed && hasDocument
   const hasSidebarContent = headings.length > 0 || folder !== null || rail
   const showSidebar = sidebarOpen && hasSidebarContent
+  const showAgent = agentOpen && hasDocument && !settingsOpen
   const railTabs = sidebarTabs(folder, headings)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
   const selectRailTab = (tab: SidebarTab): void => {
@@ -699,7 +703,7 @@ export default function App(): JSX.Element {
             window.marky.tabbed
               ? // Beside the sidebar the top corner is drawn by the tab bar, so this view
                 // rounds only where it meets the sidebar (or the rail) at the bottom.
-                `overflow-hidden bg-canvas ${showSidebar ? 'rounded-bl-xl' : rail ? 'rounded-t-xl rounded-bl-xl' : 'rounded-t-xl'}`
+                `overflow-hidden bg-canvas ${showSidebar ? 'rounded-bl-xl' : rail ? 'rounded-t-xl rounded-bl-xl' : 'rounded-t-xl'} ${showAgent ? 'rounded-br-xl' : ''}`
               : ''
           }`}
         >
@@ -727,6 +731,8 @@ export default function App(): JSX.Element {
               onFind={hasDocument ? search.openSearch : undefined}
               onBookmark={file || pdf || htmlPage ? () => toggleBookmarkHere() : undefined}
               bookmarked={bookmarkedHere}
+              onToggleAgent={hasDocument ? () => changeAgentOpen(!agentOpen) : undefined}
+              agentOpen={showAgent}
               findOpen={search.isOpen}
               settingsOpen={false}
               onToggleSettings={() =>
@@ -827,6 +833,8 @@ export default function App(): JSX.Element {
             )}
           </div>
         </div>
+
+        {showAgent && <AgentPanel documentName={title} onClose={() => changeAgentOpen(false)} />}
       </div>
 
       {settingsOpen && (
