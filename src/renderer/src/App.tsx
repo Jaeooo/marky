@@ -79,8 +79,6 @@ const isMac = navigator.platform.toLowerCase().includes('mac')
  * A yes/no preference kept in this page's localStorage under `key` as `on` or `off`;
  * anything else stored (or nothing) reads as `initial`.
  */
-/** Tailwind's rounded-xl, for the document card's corners. */
-const CARD_RADIUS = '0.75rem'
 const SLIDE = 'width var(--duration-slide) var(--ease-ui), visibility var(--duration-slide)'
 
 /**
@@ -744,16 +742,10 @@ export default function App(): JSX.Element {
 
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
-            // A card on the gray chrome: round where it meets the sidebar, rail or panel.
-            window.marky.tabbed ? 'overflow-hidden rounded-t-xl bg-canvas' : ''
+            // A card on the gray chrome, with a short gap below it as above. Its classes
+            // must not change with the panels: that restyles every element of a PDF.
+            window.marky.tabbed ? 'mb-1.5 overflow-hidden rounded-xl bg-canvas' : ''
           }`}
-          // Inline, not classes: a class change here restyles every element of a PDF
-          // (about 200ms), which held up the first frame of a panel's slide.
-          style={{
-            borderBottomLeftRadius:
-              window.marky.tabbed && (showSidebar || rail) ? CARD_RADIUS : undefined,
-            borderBottomRightRadius: window.marky.tabbed && showAgent ? CARD_RADIUS : undefined
-          }}
         >
           {/* Windows home screen: theme and settings live in the tab bar's ··· menu, so no toolbar. */}
           {(hasDocument || !window.marky.tabbed) && (
