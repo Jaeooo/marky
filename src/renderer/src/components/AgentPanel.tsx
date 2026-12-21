@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CloseIcon, IconButton, SparkleIcon } from './ui'
+import { CloseIcon, IconButton, AskIcon } from './ui'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 340
@@ -36,7 +36,7 @@ export default function AgentPanel({ onClose }: Props): JSX.Element {
       style={{ width: AGENT_PANEL_WIDTH }}
     >
       <div className="flex h-10 shrink-0 items-center gap-1 pl-3 pr-1">
-        <SparkleIcon className="shrink-0 text-muted" />
+        <AskIcon className="shrink-0 text-muted" />
         <span className="sidebar-title flex-1">{t('agent.title')}</span>
         <IconButton size="sm" label={t('agent.close')} title={t('agent.close')} onClick={onClose}>
           <CloseIcon />

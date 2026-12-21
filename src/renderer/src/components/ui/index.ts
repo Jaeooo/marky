@@ -24,7 +24,7 @@ export {
   SearchIcon,
   SettingsIcon,
   SidebarIcon,
-  SparkleIcon,
+  AskIcon,
   SpreadIcon
 } from './Icons'
 export { SettingsRow, SettingsSection } from './SettingsLayout'

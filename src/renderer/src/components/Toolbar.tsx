@@ -15,7 +15,7 @@ import {
   SearchIcon,
   SettingsIcon,
   SidebarIcon,
-  SparkleIcon,
+  AskIcon,
   SunIcon
 } from './ui'
 import './Toolbar.css'
@@ -220,7 +220,7 @@ export default function Toolbar({
             aria-pressed={agentOpen}
             title={`${t('agent.title')} (${formatShortcut(SHORTCUTS.agent, isMac)})`}
           >
-            <SparkleIcon />
+            <AskIcon />
           </IconButton>
         )}
         {/* Windows: theme and settings sit in the tab bar, beside the window controls. */}
