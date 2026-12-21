@@ -1,4 +1,11 @@
-import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TabsState } from '../../../preload'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
@@ -60,6 +67,40 @@ export default function TabBar(): JSX.Element {
     }
   }, [])
 
+  // Tabs start where the document does, past its sidebar. This bar is another process
+  // and cannot share the document's frames, so a slide runs here as a Web Animation
+  // started at the document's own start time: both follow the same clock.
+  const columnRef = useRef<HTMLDivElement>(null)
+  const edgeRef = useRef<number | null>(null)
+  const moveEdge = useCallback((edge: number, startedAt: number | null) => {
+    const column = columnRef.current
+    if (!column) return
+    if (edge === edgeRef.current) {
+      // The document's second report: the frame its slide really began on.
+      if (startedAt !== null)
+        for (const animation of column.getAnimations())
+          animation.startTime = startedAt - performance.timeOrigin
+      return
+    }
+    const from = getComputedStyle(column).minWidth
+    for (const animation of column.getAnimations()) animation.cancel()
+    edgeRef.current = edge
+    column.style.minWidth = `${edge}px`
+    if (startedAt === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const root = getComputedStyle(document.documentElement)
+    const animation = column.animate([{ minWidth: from }, { minWidth: `${edge}px` }], {
+      duration: parseFloat(root.getPropertyValue('--duration-slide')),
+      easing: root.getPropertyValue('--ease-ui').trim() || 'ease'
+    })
+    animation.startTime = startedAt - performance.timeOrigin
+  }, [])
+  useEffect(() => window.marky.onSidebarEdge(moveEdge), [moveEdge])
+  // A tab switch or the first state: the new tab's edge, at once.
+  const edge = state?.sidebarEdge
+  useEffect(() => {
+    if (edge !== undefined) moveEdge(edge, null)
+  }, [edge, moveEdge])
+
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
     window.marky.showTabMenu(rect.left, rect.bottom)
@@ -76,6 +117,7 @@ export default function TabBar(): JSX.Element {
       }}
     >
       <div
+        ref={columnRef}
         // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).
         className="flex shrink-0 items-center pl-1.5 pr-1"
         data-titlebar
@@ -129,7 +171,7 @@ export default function TabBar(): JSX.Element {
         </div>
       </div>
 
-      {/* Plain chrome whatever the panels below do: it is a separate view and cannot move in step. */}
+      {/* Plain gray chrome; the tabs inside start over the document (see moveEdge). */}
       <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {

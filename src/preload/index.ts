@@ -41,6 +41,8 @@ export interface TabsState {
   activeId: number
   navigation: NavigationState
   maximized: boolean
+  /** Where the active tab's document starts, past its sidebar: the tabs start there too. */
+  sidebarEdge: number
 }
 
 export type TabCommand =
@@ -80,6 +82,13 @@ const api = {
     const listener = (_e: unknown, state: TabsState): void => cb(state)
     ipcRenderer.on('tabs:updated', listener)
     return () => ipcRenderer.removeListener('tabs:updated', listener)
+  },
+  /** The active tab's sidebar edge moved; startedAt (epoch ms) is set when it slides. */
+  onSidebarEdge: (cb: (edge: number, startedAt: number | null) => void): Unsubscribe => {
+    const listener = (_e: unknown, edge: number, startedAt: number | null): void =>
+      cb(edge, startedAt)
+    ipcRenderer.on('tabs:sidebar-edge', listener)
+    return () => ipcRenderer.removeListener('tabs:sidebar-edge', listener)
   },
   activateTab: (id: number): void => ipcRenderer.send('tabs:activate', id),
   closeTab: (id: number): void => ipcRenderer.send('tabs:close', id),
@@ -144,6 +153,9 @@ const api = {
 
   showContextMenu: (request: ContextMenuRequest): void =>
     ipcRenderer.send('context-menu:show', request),
+  /** Where the document starts past the sidebar; startedAt (epoch ms) when it slides there. */
+  reportSidebarEdge: (edge: number, startedAt: number | null): void =>
+    ipcRenderer.send('document:sidebar-edge', edge, startedAt),
   updateDocumentView: (state: DocumentViewState): void =>
     ipcRenderer.send('document:view-state', state),
   onPdfContinuous: (cb: (continuous: boolean) => void): Unsubscribe => {

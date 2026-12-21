@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import DocumentSkeleton from './components/DocumentSkeleton'
 import AgentPanel, { AGENT_PANEL_WIDTH } from './components/AgentPanel'
 import { useTranslation } from 'react-i18next'
@@ -38,6 +38,7 @@ import Sidebar, {
   MIN_SIDEBAR_WIDTH,
   MAX_SIDEBAR_WIDTH,
   SidebarRail,
+  SIDEBAR_RAIL_WIDTH,
   sidebarTabs
 } from './components/Sidebar'
 
@@ -457,6 +458,22 @@ export default function App(): JSX.Element {
   const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
   const [sidebarSlide, endSidebarSlide] = useSlide(showSidebar)
   const [agentSlide, endAgentSlide] = useSlide(showAgent)
+
+  // Windows' tab bar starts its tabs where the document starts, and slides with the sidebar.
+  const sidebarEdge = settingsOpen
+    ? 0
+    : (rail ? SIDEBAR_RAIL_WIDTH : 0) + (showSidebar ? sidebarWidth : 0)
+  useLayoutEffect(() => {
+    if (!window.marky.tabbed) return
+    if (!sidebarSlide) return window.marky.reportSidebarEdge(sidebarEdge, null)
+    // At once, so the tabs start moving soon; then with the frame the slide began on,
+    // which the tab bar uses to line its animation up with this one.
+    window.marky.reportSidebarEdge(sidebarEdge, performance.timeOrigin + performance.now())
+    const frame = requestAnimationFrame((time) =>
+      window.marky.reportSidebarEdge(sidebarEdge, performance.timeOrigin + time)
+    )
+    return () => cancelAnimationFrame(frame)
+  }, [sidebarEdge, sidebarSlide])
 
   // Ctrl+E from the View menu; with no document there is nothing to ask about.
   useEffect(() => {

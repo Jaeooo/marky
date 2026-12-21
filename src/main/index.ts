@@ -111,6 +111,8 @@ if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWin
 
 /** Files handed to us (Finder "open with", CLI args) before the app is ready. */
 const pendingOpenPaths: string[] = []
+/** Where each document starts past its sidebar, by webContents id; Windows' tabs start there. */
+const sidebarEdges = new Map<number, number>()
 
 // ─── opening files ──────────────────────────────────────────────────────────
 
@@ -454,6 +456,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     forgetGuest(id)
     forgetDoc(id)
     documentViews.delete(id)
+    sidebarEdges.delete(id)
     readyDocs.delete(id)
     pendingFiles.delete(id)
     pendingSettings.delete(id)
@@ -525,7 +528,10 @@ initTabs({
     path: openDocs.get(doc.id) ?? null,
     settings: Boolean(documentViews.get(doc.id)?.settingsOpen)
   }),
-  activeInfo: (doc) => ({ navigation: navigationState(doc) }),
+  activeInfo: (doc) => ({
+    navigation: navigationState(doc),
+    sidebarEdge: sidebarEdges.get(doc.id) ?? 0
+  }),
   activated: syncDocumentMenu
 })
 
@@ -726,6 +732,22 @@ app.whenReady().then(() => {
   ipcMain.on('window:grow', (e) => {
     const doc = senderDoc(e)
     if (doc) growWindow(doc)
+  })
+  // Straight to the tab bar, not through the view-state report and syncTabs, so the
+  // tabs start sliding as close as possible to the sidebar below them.
+  ipcMain.on('document:sidebar-edge', (e, edge: unknown, startedAt: unknown) => {
+    const doc = senderDoc(e)
+    if (
+      !doc ||
+      typeof edge !== 'number' ||
+      !Number.isFinite(edge) ||
+      (startedAt !== null && (typeof startedAt !== 'number' || !Number.isFinite(startedAt)))
+    )
+      return
+    sidebarEdges.set(doc.id, edge)
+    const win = docWindows.get(doc)
+    if (TABBED && win && activeDoc(win) === doc)
+      win.webContents.send('tabs:sidebar-edge', edge, startedAt)
   })
   ipcMain.on('document:view-state', (e, state: DocumentViewState) => {
     const doc = senderDoc(e)

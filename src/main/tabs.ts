@@ -25,7 +25,7 @@ export interface TabHost {
   /** What the tab bar shows for one tab. */
   tabInfo: (doc: WebContents) => { path: string | null; settings: boolean }
   /** The active tab's history, and its sidebar width when the sidebar shows. */
-  activeInfo: (doc: WebContents) => { navigation: NavigationState }
+  activeInfo: (doc: WebContents) => { navigation: NavigationState; sidebarEdge: number }
   /** The active tab changed: menus that follow the document need a refresh. */
   activated: () => void
 }
