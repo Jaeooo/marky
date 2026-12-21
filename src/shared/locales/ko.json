@@ -10,6 +10,7 @@
     "exit": "종료",
     "edit": "편집",
     "view": "보기",
+    "toggleAgent": "질문하기 패널 전환",
     "toggleSidebar": "사이드바 전환",
     "toggleTheme": "테마 전환",
     "window": "창",

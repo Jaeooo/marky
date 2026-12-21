@@ -218,7 +218,7 @@ export default function Toolbar({
             onClick={onToggleAgent}
             label={t('agent.title')}
             aria-pressed={agentOpen}
-            title={t('agent.title')}
+            title={`${t('agent.title')} (${formatShortcut(SHORTCUTS.agent, isMac)})`}
           >
             <SparkleIcon />
           </IconButton>

@@ -429,6 +429,13 @@ export default function App(): JSX.Element {
   const hasSidebarContent = headings.length > 0 || folder !== null || rail
   const showSidebar = sidebarOpen && hasSidebarContent
   const showAgent = agentOpen && hasDocument && !settingsOpen
+
+  // Ctrl+E from the View menu; with no document there is nothing to ask about.
+  useEffect(() => {
+    return window.marky.onAgentToggle(() => {
+      if (hasDocument) changeAgentOpen(!agentOpen)
+    })
+  }, [hasDocument, agentOpen, changeAgentOpen])
   const railTabs = sidebarTabs(folder, headings)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
   const selectRailTab = (tab: SidebarTab): void => {

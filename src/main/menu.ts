@@ -258,6 +258,11 @@ export function buildMenu(actions: MenuActions): Menu {
           click: () => focusedDoc()?.send('sidebar:toggle')
         },
         {
+          label: t('menu.toggleAgent'),
+          accelerator: SHORTCUTS.agent,
+          click: () => focusedDoc()?.send('agent:toggle')
+        },
+        {
           label: t('menu.toggleTheme'),
           accelerator: SHORTCUTS.theme,
           click: () => toggleTheme()

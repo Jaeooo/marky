@@ -17,6 +17,7 @@ export const SHORTCUTS = {
   back: 'CmdOrCtrl+[',
   forward: 'CmdOrCtrl+]',
   sidebar: 'CmdOrCtrl+B',
+  agent: 'CmdOrCtrl+E',
   theme: 'CmdOrCtrl+Shift+L',
   moreTransparent: 'CmdOrCtrl+Alt+-',
   lessTransparent: 'CmdOrCtrl+Alt+=',

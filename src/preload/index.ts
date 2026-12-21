@@ -302,6 +302,11 @@ const api = {
     ipcRenderer.on('sidebar:toggle', listener)
     return () => ipcRenderer.removeListener('sidebar:toggle', listener)
   },
+  onAgentToggle: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('agent:toggle', listener)
+    return () => ipcRenderer.removeListener('agent:toggle', listener)
+  },
   onDocumentZoom: (cb: (action: ZoomAction) => void): Unsubscribe => {
     const listener = (_e: unknown, action: ZoomAction): void => cb(action)
     ipcRenderer.on('document:zoom', listener)

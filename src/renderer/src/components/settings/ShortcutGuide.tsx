@@ -33,6 +33,7 @@ const groups = [
       ['viewer.zoomReset', SHORTCUTS.zoomReset],
       ['menu.addBookmark', SHORTCUTS.bookmark],
       ['menu.toggleSidebar', SHORTCUTS.sidebar],
+      ['menu.toggleAgent', SHORTCUTS.agent],
       ['menu.toggleTheme', SHORTCUTS.theme],
       // Windows has no clear theme, so no transparency keys.
       ...(window.marky.tabbed

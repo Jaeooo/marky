@@ -10,6 +10,7 @@
     "exit": "Exit",
     "edit": "Edit",
     "view": "View",
+    "toggleAgent": "Toggle Ask Panel",
     "toggleSidebar": "Toggle Sidebar",
     "toggleTheme": "Toggle Theme",
     "window": "Window",
