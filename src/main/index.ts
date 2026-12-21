@@ -114,7 +114,7 @@ if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWin
 const pendingOpenPaths: string[] = []
 /** Where each document's card sits, by webContents id; Windows' tab bar lines up with it. */
 const panelEdges = new Map<number, PanelEdges>()
-const NO_EDGES: PanelEdges = { left: 0, right: 0, joined: false }
+const NO_EDGES: PanelEdges = { left: 0, right: 0 }
 
 // ─── opening files ──────────────────────────────────────────────────────────
 
@@ -744,11 +744,10 @@ app.whenReady().then(() => {
       !edges ||
       !Number.isFinite(edges.left) ||
       !Number.isFinite(edges.right) ||
-      typeof edges.joined !== 'boolean' ||
       (startedAt !== null && (typeof startedAt !== 'number' || !Number.isFinite(startedAt)))
     )
       return
-    const clean = { left: edges.left, right: edges.right, joined: edges.joined }
+    const clean = { left: edges.left, right: edges.right }
     panelEdges.set(doc.id, clean)
     const win = docWindows.get(doc)
     if (TABBED && win && activeDoc(win) === doc)

@@ -15,8 +15,6 @@ export interface PanelEdges {
   left: number
   /** The agent panel's width while it is open. */
   right: number
-  /** The sidebar is open: the tab bar's middle takes the card's color and joins it. */
-  joined: boolean
 }
 
 /** What the highlight items of the document menu can do where the reader clicked. */

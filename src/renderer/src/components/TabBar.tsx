@@ -68,12 +68,12 @@ export default function TabBar(): JSX.Element {
     }
   }, [])
 
-  // The bar lines up with the document card below: its left column ends where the card
-  // starts, past the sidebar, and its right column covers the agent panel. Behind them, a
-  // band in the card's color spans exactly the card's width and fades in while the
-  // sidebar is open, so the bar and the card read as one surface. This bar is another
-  // process and cannot share the document's frames, so a slide runs here as a Web
-  // Animation started at the document's own start time: both follow the same clock.
+  // The bar takes the color of what is below it. Over the sidebar rail, the sidebar and
+  // the agent panel it is gray chrome; over the document card a band in the card's color
+  // joins the two, and the document's controls ride on it, at the card's corners. The
+  // columns and the band follow the card's edges. This bar is another process and cannot
+  // share the document's frames, so a slide runs here as a Web Animation started at the
+  // document's own start time: both follow the same clock.
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
@@ -85,7 +85,6 @@ export default function TabBar(): JSX.Element {
       {
         left: `${edges.left}px`,
         right: `${edges.right}px`,
-        opacity: edges.joined ? '1' : '0',
         // Square where the card reaches the window's edge, round beside the panel.
         borderTopRightRadius: edges.right ? '0.75rem' : '0px'
       },
@@ -116,13 +115,13 @@ export default function TabBar(): JSX.Element {
     >
       <div
         ref={bandRef}
-        className="pointer-events-none absolute inset-y-0 -z-10 rounded-tl-xl bg-canvas opacity-0"
+        className="pointer-events-none absolute inset-y-0 -z-10 rounded-tl-xl bg-canvas"
         aria-hidden="true"
       />
       <div
         ref={leftRef}
         // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).
-        className="flex shrink-0 items-center pl-1.5 pr-1"
+        className="flex shrink-0 items-center pl-1.5"
         data-titlebar
       >
         <div className="flex items-center gap-0.5" style={noDrag}>
@@ -132,6 +131,12 @@ export default function TabBar(): JSX.Element {
               style={{ mask: `url(${mark}) center / contain no-repeat` }}
             />
           </span>
+        </div>
+      </div>
+
+      {/* Over the document card, from its top-left corner to its top-right one. */}
+      <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
+        <div className="flex shrink-0 items-center gap-0.5 pl-1.5" style={noDrag}>
           <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
             <MoreIcon />
           </IconButton>
@@ -172,10 +177,6 @@ export default function TabBar(): JSX.Element {
             </>
           )}
         </div>
-      </div>
-
-      {/* Over the document card. */}
-      <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {
             const active = tab.id === state.activeId
@@ -227,11 +228,7 @@ export default function TabBar(): JSX.Element {
         </div>
 
         <div className="min-w-4 flex-1" data-titlebar />
-      </div>
-
-      {/* Over the agent panel when it is open. */}
-      <div ref={rightRef} className="flex shrink-0 items-stretch justify-end" data-titlebar>
-        <div className="flex shrink-0 items-center pl-1 pr-2" style={noDrag}>
+        <div className="flex shrink-0 items-center pr-1.5" style={noDrag}>
           {!home && (
             <IconButton
               label={t('quickOpen.title')}
@@ -258,6 +255,10 @@ export default function TabBar(): JSX.Element {
             <SettingsIcon />
           </IconButton>
         </div>
+      </div>
+
+      {/* Window controls, over the agent panel when it is open. */}
+      <div ref={rightRef} className="flex shrink-0 items-stretch justify-end" data-titlebar>
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowControls
             maximized={Boolean(state?.maximized)}

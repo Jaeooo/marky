@@ -80,8 +80,6 @@ const isMac = navigator.platform.toLowerCase().includes('mac')
  * anything else stored (or nothing) reads as `initial`.
  */
 const SLIDE = 'width var(--duration-slide) var(--ease-ui), visibility var(--duration-slide)'
-const CORNERS_SLIDE =
-  'border-top-left-radius var(--duration-slide) var(--ease-ui), border-top-right-radius var(--duration-slide) var(--ease-ui)'
 
 /**
  * Whether a side panel is mid-slide. Its width animates only then: a width change from
@@ -459,17 +457,16 @@ export default function App(): JSX.Element {
   const [sidebarSlide, endSidebarSlide] = useSlide(showSidebar)
   const [agentSlide, endAgentSlide] = useSlide(showAgent)
 
-  // Windows' tab bar lines up with the document card and slides with the panels. With the
-  // sidebar open, the bar's middle takes the card's color and the card's top corners go.
+  // Windows' tab bar lines up with the document card and slides with the panels: the part
+  // over the card takes its color, so the card's top corners are the bar's.
   const edgeLeft = settingsOpen
     ? 0
     : (rail ? SIDEBAR_RAIL_WIDTH : 0) + (showSidebar ? sidebarWidth : 0)
   const edgeRight = showAgent ? AGENT_PANEL_WIDTH : 0
-  const joined = window.marky.tabbed && showSidebar && !settingsOpen
   const sliding = sidebarSlide || agentSlide
   useLayoutEffect(() => {
     if (!window.marky.tabbed) return
-    const edges = { left: edgeLeft, right: edgeRight, joined }
+    const edges = { left: edgeLeft, right: edgeRight }
     if (!sliding) return window.marky.reportPanelEdges(edges, null)
     // At once, so the tabs start moving soon; then with the frame the slide began on,
     // which the tab bar uses to line its animation up with this one.
@@ -478,7 +475,7 @@ export default function App(): JSX.Element {
       window.marky.reportPanelEdges(edges, performance.timeOrigin + time)
     )
     return () => cancelAnimationFrame(frame)
-  }, [edgeLeft, edgeRight, joined, sliding])
+  }, [edgeLeft, edgeRight, sliding])
 
   // Ctrl+E from the View menu; with no document there is nothing to ask about.
   useEffect(() => {
@@ -749,17 +746,11 @@ export default function App(): JSX.Element {
 
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
-            // A card on the gray chrome, with a short gap below it as above. Its classes
-            // must not change with the panels: that restyles every element of a PDF.
-            window.marky.tabbed ? 'mb-1.5 overflow-hidden rounded-xl bg-canvas' : ''
+            // A card on the gray chrome, running up into the tab bar's band and stopping short
+            // of the window's bottom. Its classes must not change with the panels: that
+            // restyles every element of a PDF.
+            window.marky.tabbed ? 'mb-1.5 overflow-hidden rounded-b-xl bg-canvas' : ''
           }`}
-          // Inline, not a class: a class change here restyles every element of a PDF. The top
-          // corners square off as the tab bar's band fades in above them, and in the same time.
-          style={{
-            borderTopLeftRadius: joined ? 0 : undefined,
-            borderTopRightRadius: joined ? 0 : undefined,
-            transition: sidebarSlide ? CORNERS_SLIDE : undefined
-          }}
         >
           {/* Windows home screen: theme and settings live in the tab bar's ··· menu, so no toolbar. */}
           {(hasDocument || !window.marky.tabbed) && (

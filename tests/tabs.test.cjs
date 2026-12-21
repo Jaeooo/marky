@@ -44,7 +44,7 @@ function harness() {
     tabInfo: (doc) => ({ path: `/doc-${doc.id}.md`, settings: false }),
     activeInfo: () => ({
       navigation: { canGoBack: false, canGoForward: false },
-      edges: { left: 0, right: 0, joined: false }
+      edges: { left: 0, right: 0 }
     }),
     activated: () => activations++
   })
