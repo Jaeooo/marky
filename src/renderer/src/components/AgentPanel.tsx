@@ -1,16 +1,9 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CloseIcon, IconButton, AskIcon } from './ui'
+import { CloseIcon, IconButton } from './ui'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 340
-
-/** Starter questions shown before the first message. */
-const SUGGESTIONS = [
-  'agent.suggestSummary',
-  'agent.suggestTerms',
-  'agent.suggestQuestions'
-] as const
 
 interface Props {
   onClose: () => void
@@ -23,7 +16,6 @@ interface Props {
 export default function AgentPanel({ onClose }: Props): JSX.Element {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
-  const inputRef = useRef<HTMLTextAreaElement>(null)
   // shortcut: no model can be connected yet, so nothing can be sent; replace with the connection state.
   const connected = false
 
@@ -36,51 +28,24 @@ export default function AgentPanel({ onClose }: Props): JSX.Element {
       style={{ width: AGENT_PANEL_WIDTH }}
     >
       <div className="flex h-10 shrink-0 items-center gap-1 pl-3 pr-1">
-        <AskIcon className="shrink-0 text-muted" />
-        <span className="sidebar-title flex-1">{t('agent.title')}</span>
+        {/* The toolbar button already says Ask; the header names the conversation instead.
+            shortcut: always "New chat" until conversations are kept; then their title. */}
+        <span className="min-w-0 flex-1 truncate text-ui-body text-ink">
+          {t('agent.newSession')}
+        </span>
         <IconButton size="sm" label={t('agent.close')} title={t('agent.close')} onClick={onClose}>
           <CloseIcon />
         </IconButton>
       </div>
 
-      <div className="mx-3 flex items-center gap-2 rounded-field border border-line px-3 py-2">
-        <span className="h-2 w-2 shrink-0 rounded-full bg-ink/20" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-ui-caption text-muted">
-          {t('agent.noModel')}
-        </span>
-        <button
-          type="button"
-          disabled
-          className="shrink-0 text-ui-caption font-medium text-ink disabled:opacity-50"
-          title={t('agent.connectSoon')}
-        >
-          {t('agent.connect')}
-        </button>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col justify-end gap-2 overflow-y-auto px-3 py-4">
-        <p className="px-1 text-ui-caption text-muted">{t('agent.empty')}</p>
-        {SUGGESTIONS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => {
-              setDraft(t(key))
-              inputRef.current?.focus()
-            }}
-            className="rounded-field border border-line px-3 py-2 text-left text-ui-body text-ink transition-colors hover:bg-ink/[0.05]"
-          >
-            {t(key)}
-          </button>
-        ))}
-      </div>
+      {/* Empty until there are messages: the composer's placeholder is the only prompt. */}
+      <div className="min-h-0 flex-1 overflow-y-auto" />
 
       <form
         className="m-3 mt-0 flex flex-col gap-2 rounded-xl border border-control-line/50 bg-ink/[0.03] p-2 focus-within:border-control-line"
         onSubmit={(e) => e.preventDefault()}
       >
         <textarea
-          ref={inputRef}
           value={draft}
           rows={3}
           placeholder={t('agent.placeholder')}
