@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TabsState } from '../../../preload'
+import type { PanelEdges } from '../../../shared/context-menu'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import { applyRootTheme } from '../theme'
 import mark from '../../../../build/icon.icon/Assets/artwork.png'
@@ -67,42 +68,24 @@ export default function TabBar(): JSX.Element {
     }
   }, [])
 
-  // Tabs start where the document does, past its sidebar. This bar is another process
-  // and cannot share the document's frames, so a slide runs here as a Web Animation
-  // started at the document's own start time: both follow the same clock.
-  const columnRef = useRef<HTMLDivElement>(null)
-  const edgeRef = useRef<number | null>(null)
-  const moveEdge = useCallback((edge: number, startedAt: number | null) => {
-    const column = columnRef.current
-    if (!column) return
-    if (edge === edgeRef.current) {
-      // The document's second report: the frame its slide really began on.
-      if (startedAt !== null)
-        for (const animation of column.getAnimations())
-          animation.startTime = startedAt - performance.timeOrigin
-      return
-    }
-    const from = getComputedStyle(column).minWidth
-    for (const animation of column.getAnimations()) animation.cancel()
-    edgeRef.current = edge
-    column.style.minWidth = `${edge}px`
-    if (startedAt === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const root = getComputedStyle(document.documentElement)
-    const animation = column.animate([{ minWidth: from }, { minWidth: `${edge}px` }], {
-      duration: parseFloat(root.getPropertyValue('--duration-slide')),
-      easing: root.getPropertyValue('--ease-ui').trim() || 'ease',
-      // The document's start time can be ahead of this bar's frame clock; without a
-      // backwards fill the tabs would show their end position for that frame and flicker.
-      fill: 'backwards'
-    })
-    animation.startTime = startedAt - performance.timeOrigin
+  // The bar lines up with the document card below: its left column ends where the card
+  // starts, past the sidebar, and its right column covers the agent panel. This bar is
+  // another process and cannot share the document's frames, so a slide runs here as a
+  // Web Animation started at the document's own start time: both follow the same clock.
+  const leftRef = useRef<HTMLDivElement>(null)
+  const rightRef = useRef<HTMLDivElement>(null)
+  const [joined, setJoined] = useState<'no' | 'to-edge' | 'to-panel'>('no')
+  const moveEdges = useCallback((edges: PanelEdges, startedAt: number | null) => {
+    slideMinWidth(leftRef.current, edges.left, startedAt)
+    slideMinWidth(rightRef.current, edges.right, startedAt)
+    setJoined(edges.joined ? (edges.right ? 'to-panel' : 'to-edge') : 'no')
   }, [])
-  useEffect(() => window.marky.onSidebarEdge(moveEdge), [moveEdge])
-  // A tab switch or the first state: the new tab's edge, at once.
-  const edge = state?.sidebarEdge
+  useEffect(() => window.marky.onPanelEdges(moveEdges), [moveEdges])
+  // A tab switch or the first state: the new tab's edges, at once.
+  const edges = state?.edges
   useEffect(() => {
-    if (edge !== undefined) moveEdge(edge, null)
-  }, [edge, moveEdge])
+    if (edges) moveEdges(edges, null)
+  }, [edges, moveEdges])
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -120,7 +103,7 @@ export default function TabBar(): JSX.Element {
       }}
     >
       <div
-        ref={columnRef}
+        ref={leftRef}
         // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).
         className="flex shrink-0 items-center pl-1.5 pr-1"
         data-titlebar
@@ -174,8 +157,17 @@ export default function TabBar(): JSX.Element {
         </div>
       </div>
 
-      {/* Plain gray chrome; the tabs inside start over the document (see moveEdge). */}
-      <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
+      {/* Over the document card; with the sidebar open it takes the card's color and joins it. */}
+      <div
+        className={`flex min-w-0 flex-1 items-stretch ${
+          joined === 'no'
+            ? ''
+            : joined === 'to-panel'
+              ? 'rounded-t-xl bg-canvas'
+              : 'rounded-tl-xl bg-canvas'
+        }`}
+        data-titlebar
+      >
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {
             const active = tab.id === state.activeId
@@ -227,7 +219,16 @@ export default function TabBar(): JSX.Element {
         </div>
 
         <div className="min-w-4 flex-1" data-titlebar />
-        <div className="flex shrink-0 items-center pr-2" style={noDrag}>
+      </div>
+
+      {/* Over the agent panel when it is open, so the card's color stops where the card does;
+          with no panel the card reaches the window's edge and so does its color. */}
+      <div
+        ref={rightRef}
+        className={`flex shrink-0 items-stretch justify-end ${joined === 'to-edge' ? 'bg-canvas' : ''}`}
+        data-titlebar
+      >
+        <div className="flex shrink-0 items-center pl-1 pr-2" style={noDrag}>
           {!home && (
             <IconButton
               label={t('quickOpen.title')}
@@ -279,4 +280,32 @@ function MoreIcon(): JSX.Element {
       <circle cx="13" cy="8" r="1.3" />
     </svg>
   )
+}
+
+const edgeAnimations = new WeakMap<HTMLElement, number>()
+
+/** Set an element's min-width, sliding to it from startedAt (epoch ms) when given. */
+function slideMinWidth(el: HTMLElement | null, px: number, startedAt: number | null): void {
+  if (!el) return
+  if (edgeAnimations.get(el) === px) {
+    // The document's second report: the frame its slide really began on.
+    if (startedAt !== null)
+      for (const animation of el.getAnimations())
+        animation.startTime = startedAt - performance.timeOrigin
+    return
+  }
+  const from = getComputedStyle(el).minWidth
+  for (const animation of el.getAnimations()) animation.cancel()
+  edgeAnimations.set(el, px)
+  el.style.minWidth = `${px}px`
+  if (startedAt === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const root = getComputedStyle(document.documentElement)
+  const animation = el.animate([{ minWidth: from }, { minWidth: `${px}px` }], {
+    duration: parseFloat(root.getPropertyValue('--duration-slide')),
+    easing: root.getPropertyValue('--ease-ui').trim() || 'ease',
+    // The document's start time can be ahead of this bar's frame clock; without a
+    // backwards fill the tabs would show their end position for that frame and flicker.
+    fill: 'backwards'
+  })
+  animation.startTime = startedAt - performance.timeOrigin
 }

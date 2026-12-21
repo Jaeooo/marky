@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ZoomAction } from '../shared/zoom'
-import type { ContextMenuRequest, DocumentViewState } from '../shared/context-menu'
+import type { ContextMenuRequest, DocumentViewState, PanelEdges } from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
@@ -41,8 +41,8 @@ export interface TabsState {
   activeId: number
   navigation: NavigationState
   maximized: boolean
-  /** Where the active tab's document starts, past its sidebar: the tabs start there too. */
-  sidebarEdge: number
+  /** Where the active tab's document card sits: the tab bar lines up with it. */
+  edges: PanelEdges
 }
 
 export type TabCommand =
@@ -83,12 +83,12 @@ const api = {
     ipcRenderer.on('tabs:updated', listener)
     return () => ipcRenderer.removeListener('tabs:updated', listener)
   },
-  /** The active tab's sidebar edge moved; startedAt (epoch ms) is set when it slides. */
-  onSidebarEdge: (cb: (edge: number, startedAt: number | null) => void): Unsubscribe => {
-    const listener = (_e: unknown, edge: number, startedAt: number | null): void =>
-      cb(edge, startedAt)
-    ipcRenderer.on('tabs:sidebar-edge', listener)
-    return () => ipcRenderer.removeListener('tabs:sidebar-edge', listener)
+  /** The active tab's card edges moved; startedAt (epoch ms) is set when they slide. */
+  onPanelEdges: (cb: (edges: PanelEdges, startedAt: number | null) => void): Unsubscribe => {
+    const listener = (_e: unknown, edges: PanelEdges, startedAt: number | null): void =>
+      cb(edges, startedAt)
+    ipcRenderer.on('tabs:panel-edges', listener)
+    return () => ipcRenderer.removeListener('tabs:panel-edges', listener)
   },
   activateTab: (id: number): void => ipcRenderer.send('tabs:activate', id),
   closeTab: (id: number): void => ipcRenderer.send('tabs:close', id),
@@ -153,9 +153,9 @@ const api = {
 
   showContextMenu: (request: ContextMenuRequest): void =>
     ipcRenderer.send('context-menu:show', request),
-  /** Where the document starts past the sidebar; startedAt (epoch ms) when it slides there. */
-  reportSidebarEdge: (edge: number, startedAt: number | null): void =>
-    ipcRenderer.send('document:sidebar-edge', edge, startedAt),
+  /** Where the document card sits; startedAt (epoch ms) when a panel slides it there. */
+  reportPanelEdges: (edges: PanelEdges, startedAt: number | null): void =>
+    ipcRenderer.send('document:panel-edges', edges, startedAt),
   updateDocumentView: (state: DocumentViewState): void =>
     ipcRenderer.send('document:view-state', state),
   onPdfContinuous: (cb: (continuous: boolean) => void): Unsubscribe => {

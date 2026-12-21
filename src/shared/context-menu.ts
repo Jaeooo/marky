@@ -9,6 +9,16 @@ export interface DocumentViewState {
   pdfSpread: boolean
 }
 
+/** Where Windows' document card sits under the tab bar, in CSS px from each window edge. */
+export interface PanelEdges {
+  /** Past the sidebar rail and the open sidebar. */
+  left: number
+  /** The agent panel's width while it is open. */
+  right: number
+  /** The sidebar is open: the tab bar's middle takes the card's color and joins it. */
+  joined: boolean
+}
+
 /** What the highlight items of the document menu can do where the reader clicked. */
 export interface HighlightMenuState {
   canAdd: boolean

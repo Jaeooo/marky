@@ -457,21 +457,26 @@ export default function App(): JSX.Element {
   const [sidebarSlide, endSidebarSlide] = useSlide(showSidebar)
   const [agentSlide, endAgentSlide] = useSlide(showAgent)
 
-  // Windows' tab bar starts its tabs where the document starts, and slides with the sidebar.
-  const sidebarEdge = settingsOpen
+  // Windows' tab bar lines up with the document card and slides with the panels. With the
+  // sidebar open, the bar's middle takes the card's color and the card's top corners go.
+  const edgeLeft = settingsOpen
     ? 0
     : (rail ? SIDEBAR_RAIL_WIDTH : 0) + (showSidebar ? sidebarWidth : 0)
+  const edgeRight = showAgent ? AGENT_PANEL_WIDTH : 0
+  const joined = window.marky.tabbed && showSidebar && !settingsOpen
+  const sliding = sidebarSlide || agentSlide
   useLayoutEffect(() => {
     if (!window.marky.tabbed) return
-    if (!sidebarSlide) return window.marky.reportSidebarEdge(sidebarEdge, null)
+    const edges = { left: edgeLeft, right: edgeRight, joined }
+    if (!sliding) return window.marky.reportPanelEdges(edges, null)
     // At once, so the tabs start moving soon; then with the frame the slide began on,
     // which the tab bar uses to line its animation up with this one.
-    window.marky.reportSidebarEdge(sidebarEdge, performance.timeOrigin + performance.now())
+    window.marky.reportPanelEdges(edges, performance.timeOrigin + performance.now())
     const frame = requestAnimationFrame((time) =>
-      window.marky.reportSidebarEdge(sidebarEdge, performance.timeOrigin + time)
+      window.marky.reportPanelEdges(edges, performance.timeOrigin + time)
     )
     return () => cancelAnimationFrame(frame)
-  }, [sidebarEdge, sidebarSlide])
+  }, [edgeLeft, edgeRight, joined, sliding])
 
   // Ctrl+E from the View menu; with no document there is nothing to ask about.
   useEffect(() => {
@@ -746,6 +751,8 @@ export default function App(): JSX.Element {
             // must not change with the panels: that restyles every element of a PDF.
             window.marky.tabbed ? 'mb-1.5 overflow-hidden rounded-xl bg-canvas' : ''
           }`}
+          // Inline, not a class: a class change here restyles every element of a PDF.
+          style={joined ? { borderTopLeftRadius: 0, borderTopRightRadius: 0 } : undefined}
         >
           {/* Windows home screen: theme and settings live in the tab bar's ··· menu, so no toolbar. */}
           {(hasDocument || !window.marky.tabbed) && (

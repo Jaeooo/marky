@@ -1,6 +1,7 @@
 import { BrowserWindow, WebContentsView } from 'electron'
 import type { WebContents, WebPreferences } from 'electron'
 import type { NavigationState } from '../shared/navigation'
+import type { PanelEdges } from '../shared/context-menu'
 
 /**
  * Windows tabs. The window's own page is the tab bar; each tab is a document renderer
@@ -25,7 +26,7 @@ export interface TabHost {
   /** What the tab bar shows for one tab. */
   tabInfo: (doc: WebContents) => { path: string | null; settings: boolean }
   /** The active tab's history, and its sidebar width when the sidebar shows. */
-  activeInfo: (doc: WebContents) => { navigation: NavigationState; sidebarEdge: number }
+  activeInfo: (doc: WebContents) => { navigation: NavigationState; edges: PanelEdges }
   /** The active tab changed: menus that follow the document need a refresh. */
   activated: () => void
 }

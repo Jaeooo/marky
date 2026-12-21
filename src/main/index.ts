@@ -9,7 +9,8 @@ import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type {
   ContextMenuRequest,
   DocumentViewState,
-  HighlightMenuState
+  HighlightMenuState,
+  PanelEdges
 } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
 import {
@@ -111,8 +112,9 @@ if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWin
 
 /** Files handed to us (Finder "open with", CLI args) before the app is ready. */
 const pendingOpenPaths: string[] = []
-/** Where each document starts past its sidebar, by webContents id; Windows' tabs start there. */
-const sidebarEdges = new Map<number, number>()
+/** Where each document's card sits, by webContents id; Windows' tab bar lines up with it. */
+const panelEdges = new Map<number, PanelEdges>()
+const NO_EDGES: PanelEdges = { left: 0, right: 0, joined: false }
 
 // ─── opening files ──────────────────────────────────────────────────────────
 
@@ -456,7 +458,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     forgetGuest(id)
     forgetDoc(id)
     documentViews.delete(id)
-    sidebarEdges.delete(id)
+    panelEdges.delete(id)
     readyDocs.delete(id)
     pendingFiles.delete(id)
     pendingSettings.delete(id)
@@ -530,7 +532,7 @@ initTabs({
   }),
   activeInfo: (doc) => ({
     navigation: navigationState(doc),
-    sidebarEdge: sidebarEdges.get(doc.id) ?? 0
+    edges: panelEdges.get(doc.id) ?? NO_EDGES
   }),
   activated: syncDocumentMenu
 })
@@ -735,19 +737,22 @@ app.whenReady().then(() => {
   })
   // Straight to the tab bar, not through the view-state report and syncTabs, so the
   // tabs start sliding as close as possible to the sidebar below them.
-  ipcMain.on('document:sidebar-edge', (e, edge: unknown, startedAt: unknown) => {
+  ipcMain.on('document:panel-edges', (e, edges: PanelEdges, startedAt: unknown) => {
     const doc = senderDoc(e)
     if (
       !doc ||
-      typeof edge !== 'number' ||
-      !Number.isFinite(edge) ||
+      !edges ||
+      !Number.isFinite(edges.left) ||
+      !Number.isFinite(edges.right) ||
+      typeof edges.joined !== 'boolean' ||
       (startedAt !== null && (typeof startedAt !== 'number' || !Number.isFinite(startedAt)))
     )
       return
-    sidebarEdges.set(doc.id, edge)
+    const clean = { left: edges.left, right: edges.right, joined: edges.joined }
+    panelEdges.set(doc.id, clean)
     const win = docWindows.get(doc)
     if (TABBED && win && activeDoc(win) === doc)
-      win.webContents.send('tabs:sidebar-edge', edge, startedAt)
+      win.webContents.send('tabs:panel-edges', clean, startedAt)
   })
   ipcMain.on('document:view-state', (e, state: DocumentViewState) => {
     const doc = senderDoc(e)
