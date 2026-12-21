@@ -379,7 +379,7 @@ export default function PdfView({
             onGo={(page) => navigate(page)}
           />
           {hasRight && <span>–{start + 1}</span>}
-          <span className="ml-1.5">/ {doc?.numPages ?? '–'}</span>
+          <span className="ml-1">/ {doc?.numPages ?? '–'}</span>
         </span>
         <IconButton
           size="sm"
@@ -493,7 +493,7 @@ function PageField({
       disabled={disabled}
       value={text ?? String(page)}
       // As wide as the number shown, so "1–2 / 26" reads as one run, not a gap after a box.
-      style={{ width: `calc(${Math.max(1, (text ?? String(page)).length)}ch + 0.5rem)` }}
+      style={{ width: `calc(${Math.max(1, (text ?? String(page)).length)}ch + 0.25rem + 1px)` }}
       onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => setText(e.currentTarget.value.replace(/\D/g, ''))}
       onBlur={() => setText(null)}
@@ -509,7 +509,7 @@ function PageField({
           e.currentTarget.blur()
         }
       }}
-      className="rounded-field bg-transparent px-1 text-center text-ink outline-none hover:bg-ink/[0.06] focus:bg-ink/[0.06] focus-visible:ring-1 focus-visible:ring-focus disabled:text-muted"
+      className="rounded-field bg-transparent pl-1 pr-px text-right text-ink outline-none hover:bg-ink/[0.06] focus:bg-ink/[0.06] focus-visible:ring-1 focus-visible:ring-focus disabled:text-muted"
     />
   )
 }
