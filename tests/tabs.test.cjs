@@ -43,9 +43,7 @@ function harness() {
     focusedDoc: () => focused,
     tabInfo: (doc) => ({ path: `/doc-${doc.id}.md`, settings: false }),
     activeInfo: () => ({
-      navigation: { canGoBack: false, canGoForward: false },
-      sidebarWidth: null,
-      agentWidth: null
+      navigation: { canGoBack: false, canGoForward: false }
     }),
     activated: () => activations++
   })

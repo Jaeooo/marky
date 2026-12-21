@@ -65,12 +65,6 @@ export default function TabBar(): JSX.Element {
     window.marky.showTabMenu(rect.left, rect.bottom)
   }
 
-  // With the outline open, the bar splits like the window below it: the left
-  // column matches the sidebar, the tabs sit over the document.
-  const sidebarWidth = state?.sidebarWidth ?? null
-  // The agent panel on the right gets a column of its own the same way.
-  const agentWidth = state?.agentWidth ?? null
-
   return (
     <header
       className="flex h-10 select-none items-stretch bg-chrome text-ink"
@@ -83,8 +77,7 @@ export default function TabBar(): JSX.Element {
     >
       <div
         // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).
-        className="sidebar-column flex shrink-0 items-center pl-1.5 pr-1"
-        style={{ minWidth: sidebarWidth ?? 0 }}
+        className="flex shrink-0 items-center pl-1.5 pr-1"
         data-titlebar
       >
         <div className="flex items-center gap-0.5" style={noDrag}>
@@ -136,11 +129,8 @@ export default function TabBar(): JSX.Element {
         </div>
       </div>
 
-      {/* Over the document column, with a curved corner where it meets the sidebar. */}
-      <div
-        className={`flex min-w-0 flex-1 items-stretch ${sidebarWidth === null ? '' : 'rounded-tl-xl bg-canvas'} ${sidebarWidth !== null && agentWidth !== null ? 'rounded-tr-xl' : ''}`}
-        data-titlebar
-      >
+      {/* Plain chrome whatever the panels below do: it is a separate view and cannot move in step. */}
+      <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {
             const active = tab.id === state.activeId
@@ -192,14 +182,6 @@ export default function TabBar(): JSX.Element {
         </div>
 
         <div className="min-w-4 flex-1" data-titlebar />
-      </div>
-
-      {/* Over the agent panel when it is open: the panel then reads as one full-height column. */}
-      <div
-        className="flex shrink-0 items-stretch justify-end"
-        style={{ minWidth: agentWidth ?? 0 }}
-        data-titlebar
-      >
         <div className="flex shrink-0 items-center pr-2" style={noDrag}>
           {!home && (
             <IconButton

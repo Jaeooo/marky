@@ -37,7 +37,6 @@ import Sidebar, {
   type SidebarTab,
   MIN_SIDEBAR_WIDTH,
   MAX_SIDEBAR_WIDTH,
-  SIDEBAR_RAIL_WIDTH,
   SidebarRail,
   sidebarTabs
 } from './components/Sidebar'
@@ -79,6 +78,28 @@ const isMac = navigator.platform.toLowerCase().includes('mac')
  * A yes/no preference kept in this page's localStorage under `key` as `on` or `off`;
  * anything else stored (or nothing) reads as `initial`.
  */
+const SLIDE = 'width var(--duration-slide) var(--ease-ui), visibility var(--duration-slide)'
+
+/**
+ * The transition for a side panel's width, on only while it opens or closes: a width
+ * change from dragging the panel's edge must follow the pointer at once.
+ */
+function useSlide(open: boolean): string | undefined {
+  const [shown, setShown] = useState(open)
+  const [sliding, setSliding] = useState(false)
+  // Set during render, so the frame that changes the width already has the transition.
+  if (shown !== open) {
+    setShown(open)
+    setSliding(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }
+  useEffect(() => {
+    if (!sliding) return
+    const timer = setTimeout(() => setSliding(false), 300)
+    return () => clearTimeout(timer)
+  }, [sliding, shown])
+  return sliding ? SLIDE : undefined
+}
+
 function useStoredFlag(
   key: string,
   initial: boolean,
@@ -429,13 +450,16 @@ export default function App(): JSX.Element {
   const hasSidebarContent = headings.length > 0 || folder !== null || rail
   const showSidebar = sidebarOpen && hasSidebarContent
   const showAgent = agentOpen && hasDocument && !settingsOpen
+  const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
+  const sidebarSlide = useSlide(showSidebar)
+  const agentSlide = useSlide(showAgent)
 
   // Ctrl+E from the View menu; with no document there is nothing to ask about.
   useEffect(() => {
     return window.marky.onAgentToggle(() => {
-      if (hasDocument) changeAgentOpen(!agentOpen)
+      if (hasDocument) toggleAgent()
     })
-  }, [hasDocument, agentOpen, changeAgentOpen])
+  }, [hasDocument, toggleAgent])
   const railTabs = sidebarTabs(folder, headings)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
   const selectRailTab = (tab: SidebarTab): void => {
@@ -545,10 +569,7 @@ export default function App(): JSX.Element {
       zoom,
       hasHeadings: Boolean((file || pdf) && headings.length),
       hasFolder: folder !== null,
-      // What is on screen: the tab bar splits over the visible sidebar, rail included.
       sidebarOpen: showSidebar,
-      sidebarWidth: sidebarWidth + (rail ? SIDEBAR_RAIL_WIDTH : 0),
-      agentWidth: showAgent ? AGENT_PANEL_WIDTH : 0,
       settingsOpen,
       pdfSpread: Boolean(pdf) && pdfSpread
     }
@@ -569,19 +590,7 @@ export default function App(): JSX.Element {
       cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
-  }, [
-    zoom,
-    file,
-    pdf,
-    headings.length,
-    folder,
-    showSidebar,
-    rail,
-    sidebarWidth,
-    showAgent,
-    settingsOpen,
-    pdfSpread
-  ])
+  }, [zoom, file, pdf, headings.length, folder, showSidebar, settingsOpen, pdfSpread])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
@@ -681,12 +690,13 @@ export default function App(): JSX.Element {
         )}
         {hasSidebarContent && (
           <div
-            // No slide: the Windows tab bar is a separate view and cannot move in step.
+            // Slides inside this view only: the Windows tab bar does not follow the sidebar.
             className="shrink-0 overflow-hidden"
             // Hidden once closed, so its buttons leave the tab order.
             style={{
               width: showSidebar ? sidebarWidth : 0,
-              visibility: showSidebar ? undefined : 'hidden'
+              visibility: showSidebar ? undefined : 'hidden',
+              transition: sidebarSlide
             }}
           >
             <Sidebar
@@ -710,9 +720,8 @@ export default function App(): JSX.Element {
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
             window.marky.tabbed
-              ? // Beside the sidebar the top corner is drawn by the tab bar, so this view
-                // rounds only where it meets the sidebar (or the rail) at the bottom.
-                `overflow-hidden bg-canvas ${showSidebar ? 'rounded-bl-xl' : rail ? 'rounded-t-xl rounded-bl-xl' : 'rounded-t-xl'} ${showAgent ? 'rounded-br-xl' : ''}`
+              ? // A card on the gray chrome: round where it meets the sidebar, rail or panel.
+                `overflow-hidden rounded-t-xl bg-canvas ${showSidebar || rail ? 'rounded-bl-xl' : ''} ${showAgent ? 'rounded-br-xl' : ''}`
               : ''
           }`}
         >
@@ -740,7 +749,7 @@ export default function App(): JSX.Element {
               onFind={hasDocument ? search.openSearch : undefined}
               onBookmark={file || pdf || htmlPage ? () => toggleBookmarkHere() : undefined}
               bookmarked={bookmarkedHere}
-              onToggleAgent={hasDocument ? () => changeAgentOpen(!agentOpen) : undefined}
+              onToggleAgent={hasDocument ? toggleAgent : undefined}
               agentOpen={showAgent}
               findOpen={search.isOpen}
               settingsOpen={false}
@@ -843,7 +852,20 @@ export default function App(): JSX.Element {
           </div>
         </div>
 
-        {showAgent && <AgentPanel documentName={title} onClose={() => changeAgentOpen(false)} />}
+        {hasDocument && (
+          <div
+            // Anchored right, so the panel slides in from the window's edge.
+            className="flex shrink-0 justify-end overflow-hidden"
+            // Hidden once closed, so its controls leave the tab order.
+            style={{
+              width: showAgent ? AGENT_PANEL_WIDTH : 0,
+              visibility: showAgent ? undefined : 'hidden',
+              transition: agentSlide
+            }}
+          >
+            <AgentPanel documentName={title} onClose={toggleAgent} />
+          </div>
+        )}
       </div>
 
       {settingsOpen && (
