@@ -378,7 +378,8 @@ export default function PdfView({
             label={t('viewer.goToPage')}
             onGo={(page) => navigate(page)}
           />
-          {hasRight && <span>–{start + 1}</span>}
+          {/* Both pages on screen read in the field's colour; the total stays muted. */}
+          {hasRight && <span className="text-ink">–{start + 1}</span>}
           <span className="ml-1">/ {doc?.numPages ?? '–'}</span>
         </span>
         <IconButton
