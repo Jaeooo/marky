@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AppSettings } from '../../../shared/settings'
-import { Button, ChevronLeftIcon, TextInput } from './ui'
+import { Button, ChevronLeftIcon, SearchIcon, TextInput } from './ui'
 import AppearanceSettings from './settings/AppearanceSettings'
 import ReadingSettings from './settings/ReadingSettings'
 import GeneralSettings from './settings/GeneralSettings'
@@ -100,31 +100,34 @@ export default function SettingsPage({
 
   return (
     <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-6 py-8 sm:px-10 sm:py-12">
+      <div className="mx-auto max-w-6xl px-6 py-8 sm:px-10 sm:py-12">
         <Button onClick={onClose} size="none" className="mb-6 text-ui-caption">
           <ChevronLeftIcon />
           {t('settings.back')}
         </Button>
-        <div className="grid gap-8 md:grid-cols-[9rem_minmax(0,1fr)]">
+        <div className="grid gap-10 md:grid-cols-[14rem_minmax(0,1fr)]">
           <nav
             aria-label={t('settings.navigation')}
             className="flex flex-wrap gap-1 self-start md:sticky md:top-8 md:flex-col"
           >
-            <TextInput
-              type="search"
-              value={query}
-              placeholder={t('settings.search')}
-              aria-label={t('settings.search')}
-              className="mb-2 w-full"
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && results[0]) go(results[0])
-                if (e.key === 'Escape' && query) {
-                  e.preventDefault()
-                  setQuery('')
-                }
-              }}
-            />
+            <div className="relative mb-2 w-full">
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
+              <TextInput
+                type="search"
+                value={query}
+                placeholder={t('settings.search')}
+                aria-label={t('settings.search')}
+                className="w-full border-control-line/80 bg-transparent pl-8"
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && results[0]) go(results[0])
+                  if (e.key === 'Escape' && query) {
+                    e.preventDefault()
+                    setQuery('')
+                  }
+                }}
+              />
+            </div>
             {needle ? (
               results.length ? (
                 results.map((item) => (
