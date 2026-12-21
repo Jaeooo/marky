@@ -78,12 +78,13 @@ const isMac = navigator.platform.toLowerCase().includes('mac')
  * A yes/no preference kept in this page's localStorage under `key` as `on` or `off`;
  * anything else stored (or nothing) reads as `initial`.
  */
-const SLIDE = 'transform var(--duration-slide) var(--ease-ui)'
+/** Tailwind's rounded-xl, for the document card's corners. */
+const CARD_RADIUS = '0.75rem'
+const SLIDE = 'width var(--duration-slide) var(--ease-ui), visibility var(--duration-slide)'
 
 /**
- * Whether a side panel is mid-slide. The panel moves by transform while its column
- * keeps the open width, so the document beside it lays out once, not every frame:
- * a heavy PDF cannot keep up with a width animation and the slide looked like a jump.
+ * Whether a side panel is mid-slide. Its width animates only then: a width change from
+ * dragging the panel's edge must follow the pointer at once.
  */
 function useSlide(open: boolean): [sliding: boolean, end: () => void] {
   const [shown, setShown] = useState(open)
@@ -456,6 +457,12 @@ export default function App(): JSX.Element {
   const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
   const [sidebarSlide, endSidebarSlide] = useSlide(showSidebar)
   const [agentSlide, endAgentSlide] = useSlide(showAgent)
+  // While a panel slides, the document keeps the width it had when the slide began and
+  // lays out once at the end: a heavy PDF cannot lay out every frame, and the slide jumped.
+  const slideWidth = useRef(0)
+  if (!sidebarSlide && !agentSlide) slideWidth.current = 0
+  else if (!slideWidth.current) slideWidth.current = scrollRef.current?.offsetWidth ?? 0
+  const frozenWidth = slideWidth.current || undefined
 
   // Ctrl+E from the View menu; with no document there is nothing to ask about.
   useEffect(() => {
@@ -694,21 +701,17 @@ export default function App(): JSX.Element {
         {hasSidebarContent && (
           <div
             // Slides inside this view only: the Windows tab bar does not follow the sidebar.
-            className="shrink-0 overflow-hidden"
+            // Anchored right, so the sidebar slides with the edge rather than being uncovered.
+            className="flex shrink-0 justify-end overflow-hidden"
             // Hidden once closed, so its buttons leave the tab order.
             style={{
-              width: showSidebar || sidebarSlide ? sidebarWidth : 0,
-              visibility: showSidebar || sidebarSlide ? undefined : 'hidden'
+              width: showSidebar ? sidebarWidth : 0,
+              visibility: showSidebar ? undefined : 'hidden',
+              transition: sidebarSlide ? SLIDE : undefined
             }}
+            onTransitionEnd={(e) => e.target === e.currentTarget && endSidebarSlide()}
           >
-            <div
-              className="h-full"
-              onTransitionEnd={(e) => e.target === e.currentTarget && endSidebarSlide()}
-              style={{
-                transform: showSidebar ? undefined : 'translateX(-100%)',
-                transition: sidebarSlide ? SLIDE : undefined
-              }}
-            >
+            <div className="shrink-0" style={{ width: sidebarWidth }}>
               <Sidebar
                 headings={headings}
                 folder={folder}
@@ -730,11 +733,17 @@ export default function App(): JSX.Element {
 
         <div
           className={`relative flex min-w-0 flex-1 flex-col ${
-            window.marky.tabbed
-              ? // A card on the gray chrome: round where it meets the sidebar, rail or panel.
-                `overflow-hidden rounded-t-xl bg-canvas ${showSidebar || rail ? 'rounded-bl-xl' : ''} ${showAgent ? 'rounded-br-xl' : ''}`
-              : ''
+            // A card on the gray chrome: round where it meets the sidebar, rail or panel.
+            window.marky.tabbed ? 'overflow-hidden rounded-t-xl bg-canvas' : ''
           }`}
+          // Inline, not classes: a class change here restyles every element of a PDF
+          // (about 200ms), which held up the first frame of a panel's slide.
+          style={{
+            overflow: frozenWidth ? 'hidden' : undefined,
+            borderBottomLeftRadius:
+              window.marky.tabbed && (showSidebar || rail) ? CARD_RADIUS : undefined,
+            borderBottomRightRadius: window.marky.tabbed && showAgent ? CARD_RADIUS : undefined
+          }}
         >
           {/* Windows home screen: theme and settings live in the tab bar's ··· menu, so no toolbar. */}
           {(hasDocument || !window.marky.tabbed) && (
@@ -800,6 +809,7 @@ export default function App(): JSX.Element {
             onClick={onDocumentLink}
             onAuxClick={onDocumentLink}
             className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
+            style={{ width: frozenWidth }}
           >
             <Suspense fallback={<DocumentSkeleton />}>
               {pdf ? (
@@ -869,20 +879,13 @@ export default function App(): JSX.Element {
             className="flex shrink-0 justify-end overflow-hidden"
             // Hidden once closed, so its controls leave the tab order.
             style={{
-              width: showAgent || agentSlide ? AGENT_PANEL_WIDTH : 0,
-              visibility: showAgent || agentSlide ? undefined : 'hidden'
+              width: showAgent ? AGENT_PANEL_WIDTH : 0,
+              visibility: showAgent ? undefined : 'hidden',
+              transition: agentSlide ? SLIDE : undefined
             }}
+            onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
           >
-            <div
-              className="flex shrink-0"
-              onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
-              style={{
-                transform: showAgent ? undefined : 'translateX(100%)',
-                transition: agentSlide ? SLIDE : undefined
-              }}
-            >
-              <AgentPanel onClose={toggleAgent} />
-            </div>
+            <AgentPanel onClose={toggleAgent} />
           </div>
         )}
       </div>
