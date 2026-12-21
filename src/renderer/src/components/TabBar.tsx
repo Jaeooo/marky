@@ -69,16 +69,28 @@ export default function TabBar(): JSX.Element {
   }, [])
 
   // The bar lines up with the document card below: its left column ends where the card
-  // starts, past the sidebar, and its right column covers the agent panel. This bar is
-  // another process and cannot share the document's frames, so a slide runs here as a
-  // Web Animation started at the document's own start time: both follow the same clock.
+  // starts, past the sidebar, and its right column covers the agent panel. Behind them, a
+  // band in the card's color spans exactly the card's width and fades in while the
+  // sidebar is open, so the bar and the card read as one surface. This bar is another
+  // process and cannot share the document's frames, so a slide runs here as a Web
+  // Animation started at the document's own start time: both follow the same clock.
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
-  const [joined, setJoined] = useState<'no' | 'to-edge' | 'to-panel'>('no')
+  const bandRef = useRef<HTMLDivElement>(null)
   const moveEdges = useCallback((edges: PanelEdges, startedAt: number | null) => {
-    slideMinWidth(leftRef.current, edges.left, startedAt)
-    slideMinWidth(rightRef.current, edges.right, startedAt)
-    setJoined(edges.joined ? (edges.right ? 'to-panel' : 'to-edge') : 'no')
+    slideStyle(leftRef.current, { minWidth: `${edges.left}px` }, startedAt)
+    slideStyle(rightRef.current, { minWidth: `${edges.right}px` }, startedAt)
+    slideStyle(
+      bandRef.current,
+      {
+        left: `${edges.left}px`,
+        right: `${edges.right}px`,
+        opacity: edges.joined ? '1' : '0',
+        // Square where the card reaches the window's edge, round beside the panel.
+        borderTopRightRadius: edges.right ? '0.75rem' : '0px'
+      },
+      startedAt
+    )
   }, [])
   useEffect(() => window.marky.onPanelEdges(moveEdges), [moveEdges])
   // A tab switch or the first state: the new tab's edges, at once.
@@ -94,7 +106,7 @@ export default function TabBar(): JSX.Element {
 
   return (
     <header
-      className="flex h-10 select-none items-stretch bg-chrome text-ink"
+      className="relative isolate flex h-10 select-none items-stretch bg-chrome text-ink"
       style={drag}
       data-titlebar
       onDoubleClick={(e) => {
@@ -102,6 +114,11 @@ export default function TabBar(): JSX.Element {
           window.marky.tabCommand('maximize')
       }}
     >
+      <div
+        ref={bandRef}
+        className="pointer-events-none absolute inset-y-0 -z-10 rounded-tl-xl bg-canvas opacity-0"
+        aria-hidden="true"
+      />
       <div
         ref={leftRef}
         // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).
@@ -157,17 +174,8 @@ export default function TabBar(): JSX.Element {
         </div>
       </div>
 
-      {/* Over the document card; with the sidebar open it takes the card's color and joins it. */}
-      <div
-        className={`flex min-w-0 flex-1 items-stretch ${
-          joined === 'no'
-            ? ''
-            : joined === 'to-panel'
-              ? 'rounded-t-xl bg-canvas'
-              : 'rounded-tl-xl bg-canvas'
-        }`}
-        data-titlebar
-      >
+      {/* Over the document card. */}
+      <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {
             const active = tab.id === state.activeId
@@ -221,13 +229,8 @@ export default function TabBar(): JSX.Element {
         <div className="min-w-4 flex-1" data-titlebar />
       </div>
 
-      {/* Over the agent panel when it is open, so the card's color stops where the card does;
-          with no panel the card reaches the window's edge and so does its color. */}
-      <div
-        ref={rightRef}
-        className={`flex shrink-0 items-stretch justify-end ${joined === 'to-edge' ? 'bg-canvas' : ''}`}
-        data-titlebar
-      >
+      {/* Over the agent panel when it is open. */}
+      <div ref={rightRef} className="flex shrink-0 items-stretch justify-end" data-titlebar>
         <div className="flex shrink-0 items-center pl-1 pr-2" style={noDrag}>
           {!home && (
             <IconButton
@@ -282,25 +285,33 @@ function MoreIcon(): JSX.Element {
   )
 }
 
-const edgeAnimations = new WeakMap<HTMLElement, number>()
+const slideTargets = new WeakMap<HTMLElement, string>()
 
-/** Set an element's min-width, sliding to it from startedAt (epoch ms) when given. */
-function slideMinWidth(el: HTMLElement | null, px: number, startedAt: number | null): void {
+/** Set an element's styles, sliding to them from startedAt (epoch ms) when given. */
+function slideStyle(
+  el: HTMLElement | null,
+  to: Record<string, string>,
+  startedAt: number | null
+): void {
   if (!el) return
-  if (edgeAnimations.get(el) === px) {
+  const key = JSON.stringify(to)
+  if (slideTargets.get(el) === key) {
     // The document's second report: the frame its slide really began on.
     if (startedAt !== null)
       for (const animation of el.getAnimations())
         animation.startTime = startedAt - performance.timeOrigin
     return
   }
-  const from = getComputedStyle(el).minWidth
+  const live = getComputedStyle(el)
+  const from = Object.fromEntries(
+    Object.keys(to).map((name) => [name, live.getPropertyValue(kebab(name))])
+  )
   for (const animation of el.getAnimations()) animation.cancel()
-  edgeAnimations.set(el, px)
-  el.style.minWidth = `${px}px`
+  slideTargets.set(el, key)
+  Object.assign(el.style, to)
   if (startedAt === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const root = getComputedStyle(document.documentElement)
-  const animation = el.animate([{ minWidth: from }, { minWidth: `${px}px` }], {
+  const animation = el.animate([from, to], {
     duration: parseFloat(root.getPropertyValue('--duration-slide')),
     easing: root.getPropertyValue('--ease-ui').trim() || 'ease',
     // The document's start time can be ahead of this bar's frame clock; without a
@@ -309,3 +320,5 @@ function slideMinWidth(el: HTMLElement | null, px: number, startedAt: number | n
   })
   animation.startTime = startedAt - performance.timeOrigin
 }
+
+const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)

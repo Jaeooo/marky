@@ -80,6 +80,8 @@ const isMac = navigator.platform.toLowerCase().includes('mac')
  * anything else stored (or nothing) reads as `initial`.
  */
 const SLIDE = 'width var(--duration-slide) var(--ease-ui), visibility var(--duration-slide)'
+const CORNERS_SLIDE =
+  'border-top-left-radius var(--duration-slide) var(--ease-ui), border-top-right-radius var(--duration-slide) var(--ease-ui)'
 
 /**
  * Whether a side panel is mid-slide. Its width animates only then: a width change from
@@ -751,8 +753,13 @@ export default function App(): JSX.Element {
             // must not change with the panels: that restyles every element of a PDF.
             window.marky.tabbed ? 'mb-1.5 overflow-hidden rounded-xl bg-canvas' : ''
           }`}
-          // Inline, not a class: a class change here restyles every element of a PDF.
-          style={joined ? { borderTopLeftRadius: 0, borderTopRightRadius: 0 } : undefined}
+          // Inline, not a class: a class change here restyles every element of a PDF. The top
+          // corners square off as the tab bar's band fades in above them, and in the same time.
+          style={{
+            borderTopLeftRadius: joined ? 0 : undefined,
+            borderTopRightRadius: joined ? 0 : undefined,
+            transition: sidebarSlide ? CORNERS_SLIDE : undefined
+          }}
         >
           {/* Windows home screen: theme and settings live in the tab bar's ··· menu, so no toolbar. */}
           {(hasDocument || !window.marky.tabbed) && (
