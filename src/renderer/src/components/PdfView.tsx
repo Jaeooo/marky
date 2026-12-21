@@ -4,6 +4,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, TextLayer } from 'pdfjs-
 import { restoredPage, type ReadingPosition } from '../../../shared/reading-position'
 import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
+import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
@@ -288,7 +289,11 @@ export default function PdfView({
         const ratio =
           fitScale(fit, { width: el.clientWidth, height: el.clientHeight }) /
           fitScale(fit, fit.area)
-        page.style.transform = ratio === 1 ? '' : `scale(${ratio})`
+        setStandIn(
+          page,
+          el,
+          standInTransform(ratio, page.offsetWidth, el.clientWidth, PAGE_MARGIN / 2)
+        )
       }
       clearTimeout(timer)
       timer = setTimeout(measure, RESIZE_SETTLE_MS)
@@ -307,7 +312,7 @@ export default function PdfView({
     // instead of blanking. A new page or zoom blanks to its shimmer as before.
     const view = `${start} ${hasRight} ${zoom} ${fitMode}`
     const keep = drawnFit.current?.view === view
-    if (!keep && pageRef.current) pageRef.current.style.transform = ''
+    if (!keep) setStandIn(pageRef.current, scrollRef.current, '')
     setDrawn(null)
     let cancelled = false
     const tasks: ReturnType<typeof renderPdfPage>[] = []
@@ -359,7 +364,7 @@ export default function PdfView({
             canvas.getContext('2d')?.drawImage(surface, 0, 0)
           })
         // In the same frame as the swap, so the pages never show at twice the scale.
-        if (pageRef.current) pageRef.current.style.transform = ''
+        setStandIn(pageRef.current, scrollRef.current, '')
         drawnFit.current = {
           view,
           area,

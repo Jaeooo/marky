@@ -11,6 +11,7 @@ import {
 } from 'react'
 import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import { renderPdfPage } from '../pdf/render-page'
+import { setStandIn, standInTransform } from '../pdf/stand-in'
 
 /** The page's p-6 breathing room on both sides. */
 export const PAGE_MARGIN = 48
@@ -197,7 +198,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
       const live = { width: scroller.clientWidth, height: scroller.clientHeight }
       const ratio = fitRef.current(live) / fitRef.current(areaRef.current)
       content.style.transformOrigin = `50% ${scroller.scrollTop}px`
-      content.style.transform = ratio === 1 ? '' : `scale(${ratio})`
+      setStandIn(content, scroller, standInTransform(ratio, content.offsetWidth, live.width, 0))
     })
     observer.observe(scroller)
     return () => observer.disconnect()
@@ -217,7 +218,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     scaleRef.current = scale
     if (scroller && before && before !== scale) scroller.scrollTop *= scale / before
     // The pages now lay out at the new scale, in the same frame the stand-in scale goes.
-    if (contentRef.current) contentRef.current.style.transform = ''
+    setStandIn(contentRef.current, scroller, '')
   }, [scale, scrollRef, contentRef])
 
   const rowAt = useCallback(
