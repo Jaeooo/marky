@@ -395,6 +395,9 @@ function createWindow(filePath?: string): WebContents {
     const own = process.env.ELECTRON_RENDERER_URL
     if (own ? !url.startsWith(own) : !url.startsWith('file:')) loadRenderer(win.webContents)
   })
+  // Windows hands focus back to the window's own page (the tab bar) on Alt+Tab, so
+  // arrows, Space and shortcuts would go nowhere; give it to the open tab instead.
+  win.on('focus', () => activeDoc(win)?.focus())
   win.on('resize', () => layoutTabs(win))
   win.on('maximize', () => syncTabs(win))
   win.on('unmaximize', () => syncTabs(win))
