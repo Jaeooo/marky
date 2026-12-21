@@ -1,19 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CloseIcon, IconButton } from './ui'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 340
-
-interface Props {
-  onClose: () => void
-}
 
 /**
  * The right-hand panel for asking a model about the open document. Layout only for now:
  * no model is connected, so sending is off and the panel says so.
  */
-export default function AgentPanel({ onClose }: Props): JSX.Element {
+export default function AgentPanel(): JSX.Element {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
   // shortcut: no model can be connected yet, so nothing can be sent; replace with the connection state.
@@ -27,16 +22,17 @@ export default function AgentPanel({ onClose }: Props): JSX.Element {
       }`}
       style={{ width: AGENT_PANEL_WIDTH }}
     >
-      <div className="flex h-10 shrink-0 items-center gap-1 pl-3 pr-1">
-        {/* The toolbar button already says Ask; the header names the conversation instead.
-            shortcut: always "New chat" until conversations are kept; then their title. */}
-        <span className="min-w-0 flex-1 truncate text-ui-body text-ink">
-          {t('agent.newSession')}
-        </span>
-        <IconButton size="sm" label={t('agent.close')} title={t('agent.close')} onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
-      </div>
+      {/* The conversation's title. On Windows it sits in the tab bar's top row instead,
+          beside the window controls. No close button: the toolbar's Ask button and Ctrl+E
+          close the panel.
+          shortcut: always "New chat" until conversations are kept; then their title. */}
+      {!window.marky.tabbed && (
+        <div className="flex h-10 shrink-0 items-center px-3">
+          <span className="min-w-0 flex-1 truncate text-ui-body text-ink">
+            {t('agent.newSession')}
+          </span>
+        </div>
+      )}
 
       {/* Empty until there are messages: the composer's placeholder is the only prompt. */}
       <div className="min-h-0 flex-1 overflow-y-auto" />

@@ -286,7 +286,6 @@
   "agent": {
     "title": "질문하기",
     "newSession": "새 대화",
-    "close": "닫기",
     "placeholder": "이 문서에 대해 질문하기",
     "notConnected": "모델을 연결하면 보낼 수 있어요",
     "send": "보내기"

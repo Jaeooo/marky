@@ -891,7 +891,7 @@ export default function App(): JSX.Element {
             }}
             onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
           >
-            <AgentPanel onClose={toggleAgent} />
+            <AgentPanel />
           </div>
         )}
       </div>

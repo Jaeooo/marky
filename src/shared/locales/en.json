@@ -289,7 +289,6 @@
   "agent": {
     "title": "Ask",
     "newSession": "New chat",
-    "close": "Close",
     "placeholder": "Ask about this document",
     "notConnected": "Connect a model to send",
     "send": "Send"

@@ -78,9 +78,11 @@ export default function TabBar(): JSX.Element {
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
+  const [panelOpen, setPanelOpen] = useState(false)
   const moveEdges = useCallback((edges: PanelEdges, startedAt: number | null) => {
     slideStyle(leftRef.current, { minWidth: `${edges.left}px` }, startedAt)
     slideStyle(rightRef.current, { minWidth: `${edges.right}px` }, startedAt)
+    setPanelOpen(edges.right > 0)
     slideStyle(
       bandRef.current,
       {
@@ -125,13 +127,15 @@ export default function TabBar(): JSX.Element {
         className="flex shrink-0 items-center pl-1.5 pr-1"
         data-titlebar
       >
-        <div className="flex items-center gap-0.5" style={noDrag}>
-          <span className="flex h-8 w-8 items-center justify-center text-brand" aria-hidden="true">
-            <span
-              className="block h-[18px] w-[18px] bg-current"
-              style={{ mask: `url(${mark}) center / contain no-repeat` }}
-            />
-          </span>
+        <span className="flex h-8 w-8 items-center justify-center text-brand" aria-hidden="true">
+          <span
+            className="block h-[18px] w-[18px] bg-current"
+            style={{ mask: `url(${mark}) center / contain no-repeat` }}
+          />
+        </span>
+        {/* ml-3: the buttons start 6px into the rail's right edge (6 + 32 + 12 = 44 + 6), so
+            they keep a margin inside the card's band when it slides in under them. */}
+        <div className="ml-3 flex items-center gap-0.5" style={noDrag}>
           <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
             <MoreIcon />
           </IconButton>
@@ -258,6 +262,16 @@ export default function TabBar(): JSX.Element {
 
       {/* Window controls, over the agent panel when it is open. */}
       <div ref={rightRef} className="flex shrink-0 items-stretch justify-end" data-titlebar>
+        {/* The agent panel's conversation title, in the top row above the panel.
+            shortcut: always "New chat" until conversations are kept; then their title. */}
+        {panelOpen && (
+          <span
+            className="flex min-w-0 flex-1 items-center truncate pl-3 text-ui-body text-ink"
+            data-titlebar
+          >
+            {t('agent.newSession')}
+          </span>
+        )}
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowControls
             maximized={Boolean(state?.maximized)}
