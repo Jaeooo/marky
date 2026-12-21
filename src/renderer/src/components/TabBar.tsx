@@ -70,7 +70,8 @@ export default function TabBar(): JSX.Element {
 
   // The bar takes the color of what is below it. Over the sidebar rail, the sidebar and
   // the agent panel it is gray chrome; over the document card a band in the card's color
-  // joins the two, and the document's controls ride on it, at the card's corners. The
+  // joins the two. The buttons beside the logo stay put: over the open sidebar they sit
+  // on gray, and with it closed the band slides in under them. The
   // columns and the band follow the card's edges. This bar is another process and cannot
   // share the document's frames, so a slide runs here as a Web Animation started at the
   // document's own start time: both follow the same clock.
@@ -121,7 +122,7 @@ export default function TabBar(): JSX.Element {
       <div
         ref={leftRef}
         // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).
-        className="flex shrink-0 items-center pl-1.5"
+        className="flex shrink-0 items-center pl-1.5 pr-1"
         data-titlebar
       >
         <div className="flex items-center gap-0.5" style={noDrag}>
@@ -131,12 +132,6 @@ export default function TabBar(): JSX.Element {
               style={{ mask: `url(${mark}) center / contain no-repeat` }}
             />
           </span>
-        </div>
-      </div>
-
-      {/* Over the document card, from its top-left corner to its top-right one. */}
-      <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
-        <div className="flex shrink-0 items-center gap-0.5 pl-1.5" style={noDrag}>
           <IconButton label={t('tabs.menu')} title={t('tabs.menu')} onClick={openMenu}>
             <MoreIcon />
           </IconButton>
@@ -177,6 +172,10 @@ export default function TabBar(): JSX.Element {
             </>
           )}
         </div>
+      </div>
+
+      {/* Over the document card, up to its top-right corner. */}
+      <div className="flex min-w-0 flex-1 items-stretch" data-titlebar>
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {
             const active = tab.id === state.activeId
