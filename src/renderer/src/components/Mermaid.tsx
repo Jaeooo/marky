@@ -118,7 +118,7 @@ export default function Mermaid({
     <div
       ref={containerRef}
       data-render-pending={pending}
-      className={`my-4 flex justify-center ${ready ? 'media-preview-trigger' : ''}`}
+      className={`my-4 flex justify-center ${ready ? 'media-preview-trigger' : ''} ${pending && !svg ? 'skeleton mx-auto h-48 max-w-xl' : ''}`}
       role={ready ? 'button' : undefined}
       tabIndex={ready ? 0 : undefined}
       aria-label={ready ? t('media.open', { name: t('media.diagram') }) : undefined}

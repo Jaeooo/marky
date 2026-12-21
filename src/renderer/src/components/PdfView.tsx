@@ -371,14 +371,15 @@ export default function PdfView({
         >
           <ChevronLeftIcon />
         </IconButton>
-        <span className="flex items-center gap-1 tabular-nums">
+        <span className="flex items-center tabular-nums">
           <PageField
             page={start}
             disabled={!doc}
             label={t('viewer.goToPage')}
             onGo={(page) => navigate(page)}
           />
-          {hasRight && `–${start + 1}`} / {doc?.numPages ?? '–'}
+          {hasRight && <span>–{start + 1}</span>}
+          <span className="ml-1.5">/ {doc?.numPages ?? '–'}</span>
         </span>
         <IconButton
           size="sm"
@@ -491,7 +492,8 @@ function PageField({
       title={label}
       disabled={disabled}
       value={text ?? String(page)}
-      size={Math.max(2, String(page).length)}
+      // As wide as the number shown, so "1–2 / 26" reads as one run, not a gap after a box.
+      style={{ width: `calc(${Math.max(1, (text ?? String(page)).length)}ch + 0.5rem)` }}
       onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => setText(e.currentTarget.value.replace(/\D/g, ''))}
       onBlur={() => setText(null)}

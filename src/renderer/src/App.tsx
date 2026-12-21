@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import DocumentSkeleton from './components/DocumentSkeleton'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
 import { TooltipHost } from './components/ui'
@@ -765,7 +766,7 @@ export default function App(): JSX.Element {
             onAuxClick={onDocumentLink}
             className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
           >
-            <Suspense fallback={null}>
+            <Suspense fallback={<DocumentSkeleton />}>
               {pdf ? (
                 <PdfView
                   key={pdf.path}

@@ -1,4 +1,48 @@
 @layer components {
+  /* Something still loading: a soft block with a band sweeping across it. The PDF's
+     blank pages use the same sweep (PdfView.css). */
+  .skeleton {
+    @apply relative overflow-hidden rounded-control;
+    background-color: rgb(var(--color-ink) / 0.06);
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgb(var(--color-ink) / 0.07) 50%,
+      transparent 70%
+    );
+    transform: translateX(-100%);
+    animation: skeleton-shimmer 1.3s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  /* Waits 150ms before showing, so what loads at once never flashes a skeleton. */
+  .skeleton-appear {
+    animation: skeleton-appear 150ms ease-out 150ms both;
+  }
+
+  @keyframes skeleton-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      animation: none;
+    }
+  }
+
   /* Tooltip: dark on light, light on dark, small and quiet. Drawn by TooltipHost. */
   .ui-tooltip {
     @apply pointer-events-none fixed z-50 max-w-72 rounded-control bg-ink px-2 py-1 text-ui-caption leading-ui-text text-canvas shadow-lg;
