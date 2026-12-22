@@ -50,6 +50,8 @@ export function Select({
     options.findIndex((option) => option.value === String(value))
   )
   const [open, setOpen] = useState(false)
+  // The list opens upward when there is no room for it below, e.g. at the window's bottom.
+  const [up, setUp] = useState(false)
   const [active, setActive] = useState(selected)
   const field = useRef<HTMLSpanElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -65,6 +67,11 @@ export function Select({
   }, [open])
 
   const show = (): void => {
+    const box = field.current?.getBoundingClientRect()
+    // 288px is the list's max-h-72.
+    setUp(
+      box !== undefined && window.innerHeight - box.bottom < Math.min(288, options.length * 34 + 16)
+    )
     setActive(selected)
     setOpen(true)
   }
@@ -115,7 +122,7 @@ export function Select({
       </button>
       <ChevronLeftIcon className="ui-select-chevron" />
       {open && (
-        <ul id={listId} role="listbox" className="ui-select-list">
+        <ul id={listId} role="listbox" data-up={up || undefined} className="ui-select-list">
           {options.map((option, index) => (
             <li
               key={option.value}

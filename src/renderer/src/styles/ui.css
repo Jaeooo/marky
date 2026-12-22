@@ -219,6 +219,10 @@
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
   }
 
+  .ui-select-list[data-up] {
+    @apply bottom-full top-auto mb-1 mt-0;
+  }
+
   .ui-select-option {
     @apply flex cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-field px-2.5 py-1.5;
   }
