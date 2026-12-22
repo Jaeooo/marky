@@ -78,11 +78,11 @@ export default function TabBar(): JSX.Element {
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
-  const [panelOpen, setPanelOpen] = useState(false)
+  const titleRef = useRef<HTMLSpanElement>(null)
   const moveEdges = useCallback((edges: PanelEdges, startedAt: number | null) => {
     slideStyle(leftRef.current, { minWidth: `${edges.left}px` }, startedAt)
     slideStyle(rightRef.current, { minWidth: `${edges.right}px` }, startedAt)
-    setPanelOpen(edges.right > 0)
+    slideStyle(titleRef.current, { opacity: edges.right ? '1' : '0' }, startedAt)
     slideStyle(
       bandRef.current,
       {
@@ -262,16 +262,16 @@ export default function TabBar(): JSX.Element {
 
       {/* Window controls, over the agent panel when it is open. */}
       <div ref={rightRef} className="flex shrink-0 items-stretch justify-end" data-titlebar>
-        {/* The agent panel's conversation title, in the top row above the panel.
+        {/* The agent panel's conversation title, in the top row above the panel. Out of the
+            column's sizing (zero width, it takes only the room left of the window controls
+            and clips there), and it fades with the panel's slide.
             shortcut: always "New chat" until conversations are kept; then their title. */}
-        {panelOpen && (
-          <span
-            className="flex min-w-0 flex-1 items-center truncate pl-3 text-ui-body text-ink"
-            data-titlebar
-          >
-            {t('agent.newSession')}
-          </span>
-        )}
+        <span
+          ref={titleRef}
+          className="pointer-events-none flex w-0 flex-1 items-center overflow-hidden whitespace-nowrap pl-3 text-ui-body text-ink opacity-0"
+        >
+          {t('agent.newSession')}
+        </span>
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowControls
             maximized={Boolean(state?.maximized)}
