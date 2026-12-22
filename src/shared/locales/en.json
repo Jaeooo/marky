@@ -330,7 +330,9 @@
       "search": "Searched for “{{detail}}”",
       "searchAll": "Searched the document",
       "read": "Read lines {{detail}}",
-      "readAll": "Read the document"
+      "readAll": "Read the document",
+      "file": "Read {{detail}}",
+      "folder": "Prepared {{detail}} files from the folder"
     },
     "newChat": "New chat (replaces this one once you ask)",
     "removeQuote": "Remove selection",
@@ -341,6 +343,8 @@
       "explainPrompt": "Explain this simply.",
       "translatePrompt": "Translate this into English. If it is already English, translate it into Korean.",
       "summarizePrompt": "Summarize this."
-    }
+    },
+    "searchFolder": "Search the folder “{{folder}}” too",
+    "folderPlaceholder": "Ask about this document and “{{folder}}”"
   }
 }

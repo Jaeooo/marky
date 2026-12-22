@@ -11,7 +11,8 @@ export type AgentErrorCode = 'not-installed' | 'not-logged-in' | 'no-document' |
 
 /** Something the model did before answering; the detail is what it searched or which lines it read. */
 export interface AgentStep {
-  kind: 'search' | 'read'
+  /** `file`: another file of the folder; `folder`: how many of its files were copied. */
+  kind: 'search' | 'read' | 'file' | 'folder'
   detail?: string
 }
 
@@ -34,6 +35,8 @@ export interface AgentAnswer {
   error?: AgentErrorCode
   /** Who answered, for error messages. */
   provider: AgentProvider
+  /** The folder that was searched along with the document. */
+  folder?: string
 }
 
 export type AgentMessage = AgentQuestion | AgentAnswer
@@ -54,6 +57,8 @@ export interface AgentRequest {
   section?: string
   /** Start the document's conversation over. */
   fresh?: boolean
+  /** Let the model search this folder's documents too (Claude Code only). */
+  folder?: string
 }
 
 /** Most characters of a selection sent with a question. */
@@ -70,14 +75,15 @@ export function parseAgentRequest(value: unknown): AgentRequest | null {
     !request.question.trim()
   )
     return null
-  const { id, model, question, quote, section } = request
+  const { id, model, question, quote, section, folder } = request
   return {
     id,
     model,
     question,
     quote: typeof quote === 'string' && quote ? quote.slice(0, AGENT_QUOTE_LIMIT) : undefined,
     section: typeof section === 'string' && section ? section.slice(0, 200) : undefined,
-    fresh: request.fresh === true
+    fresh: request.fresh === true,
+    folder: typeof folder === 'string' && folder ? folder : undefined
   }
 }
 

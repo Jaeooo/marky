@@ -63,7 +63,7 @@ export default function AgentMessage({
       )}
       {text && (
         <Suspense fallback={<div className="whitespace-pre-wrap">{text}</div>}>
-          <AgentAnswer text={text} onPage={onPage} />
+          <AgentAnswer text={text} folder={answer.folder} onPage={onPage} />
         </Suspense>
       )}
       {error && (

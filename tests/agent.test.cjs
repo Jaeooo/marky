@@ -8,6 +8,7 @@ const loadTs = require('./helpers/load-ts.cjs')
 const electron = { app: { getPath: () => tmpdir() }, ipcMain: {} }
 const stubs = {
   electron,
+  './folder-text': {},
   './library': { readingPositions: { get: () => undefined } },
   './docs': { PDF_EXT: /\.pdf$/i, openDocs: new Map(), senderDoc: () => undefined }
 }
@@ -101,6 +102,10 @@ test('a tool call becomes a step that says what was searched or which lines were
   assert.deepEqual(step('Grep', { pattern: '예산' }), { kind: 'search', detail: '예산' })
   assert.deepEqual(step('Read', { offset: 40, limit: 51 }), { kind: 'read', detail: '40–90' })
   assert.deepEqual(step('Read', { file_path: 'document.txt' }), { kind: 'read' })
+  assert.deepEqual(
+    step('Read', { file_path: 'C:\\agent\\folder-0123456789abcdef\\a\\b.pdf.txt', offset: 3 }),
+    { kind: 'file', detail: 'a/b.pdf' }
+  )
 })
 
 test('page citations in an answer become links, except in code and links', () => {

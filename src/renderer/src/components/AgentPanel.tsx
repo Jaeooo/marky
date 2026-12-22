@@ -10,7 +10,7 @@ import AgentMessage from './AgentMessage'
 import AgentModelLabel from './AgentModelLabel'
 import { IconButton } from './ui'
 import { Select } from './ui/Controls'
-import { CloseIcon, PlusIcon } from './ui/Icons'
+import { CloseIcon, FolderIcon, PlusIcon } from './ui/Icons'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 400
@@ -40,6 +40,8 @@ interface Props {
   onQuoteDone: () => void
   /** The heading the reader is under, read when a question is sent. */
   section: () => string
+  /** The sidebar's folder, which a question can cover too. */
+  folder: string | null
   /** Jumps to a PDF page an answer cites. */
   onPage?: (page: number) => void
 }
@@ -49,7 +51,13 @@ interface Props {
  * own Claude Code or Codex, run by main with their existing sign-in. Main keeps one
  * conversation per document; App mounts a new panel for each document.
  */
-export default function AgentPanel({ quote, onQuoteDone, section, onPage }: Props): JSX.Element {
+export default function AgentPanel({
+  quote,
+  onQuoteDone,
+  section,
+  folder,
+  onPage
+}: Props): JSX.Element {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState('')
   const [models, setModels] = useState<AgentModel[]>([])
@@ -66,6 +74,12 @@ export default function AgentPanel({ quote, onQuoteDone, section, onPage }: Prop
     pendingRef.current = id
     setPending(id)
   }
+  // Off for every new panel: the model reads other files only when asked to.
+  const [searchFolder, setSearchFolder] = useState(false)
+  // Codex can't read files on Windows, so it can't search a folder.
+  const canSearchFolder = folder !== null && model?.provider === 'claude-code'
+  const scope = canSearchFolder && searchFolder ? folder : undefined
+  const folderName = folder?.split(/[\\/]/).filter(Boolean).pop() ?? ''
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   // Follow the answer as it grows, unless the user has scrolled up to read.
@@ -144,7 +158,14 @@ export default function AgentPanel({ quote, onQuoteDone, section, onPage }: Prop
     setMessages([
       ...messages,
       { role: 'user', text: question, quote: quote?.text, askedAt: now },
-      { role: 'assistant', text: '', steps: [], startedAt: now, provider: model.provider }
+      {
+        role: 'assistant',
+        text: '',
+        steps: [],
+        startedAt: now,
+        provider: model.provider,
+        folder: scope
+      }
     ])
     window.marky.agentAsk({
       id,
@@ -152,11 +173,15 @@ export default function AgentPanel({ quote, onQuoteDone, section, onPage }: Prop
       question,
       quote: quote?.text,
       section: section(),
-      fresh
+      fresh,
+      folder: scope
     })
     setFresh(false)
     onQuoteDone()
   }
+  const placeholder = scope
+    ? t('agent.folderPlaceholder', { folder: folderName })
+    : t('agent.placeholder')
   const sendDraft = (): void => {
     if (!draft.trim() || !model || !messages || pending) return
     send(draft)
@@ -246,8 +271,8 @@ export default function AgentPanel({ quote, onQuoteDone, section, onPage }: Prop
           ref={input}
           value={draft}
           rows={3}
-          placeholder={t('agent.placeholder')}
-          aria-label={t('agent.placeholder')}
+          placeholder={placeholder}
+          aria-label={placeholder}
           onChange={(e) => setDraft(e.currentTarget.value)}
           onKeyDown={(e) => {
             // Enter sends, Shift+Enter starts a new line, as in chat apps.
@@ -279,6 +304,17 @@ export default function AgentPanel({ quote, onQuoteDone, section, onPage }: Prop
             </Select>
           ) : (
             <span className="px-1 text-ui-caption text-muted">{t('agent.notConnected')}</span>
+          )}
+          {canSearchFolder && (
+            <IconButton
+              label={t('agent.searchFolder', { folder: folderName })}
+              aria-pressed={searchFolder}
+              className={searchFolder ? 'bg-ink/[0.1] text-ink' : ''}
+              disabled={pending !== null}
+              onClick={() => setSearchFolder(!searchFolder)}
+            >
+              <FolderIcon />
+            </IconButton>
           )}
           {messages && messages.length > 0 && !pending && (
             <IconButton

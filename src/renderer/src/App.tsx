@@ -911,6 +911,7 @@ export default function App(): JSX.Element {
               quote={agentQuote}
               onQuoteDone={clearAgentQuote}
               section={currentSection}
+              folder={folder}
               onPage={pdf ? goToPdfPage : undefined}
             />
           </div>

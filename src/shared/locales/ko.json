@@ -327,7 +327,9 @@
       "search": "“{{detail}}” 검색",
       "searchAll": "문서 검색",
       "read": "{{detail}}줄 읽기",
-      "readAll": "문서 읽기"
+      "readAll": "문서 읽기",
+      "file": "{{detail}} 읽기",
+      "folder": "폴더 문서 {{detail}}개 준비"
     },
     "newChat": "새 대화 (질문을 보내면 지금 대화를 대신해요)",
     "removeQuote": "선택한 글 빼기",
@@ -338,6 +340,8 @@
       "explainPrompt": "이 부분을 쉽게 설명해줘.",
       "translatePrompt": "이 부분을 한국어로 번역해줘. 이미 한국어라면 영어로 번역해줘.",
       "summarizePrompt": "이 부분을 요약해줘."
-    }
+    },
+    "searchFolder": "“{{folder}}” 폴더에서도 찾기",
+    "folderPlaceholder": "이 문서와 “{{folder}}” 폴더에 대해 질문하기"
   }
 }
