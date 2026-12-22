@@ -18,3 +18,15 @@ export type AgentEvent =
 export function isAgentProvider(value: unknown): value is AgentProvider {
   return AGENT_PROVIDERS.includes(value as AgentProvider)
 }
+
+/** localStorage key of the model the Ask panel uses, chosen in the panel or in settings. */
+export const AGENT_PROVIDER_KEY = 'muni.agent.provider'
+
+/** What settings shows for one model. */
+export interface AgentStatus {
+  provider: AgentProvider
+  installed: boolean
+  signedIn: boolean
+  /** The account or plan the CLI reports, when signed in. */
+  account?: string
+}

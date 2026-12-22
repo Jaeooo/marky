@@ -6,11 +6,12 @@ import AppearanceSettings from './settings/AppearanceSettings'
 import ReadingSettings from './settings/ReadingSettings'
 import GeneralSettings from './settings/GeneralSettings'
 import ShortcutGuide, { SHORTCUT_LABELS } from './settings/ShortcutGuide'
+import AISettings from './settings/AISettings'
 
-const PAGES = ['general', 'appearance', 'reading', 'shortcuts'] as const
+const PAGES = ['general', 'appearance', 'reading', 'ai', 'shortcuts'] as const
 type Page = (typeof PAGES)[number]
 const pageTitle = (page: Page): string =>
-  page === 'shortcuts' ? 'settings.shortcuts.title' : `settings.${page}`
+  page === 'shortcuts' || page === 'ai' ? `settings.${page}.title` : `settings.${page}`
 
 /** What the settings search can find: a label, its page, and the control to focus. */
 const SEARCHABLE: { page: Page; label: string; id?: string }[] = [
@@ -24,6 +25,8 @@ const SEARCHABLE: { page: Page; label: string; id?: string }[] = [
         { page: 'appearance' as const, label: 'settings.clearAppearance', id: 'clear-appearance' },
         { page: 'appearance' as const, label: 'settings.opacity', id: 'window-opacity' }
       ]),
+  { page: 'ai', label: 'settings.ai.default', id: 'ai-default' },
+  { page: 'ai', label: 'settings.ai.clear', id: 'ai-clear' },
   { page: 'reading', label: 'settings.readingWidth', id: 'reading-width' },
   { page: 'reading', label: 'settings.lineSpacing', id: 'line-spacing' },
   { page: 'reading', label: 'settings.defaultZoom', id: 'default-zoom' },
@@ -172,6 +175,8 @@ export default function SettingsPage({
               <GeneralSettings settings={settings} onChange={update} onReset={reset} />
             ) : page === 'shortcuts' ? (
               <ShortcutGuide />
+            ) : page === 'ai' ? (
+              <AISettings />
             ) : page === 'appearance' ? (
               <AppearanceSettings settings={settings} onChange={update} />
             ) : (

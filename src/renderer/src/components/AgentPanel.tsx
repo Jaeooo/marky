@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  AGENT_PROVIDER_KEY,
   AGENT_PROVIDER_NAMES,
   type AgentErrorCode,
   type AgentProvider
@@ -9,8 +10,6 @@ import { Select } from './ui/Controls'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 340
-
-const PROVIDER_KEY = 'muni.agent.provider'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -37,7 +36,7 @@ export default function AgentPanel(): JSX.Element {
   useEffect(() => {
     void window.marky.agentProviders().then((found) => {
       setProviders(found)
-      const saved = localStorage.getItem(PROVIDER_KEY) as AgentProvider | null
+      const saved = localStorage.getItem(AGENT_PROVIDER_KEY) as AgentProvider | null
       setProvider(saved && found.includes(saved) ? saved : (found[0] ?? null))
     })
   }, [])
@@ -163,7 +162,7 @@ export default function AgentPanel(): JSX.Element {
               disabled={pending !== null}
               onChange={(e) => {
                 setProvider(e.target.value as AgentProvider)
-                localStorage.setItem(PROVIDER_KEY, e.target.value)
+                localStorage.setItem(AGENT_PROVIDER_KEY, e.target.value)
               }}
             >
               {providers.map((p) => (

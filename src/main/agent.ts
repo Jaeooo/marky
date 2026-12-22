@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'child_process'
 import { createHash, randomUUID } from 'crypto'
 import { existsSync } from 'fs'
-import { copyFile, mkdir, rm, writeFile } from 'fs/promises'
+import { copyFile, mkdir, readdir, rm, writeFile } from 'fs/promises'
 import { homedir } from 'os'
 import { delimiter, join } from 'path'
 import { app, ipcMain, type WebContents } from 'electron'
@@ -10,7 +10,8 @@ import {
   isAgentProvider,
   type AgentErrorCode,
   type AgentEvent,
-  type AgentProvider
+  type AgentProvider,
+  type AgentStatus
 } from '../shared/agent'
 import { openDocs, PDF_EXT, senderDoc } from './docs'
 import { documentText } from './document-text'
@@ -323,7 +324,93 @@ async function ask(
   }
 }
 
+/** A short CLI command's output (stdout and stderr), or null when it can't run. */
+function capture(
+  command: string,
+  args: string[]
+): Promise<{ code: number | null; out: string } | null> {
+  return new Promise((resolve) => {
+    const shell = command.endsWith('.cmd')
+    const child = spawn(shell ? `"${command}"` : command, args, {
+      env: childEnv(),
+      shell,
+      windowsHide: true,
+      timeout: 15_000
+    })
+    let out = ''
+    // Both streams: `codex login status` writes to stderr.
+    for (const stream of [child.stdout, child.stderr]) {
+      stream?.setEncoding('utf8')
+      stream?.on('data', (chunk: string) => (out += chunk))
+    }
+    child.on('error', () => resolve(null))
+    child.on('close', (code) => resolve({ code, out }))
+    child.stdin?.end()
+  })
+}
+
+/** Whether each CLI is installed and signed in, and as whom. */
+async function statuses(): Promise<AgentStatus[]> {
+  return Promise.all(
+    AGENT_PROVIDERS.map(async (provider): Promise<AgentStatus> => {
+      const command = findCommand(COMMANDS[provider])
+      if (!command) return { provider, installed: false, signedIn: false }
+      if (provider === 'claude-code') {
+        const result = await capture(command, ['auth', 'status', '--json'])
+        try {
+          // The JSON object, apart from any warning on stderr.
+          const out = result?.out ?? ''
+          const auth = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)) as {
+            loggedIn?: boolean
+            email?: string
+            subscriptionType?: string
+          }
+          const plan = auth.subscriptionType ? ` (${auth.subscriptionType})` : ''
+          return {
+            provider,
+            installed: true,
+            signedIn: auth.loggedIn === true,
+            account: auth.email && auth.email + plan
+          }
+        } catch {
+          return { provider, installed: true, signedIn: false }
+        }
+      }
+      // Prints e.g. "Logged in using ChatGPT", and exits non-zero when signed out.
+      const result = await capture(command, ['login', 'status'])
+      const signedIn = result?.code === 0 && /logged in/i.test(result.out)
+      return {
+        provider,
+        installed: true,
+        signedIn,
+        account: signedIn ? result?.out.trim().replace(/^logged in using\s*/i, '') : undefined
+      }
+    })
+  )
+}
+
+/** The folder Claude Code keeps a working folder's sessions in: its path, every character
+ * but letters and digits a dash. */
+export const sessionFolderName = (dir: string): string => dir.replace(/[^a-zA-Z0-9]/g, '-')
+
+/** Deletes the document copies Muni made for the models, and Claude Code's sessions of them. */
+async function clearAgentData(): Promise<void> {
+  conversations.clear()
+  const root = join(app.getPath('userData'), 'agent')
+  await rm(root, { recursive: true, force: true })
+  const prefix = sessionFolderName(root)
+  const projects = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'), 'projects')
+  const names = await readdir(projects).catch(() => [] as string[])
+  await Promise.all(
+    names
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => rm(join(projects, name), { recursive: true, force: true }))
+  )
+}
+
 export function registerAgentHandlers(): void {
+  ipcMain.handle('agent:status', () => statuses())
+  ipcMain.handle('agent:clear', () => clearAgentData())
   ipcMain.handle('agent:providers', () =>
     AGENT_PROVIDERS.filter((provider) => findCommand(COMMANDS[provider]) !== null)
   )

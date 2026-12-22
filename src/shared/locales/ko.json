@@ -253,7 +253,26 @@
     "autoSave": "자동으로 저장돼요.",
     "saveFailed": "설정을 저장하지 못했어요.",
     "search": "설정 검색",
-    "noResults": "결과 없음"
+    "noResults": "결과 없음",
+    "ai": {
+      "title": "AI",
+      "connections": "연결",
+      "usage": "질문하기 패널",
+      "connected": "연결됨",
+      "signedOut": "로그인 필요",
+      "notInstalled": "설치 안 됨",
+      "checking": "확인하는 중…",
+      "checkAgain": "다시 확인",
+      "installHint": "이 컴퓨터에 {{name}}를 설치하면 질문하기 패널에서 쓸 수 있어요.",
+      "loginHint": "터미널에서 \"{{command}}\"를 실행해 로그인하세요.",
+      "default": "모델",
+      "defaultHint": "새로 여는 질문하기 패널이 이 모델을 씁니다. 연결된 모델만 나와요.",
+      "none": "연결된 모델 없음",
+      "clear": "질문 데이터",
+      "clearHint": "질문한 문서의 사본과 모델이 저장한 대화 기록입니다.",
+      "cleared": "삭제했어요.",
+      "clearAction": "삭제"
+    }
   },
   "media": {
     "title": "{{name}} 확대 보기",

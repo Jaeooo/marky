@@ -36,3 +36,16 @@ test('a CLI is found on PATH, and missing ones are null', () => {
   assert.equal(findCommand('fakecli', `nowhere${delimiter}${dir}`), join(dir, file))
   assert.equal(findCommand('no-such-cli-muni', dir), null)
 })
+
+test("Claude Code's session folder name for a working folder", () => {
+  const { sessionFolderName } = loadTs(
+    resolve('src/main/agent.ts'),
+    { ...stubs, './document-text': { documentText: async () => '' } },
+    { process }
+  )
+  // As Claude Code named the folder of a real Muni run.
+  assert.equal(
+    sessionFolderName('C:\\Users\\user\\AppData\\Roaming\\marky\\agent\\e40816506cc3e43f'),
+    'C--Users-user-AppData-Roaming-marky-agent-e40816506cc3e43f'
+  )
+})

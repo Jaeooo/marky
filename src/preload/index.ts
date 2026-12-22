@@ -10,7 +10,7 @@ import type { Highlight, NewHighlight } from '../shared/highlight'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
-import type { AgentEvent, AgentProvider } from '../shared/agent'
+import type { AgentEvent, AgentProvider, AgentStatus } from '../shared/agent'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 export type { RecentEntry } from '../shared/recent-files'
 
@@ -322,6 +322,10 @@ const api = {
   agentAsk: (id: string, provider: AgentProvider, conversationId: string, question: string): void =>
     ipcRenderer.send('agent:ask', id, provider, conversationId, question),
   agentStop: (id: string): void => ipcRenderer.send('agent:stop', id),
+  /** Whether each model is installed and signed in, for settings. */
+  agentStatus: (): Promise<AgentStatus[]> => ipcRenderer.invoke('agent:status'),
+  /** Delete the document copies and sessions the Ask panel left behind. */
+  agentClear: (): Promise<void> => ipcRenderer.invoke('agent:clear'),
   onAgentEvent: (cb: (event: AgentEvent) => void): Unsubscribe => {
     const listener = (_e: unknown, event: AgentEvent): void => cb(event)
     ipcRenderer.on('agent:event', listener)

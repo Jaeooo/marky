@@ -256,7 +256,26 @@
     "autoSave": "Changes are saved automatically.",
     "saveFailed": "Could not save settings. Please try again.",
     "search": "Search settings",
-    "noResults": "No results"
+    "noResults": "No results",
+    "ai": {
+      "title": "AI",
+      "connections": "Connections",
+      "usage": "Ask panel",
+      "connected": "Connected",
+      "signedOut": "Signed out",
+      "notInstalled": "Not installed",
+      "checking": "Checking…",
+      "checkAgain": "Check again",
+      "installHint": "Install {{name}} on this computer to use it in the Ask panel.",
+      "loginHint": "Run \"{{command}}\" in a terminal to sign in.",
+      "default": "Model",
+      "defaultHint": "Used by new Ask panels. Only connected models are listed.",
+      "none": "None connected",
+      "clear": "Question data",
+      "clearHint": "Copies of documents you asked about, and the models' saved conversations.",
+      "cleared": "Deleted.",
+      "clearAction": "Delete"
+    }
   },
   "media": {
     "title": "Preview: {{name}}",
