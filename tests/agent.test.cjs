@@ -49,3 +49,43 @@ test("Claude Code's session folder name for a working folder", () => {
     'C--Users-user-AppData-Roaming-marky-agent-e40816506cc3e43f'
   )
 })
+
+test('a picker value names a known provider and a model safe on a command line', () => {
+  const { parseAgentModel } = loadTs(resolve('src/shared/agent.ts'))
+  assert.deepEqual(
+    { ...parseAgentModel('codex:gpt-5.6-luna') },
+    { provider: 'codex', model: 'gpt-5.6-luna' }
+  )
+  assert.deepEqual({ ...parseAgentModel('codex:') }, { provider: 'codex', model: '' })
+  for (const bad of [
+    'other:opus',
+    'codex',
+    'codex:a&calc',
+    'codex:--yolo',
+    'codex:a b',
+    'codex:a\n',
+    null
+  ])
+    assert.equal(parseAgentModel(bad), null)
+})
+
+test("Codex's listed models are offered, or its default without a catalog", async () => {
+  const { codexModels } = loadTs(
+    resolve('src/main/agent.ts'),
+    { ...stubs, './document-text': { documentText: async () => '' } },
+    { process }
+  )
+  const home = mkdtempSync(join(tmpdir(), 'muni-codex-'))
+  const values = async () => Array.from(await codexModels(home), (m) => m.value)
+  assert.deepEqual(await values(), ['codex:'])
+  writeFileSync(
+    join(home, 'models_cache.json'),
+    JSON.stringify({
+      models: [
+        { slug: 'gpt-a', display_name: 'GPT-A', visibility: 'list' },
+        { slug: 'gpt-b', visibility: 'hide' }
+      ]
+    })
+  )
+  assert.deepEqual(await values(), ['codex:gpt-a'])
+})

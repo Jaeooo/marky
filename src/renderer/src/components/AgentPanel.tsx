@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AGENT_PROVIDER_KEY,
+  AGENT_MODEL_KEY,
   AGENT_PROVIDER_NAMES,
   type AgentErrorCode,
-  type AgentProvider
+  type AgentModel
 } from '../../../shared/agent'
+import AgentModelLabel from './AgentModelLabel'
 import { Select } from './ui/Controls'
 
 /** Width of the panel beside the document. */
@@ -24,8 +25,8 @@ interface Message {
 export default function AgentPanel(): JSX.Element {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
-  const [providers, setProviders] = useState<AgentProvider[]>([])
-  const [provider, setProvider] = useState<AgentProvider | null>(null)
+  const [models, setModels] = useState<AgentModel[]>([])
+  const [model, setModel] = useState<AgentModel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   // The question being answered, so its stream can be stopped and its events matched.
   const [pending, setPending] = useState<string | null>(null)
@@ -34,10 +35,10 @@ export default function AgentPanel(): JSX.Element {
   const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    void window.marky.agentProviders().then((found) => {
-      setProviders(found)
-      const saved = localStorage.getItem(AGENT_PROVIDER_KEY) as AgentProvider | null
-      setProvider(saved && found.includes(saved) ? saved : (found[0] ?? null))
+    void window.marky.agentModels().then((found) => {
+      setModels(found)
+      const saved = localStorage.getItem(AGENT_MODEL_KEY)
+      setModel(found.find((m) => m.value === saved) ?? found[0] ?? null)
     })
   }, [])
 
@@ -68,7 +69,7 @@ export default function AgentPanel(): JSX.Element {
 
   const send = (): void => {
     const question = draft.trim()
-    if (!question || !provider || pending) return
+    if (!question || !model || pending) return
     const id = crypto.randomUUID()
     setPending(id)
     setMessages((all) => [
@@ -77,10 +78,10 @@ export default function AgentPanel(): JSX.Element {
       { role: 'assistant', text: '' }
     ])
     setDraft('')
-    window.marky.agentAsk(id, provider, conversationId, question)
+    window.marky.agentAsk(id, model.value, conversationId, question)
   }
 
-  const providerName = provider ? AGENT_PROVIDER_NAMES[provider] : ''
+  const providerName = model ? AGENT_PROVIDER_NAMES[model.provider] : ''
 
   return (
     <aside
@@ -153,21 +154,22 @@ export default function AgentPanel(): JSX.Element {
           }}
           className="resize-none bg-transparent px-1 text-ui-body text-ink outline-none placeholder:text-muted"
         />
-        <div className="flex items-center justify-between gap-2">
-          {provider ? (
+        {/* The model list is wider than its button: it grows into the panel, not past its left edge. */}
+        <div className="flex items-center justify-between gap-2 [&_.ui-select-list]:left-0 [&_.ui-select-list]:right-auto">
+          {model ? (
             <Select
               className="min-w-0"
               aria-label={t('agent.model')}
-              value={provider}
+              value={model.value}
               disabled={pending !== null}
               onChange={(e) => {
-                setProvider(e.target.value as AgentProvider)
-                localStorage.setItem(AGENT_PROVIDER_KEY, e.target.value)
+                setModel(models.find((m) => m.value === e.target.value) ?? model)
+                localStorage.setItem(AGENT_MODEL_KEY, e.target.value)
               }}
             >
-              {providers.map((p) => (
-                <option key={p} value={p}>
-                  {AGENT_PROVIDER_NAMES[p]}
+              {models.map((m) => (
+                <option key={m.value} value={m.value}>
+                  <AgentModelLabel model={m} />
                 </option>
               ))}
             </Select>
@@ -185,7 +187,7 @@ export default function AgentPanel(): JSX.Element {
           ) : (
             <button
               type="submit"
-              disabled={!provider || !draft.trim()}
+              disabled={!model || !draft.trim()}
               className="shrink-0 rounded-field bg-ink px-3 py-1 text-ui-caption font-medium text-canvas disabled:opacity-30"
             >
               {t('agent.send')}

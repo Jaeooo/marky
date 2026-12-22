@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  AGENT_PROVIDER_KEY,
+  AGENT_MODEL_KEY,
   AGENT_PROVIDER_NAMES,
+  type AgentModel,
   type AgentProvider,
   type AgentStatus
 } from '../../../../shared/agent'
+import AgentModelLabel from '../AgentModelLabel'
 import { Button, Select, SettingsRow, SettingsSection } from '../ui'
 
 const LOGIN_COMMANDS: Record<AgentProvider, string> = {
@@ -17,20 +19,25 @@ const LOGIN_COMMANDS: Record<AgentProvider, string> = {
 export default function AISettings(): JSX.Element {
   const { t } = useTranslation()
   const [statuses, setStatuses] = useState<AgentStatus[] | null>(null)
-  const [preferred, setPreferred] = useState(() => localStorage.getItem(AGENT_PROVIDER_KEY))
+  const [models, setModels] = useState<AgentModel[]>([])
+  const [preferred, setPreferred] = useState(() => localStorage.getItem(AGENT_MODEL_KEY))
   const [cleared, setCleared] = useState<'busy' | 'done' | null>(null)
 
   // Checked on opening and whenever the window comes back, e.g. after signing in in a terminal.
   useEffect(() => {
-    const check = (): void => void window.marky.agentStatus().then(setStatuses)
+    const check = (): void => {
+      void window.marky.agentStatus().then(setStatuses)
+      void window.marky.agentModels().then(setModels)
+    }
     check()
     window.addEventListener('focus', check)
     return () => window.removeEventListener('focus', check)
   }, [])
 
-  const ready = statuses?.filter((s) => s.installed && s.signedIn) ?? []
-  const fallback = ready[0]?.provider ?? ''
-  const current = ready.some((s) => s.provider === preferred) ? preferred! : fallback
+  const ready = models.filter((m) =>
+    statuses?.some((s) => s.provider === m.provider && s.installed && s.signedIn)
+  )
+  const current = ready.find((m) => m.value === preferred) ?? ready[0]
 
   return (
     <>
@@ -81,18 +88,18 @@ export default function AISettings(): JSX.Element {
           >
             <Select
               id="ai-default"
-              className="w-40"
-              value={current}
+              className="w-44"
+              value={current?.value ?? ''}
               disabled={ready.length === 0}
               onChange={(event) => {
-                localStorage.setItem(AGENT_PROVIDER_KEY, event.target.value)
+                localStorage.setItem(AGENT_MODEL_KEY, event.target.value)
                 setPreferred(event.target.value)
               }}
             >
               {ready.length === 0 && <option value="">{t('settings.ai.none')}</option>}
-              {ready.map((s) => (
-                <option key={s.provider} value={s.provider}>
-                  {AGENT_PROVIDER_NAMES[s.provider]}
+              {ready.map((m) => (
+                <option key={m.value} value={m.value}>
+                  <AgentModelLabel model={m} />
                 </option>
               ))}
             </Select>

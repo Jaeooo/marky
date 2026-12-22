@@ -1,4 +1,4 @@
-/** The models the Ask panel can use: the user's own Claude Code and Codex installs. */
+/** What runs the Ask panel's models: the user's own Claude Code and Codex installs. */
 export const AGENT_PROVIDERS = ['claude-code', 'codex'] as const
 export type AgentProvider = (typeof AGENT_PROVIDERS)[number]
 
@@ -15,14 +15,35 @@ export type AgentEvent =
   | { id: string; type: 'done' }
   | { id: string; type: 'error'; code: AgentErrorCode; detail?: string }
 
-export function isAgentProvider(value: unknown): value is AgentProvider {
-  return AGENT_PROVIDERS.includes(value as AgentProvider)
+/** One choice in the model picker. */
+export interface AgentModel {
+  /** "<provider>:<the CLI's model name>"; an empty name leaves the choice to the CLI. */
+  value: string
+  provider: AgentProvider
+  name: string
+}
+
+/** Claude Code's aliases, each for the newest model of its family. */
+export const CLAUDE_MODELS: AgentModel[] = ['Opus', 'Sonnet', 'Haiku', 'Fable'].map((name) => ({
+  value: `claude-code:${name.toLowerCase()}`,
+  provider: 'claude-code',
+  name
+}))
+
+/**
+ * A picker value's parts, or null when it isn't one. The name goes on a command line, so
+ * only characters no shell or option parser reads specially are let through.
+ */
+export function parseAgentModel(value: unknown): { provider: AgentProvider; model: string } | null {
+  const match = typeof value === 'string' && /^([a-z-]+):((?:[\w.][\w.-]*)?)$/.exec(value)
+  if (!match || !AGENT_PROVIDERS.includes(match[1] as AgentProvider)) return null
+  return { provider: match[1] as AgentProvider, model: match[2] }
 }
 
 /** localStorage key of the model the Ask panel uses, chosen in the panel or in settings. */
-export const AGENT_PROVIDER_KEY = 'muni.agent.provider'
+export const AGENT_MODEL_KEY = 'muni.agent.model'
 
-/** What settings shows for one model. */
+/** What settings shows for one provider. */
 export interface AgentStatus {
   provider: AgentProvider
   installed: boolean

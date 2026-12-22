@@ -1,15 +1,17 @@
 import { spawn, type ChildProcess } from 'child_process'
 import { createHash, randomUUID } from 'crypto'
 import { existsSync } from 'fs'
-import { copyFile, mkdir, readdir, rm, writeFile } from 'fs/promises'
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'fs/promises'
 import { homedir } from 'os'
 import { delimiter, join } from 'path'
 import { app, ipcMain, type WebContents } from 'electron'
 import {
   AGENT_PROVIDERS,
-  isAgentProvider,
+  CLAUDE_MODELS,
+  parseAgentModel,
   type AgentErrorCode,
   type AgentEvent,
+  type AgentModel,
   type AgentProvider,
   type AgentStatus
 } from '../shared/agent'
@@ -129,6 +131,7 @@ const LOGIN = /log ?in|logged|authenticat|unauthori[sz]ed|\b401\b/i
 async function askClaude(
   id: string,
   command: string,
+  model: string,
   conversation: Conversation,
   question: string,
   send: (text: string) => void
@@ -167,6 +170,7 @@ async function askClaude(
     'stream-json',
     '--verbose',
     '--include-partial-messages',
+    ...(model ? ['--model', model] : []),
     conversation.started ? '--resume' : '--session-id',
     conversation.sessionId
   ]
@@ -215,6 +219,7 @@ async function askClaude(
 async function askCodex(
   id: string,
   command: string,
+  model: string,
   conversation: Conversation,
   question: string,
   send: (text: string) => void
@@ -244,6 +249,7 @@ async function askCodex(
     '--skip-git-repo-check',
     '--sandbox',
     'read-only',
+    ...(model ? ['--model', model] : []),
     '-'
   ]
   let answer = ''
@@ -290,7 +296,7 @@ async function askCodex(
 async function ask(
   doc: WebContents,
   id: string,
-  provider: AgentProvider,
+  { provider, model }: { provider: AgentProvider; model: string },
   conversationId: string,
   question: string
 ): Promise<void> {
@@ -309,8 +315,9 @@ async function ask(
       conversations.set(conversationId, conversation)
     }
     const send = (text: string): void => emit({ id, type: 'delta', text })
-    if (provider === 'claude-code') await askClaude(id, command, conversation, question, send)
-    else await askCodex(id, command, conversation, question, send)
+    if (provider === 'claude-code')
+      await askClaude(id, command, model, conversation, question, send)
+    else await askCodex(id, command, model, conversation, question, send)
     emit({ id, type: 'done' })
   } catch (error) {
     if (stopped.delete(id)) return emit({ id, type: 'done' })
@@ -322,6 +329,37 @@ async function ask(
       detail: detail ?? (error instanceof Error ? error.message : String(error))
     })
   }
+}
+
+/** The models Codex offers this account, from the catalog it keeps; its own default without one. */
+export async function codexModels(
+  home = process.env.CODEX_HOME ?? join(homedir(), '.codex')
+): Promise<AgentModel[]> {
+  let models: AgentModel[] = []
+  try {
+    const catalog = JSON.parse(await readFile(join(home, 'models_cache.json'), 'utf8')) as {
+      models: { slug: string; display_name?: string; visibility?: string }[]
+    }
+    models = catalog.models
+      .filter((m) => m.visibility === 'list')
+      .map((m) => ({
+        value: `codex:${m.slug}`,
+        provider: 'codex' as const,
+        name: m.display_name ?? m.slug
+      }))
+      .filter((m) => parseAgentModel(m.value))
+  } catch {
+    // No catalog yet, or a format this version doesn't know.
+  }
+  return models.length ? models : [{ value: 'codex:', provider: 'codex', name: 'Codex' }]
+}
+
+/** Every model of the CLIs installed here. */
+async function availableModels(): Promise<AgentModel[]> {
+  return [
+    ...(findCommand(COMMANDS['claude-code']) ? CLAUDE_MODELS : []),
+    ...(findCommand(COMMANDS.codex) ? await codexModels() : [])
+  ]
 }
 
 /** A short CLI command's output (stdout and stderr), or null when it can't run. */
@@ -411,23 +449,22 @@ async function clearAgentData(): Promise<void> {
 export function registerAgentHandlers(): void {
   ipcMain.handle('agent:status', () => statuses())
   ipcMain.handle('agent:clear', () => clearAgentData())
-  ipcMain.handle('agent:providers', () =>
-    AGENT_PROVIDERS.filter((provider) => findCommand(COMMANDS[provider]) !== null)
-  )
+  ipcMain.handle('agent:models', () => availableModels())
   ipcMain.on(
     'agent:ask',
-    (e, id: unknown, provider: unknown, conversationId: unknown, question: unknown) => {
+    (e, id: unknown, model: unknown, conversationId: unknown, question: unknown) => {
       const doc = senderDoc(e)
+      const choice = parseAgentModel(model)
       if (
         !doc ||
         typeof id !== 'string' ||
-        !isAgentProvider(provider) ||
+        !choice ||
         typeof conversationId !== 'string' ||
         typeof question !== 'string' ||
         !question.trim()
       )
         return
-      void ask(doc, id, provider, conversationId, question)
+      void ask(doc, id, choice, conversationId, question)
     }
   )
   ipcMain.on('agent:stop', (_e, id: unknown) => {
