@@ -13,7 +13,7 @@ import { Select } from './ui/Controls'
 import { CloseIcon, FolderIcon, PlusIcon } from './ui/Icons'
 
 /** Width of the panel beside the document. */
-export const AGENT_PANEL_WIDTH = 400
+export const AGENT_PANEL_WIDTH = 460
 
 /** "Today 2:56 AM"; the date instead of "today" for an older conversation. */
 function when(time: number, language: string): string {

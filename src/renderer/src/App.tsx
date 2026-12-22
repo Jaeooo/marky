@@ -45,7 +45,7 @@ import Sidebar, {
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
 const SIDEBAR_WIDTH_KEY = 'marky.sidebarWidth'
 const FOLDER_KEY = 'marky.folder'
-const DEFAULT_SIDEBAR_WIDTH = 224
+const DEFAULT_SIDEBAR_WIDTH = 200
 
 interface OpenFile {
   path: string
