@@ -338,11 +338,15 @@ const api = {
   agentAsk: (request: AgentRequest): void => ipcRenderer.send('agent:ask', request),
   /** The open document's saved conversation. */
   agentChat: (): Promise<AgentChat> => ipcRenderer.invoke('agent:chat'),
-  onAgentCleared: (cb: () => void): Unsubscribe => {
-    const listener = (): void => cb()
-    ipcRenderer.on('agent:cleared', listener)
-    return () => ipcRenderer.removeListener('agent:cleared', listener)
+  /** Another conversation is open; `focus` when this document's question box gets the keys. */
+  onAgentChatChanged: (cb: (focus: boolean) => void): Unsubscribe => {
+    const listener = (_e: unknown, focus: boolean): void => cb(focus)
+    ipcRenderer.on('agent:chat-changed', listener)
+    return () => ipcRenderer.removeListener('agent:chat-changed', listener)
   },
+  newChat: (): void => ipcRenderer.send('agent:new-chat'),
+  /** The list of this document's conversations, as a menu at this point of the window. */
+  showChatMenu: (x: number, y: number): void => ipcRenderer.send('agent:chat-menu', x, y),
   /** "Ask About Selection" in the context menu. */
   onAgentQuote: (cb: (text: string) => void): Unsubscribe => {
     const listener = (_e: unknown, text: string): void => cb(text)

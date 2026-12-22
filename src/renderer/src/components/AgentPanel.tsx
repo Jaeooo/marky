@@ -8,9 +8,10 @@ import {
 } from '../../../shared/agent'
 import AgentMessage from './AgentMessage'
 import AgentModelLabel from './AgentModelLabel'
+import ChatTitle from './ChatTitle'
 import { IconButton } from './ui'
 import { Select } from './ui/Controls'
-import { CloseIcon, FolderIcon, PlusIcon } from './ui/Icons'
+import { CloseIcon, FolderIcon } from './ui/Icons'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 460
@@ -64,8 +65,6 @@ export default function AgentPanel({
   const [model, setModel] = useState<AgentModel | null>(null)
   // Null until main has sent the saved conversation.
   const [messages, setMessages] = useState<Message[] | null>(null)
-  // The next question replaces the saved conversation.
-  const [fresh, setFresh] = useState(false)
   // The question being answered. The ref is what events are matched against: they can
   // arrive before the state renders.
   const [pending, setPending] = useState<string | null>(null)
@@ -111,20 +110,23 @@ export default function AgentPanel({
         setPendingId(null)
       }
     })
-    // Settings deleted the conversations.
-    const offCleared = window.marky.onAgentCleared(() => {
-      setPendingId(null)
-      setMessages([])
+    const load = (): void =>
+      void window.marky.agentChat().then((chat) => {
+        if (!current) return
+        follow.current = true
+        setPendingId(chat.pending)
+        setMessages(chat.messages)
+      })
+    // Another conversation was chosen, or settings deleted them.
+    const offChanged = window.marky.onAgentChatChanged((focus) => {
+      load()
+      if (focus) input.current?.focus({ preventScroll: true })
     })
-    void window.marky.agentChat().then((chat) => {
-      if (!current) return
-      setPendingId(chat.pending)
-      setMessages(chat.messages)
-    })
+    load()
     return () => {
       current = false
       offEvents()
-      offCleared()
+      offChanged()
     }
   }, [])
 
@@ -173,10 +175,8 @@ export default function AgentPanel({
       question,
       quote: quote?.text,
       section: section(),
-      fresh,
       folder: scope
     })
-    setFresh(false)
     onQuoteDone()
   }
   const placeholder = scope
@@ -200,10 +200,8 @@ export default function AgentPanel({
           beside the window controls. No close button: the toolbar's Ask button and Ctrl+E
           close the panel. */}
       {!window.marky.tabbed && (
-        <div className="flex h-10 shrink-0 items-center px-3">
-          <span className="min-w-0 flex-1 truncate text-ui-body text-ink">
-            {title || t('agent.newSession')}
-          </span>
+        <div className="flex h-10 shrink-0 items-center px-2">
+          <ChatTitle title={title} />
         </div>
       )}
 
@@ -314,18 +312,6 @@ export default function AgentPanel({
               onClick={() => setSearchFolder(!searchFolder)}
             >
               <FolderIcon />
-            </IconButton>
-          )}
-          {messages && messages.length > 0 && !pending && (
-            <IconButton
-              label={t('agent.newChat')}
-              onClick={() => {
-                setMessages([])
-                setFresh(true)
-                input.current?.focus()
-              }}
-            >
-              <PlusIcon />
             </IconButton>
           )}
           <span className="flex-1" />

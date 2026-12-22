@@ -252,6 +252,20 @@ export function AskIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function NewChatIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M8 2.75H4.25a1.5 1.5 0 0 0-1.5 1.5v7.5a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.5-1.5V8M6.25 9.75l.4-2 5.5-5.5 1.6 1.6-5.5 5.5Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function BookmarkPlusIcon(props: IconProps): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

@@ -55,8 +55,6 @@ export interface AgentRequest {
   quote?: string
   /** The heading the reader is under. */
   section?: string
-  /** Start the document's conversation over. */
-  fresh?: boolean
   /** Let the model search this folder's documents too (Claude Code only). */
   folder?: string
 }
@@ -82,7 +80,6 @@ export function parseAgentRequest(value: unknown): AgentRequest | null {
     question,
     quote: typeof quote === 'string' && quote ? quote.slice(0, AGENT_QUOTE_LIMIT) : undefined,
     section: typeof section === 'string' && section ? section.slice(0, 200) : undefined,
-    fresh: request.fresh === true,
     folder: typeof folder === 'string' && folder ? folder : undefined
   }
 }

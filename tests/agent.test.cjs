@@ -9,6 +9,7 @@ const electron = { app: { getPath: () => tmpdir() }, ipcMain: {} }
 const stubs = {
   electron,
   './folder-text': {},
+  './chats': { Chats: class {} },
   './library': { readingPositions: { get: () => undefined } },
   './docs': { PDF_EXT: /\.pdf$/i, openDocs: new Map(), senderDoc: () => undefined }
 }

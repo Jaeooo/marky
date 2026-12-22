@@ -316,7 +316,7 @@
       "not-logged-in": "먼저 {{name}}에 로그인해 주세요. 터미널에서 한 번 실행해 로그인하면 돼요.",
       "no-document": "이 파일에는 질문할 텍스트가 없어요.",
       "failed": "{{name}}가 답하지 못했어요. 다시 시도해 주세요.",
-      "busy": "다른 탭에서 이 문서에 대해 이미 답하고 있어요."
+      "busy": "이 문서의 다른 질문에 아직 답하고 있어요."
     },
     "workedSeconds": "{{seconds}}초 동안 작업",
     "workedMinutes": "{{minutes}}분 {{seconds}}초 동안 작업",
@@ -331,7 +331,6 @@
       "file": "{{detail}} 읽기",
       "folder": "폴더 문서 {{detail}}개 준비"
     },
-    "newChat": "새 대화 (질문을 보내면 지금 대화를 대신해요)",
     "removeQuote": "선택한 글 빼기",
     "quick": {
       "explain": "설명",

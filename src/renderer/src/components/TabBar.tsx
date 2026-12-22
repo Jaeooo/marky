@@ -1,3 +1,4 @@
+import ChatTitle from './ChatTitle'
 import {
   useCallback,
   useEffect,
@@ -78,11 +79,16 @@ export default function TabBar(): JSX.Element {
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
-  const titleRef = useRef<HTMLSpanElement>(null)
+  const titleRef = useRef<HTMLDivElement>(null)
   const moveEdges = useCallback((edges: PanelEdges, startedAt: number | null) => {
     slideStyle(leftRef.current, { minWidth: `${edges.left}px` }, startedAt)
     slideStyle(rightRef.current, { minWidth: `${edges.right}px` }, startedAt)
-    slideStyle(titleRef.current, { opacity: edges.right ? '1' : '0' }, startedAt)
+    slideStyle(
+      titleRef.current,
+      // Hidden too, so its buttons leave the tab order with the panel closed.
+      { opacity: edges.right ? '1' : '0', visibility: edges.right ? 'visible' : 'hidden' },
+      startedAt
+    )
     slideStyle(
       bandRef.current,
       {
@@ -265,12 +271,13 @@ export default function TabBar(): JSX.Element {
         {/* The agent panel's conversation title, in the top row above the panel. Out of the
             column's sizing (zero width, it takes only the room left of the window controls
             and clips there), and it fades with the panel's slide. */}
-        <span
+        <div
           ref={titleRef}
-          className="pointer-events-none flex w-0 flex-1 items-center overflow-hidden pl-3 text-ui-body text-ink opacity-0"
+          className="invisible flex w-0 flex-1 items-center overflow-hidden pl-1 pr-1 opacity-0"
+          data-titlebar
         >
-          <span className="truncate">{state?.chatTitle || t('agent.newSession')}</span>
-        </span>
+          <ChatTitle title={state?.chatTitle ?? ''} style={noDrag} />
+        </div>
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowControls
             maximized={Boolean(state?.maximized)}

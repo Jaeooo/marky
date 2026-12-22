@@ -99,7 +99,7 @@ import {
   outputDocument,
   registerDocumentOutputHandlers
 } from './document-output'
-import { registerAgentHandlers } from './agent'
+import { openChat, registerAgentHandlers, showChatMenu } from './agent'
 import type { DocumentOutputAction } from '../shared/document-output'
 
 // The app was called Marky; keep reading settings, recents and positions from there.
@@ -867,6 +867,17 @@ app.whenReady().then(() => {
       close: () => win.close(),
       focusDocument: () => activeDoc(win)?.focus()
     })
+  })
+  // The Ask panel's title and new-chat button: in the tab bar on Windows, else in the page.
+  ipcMain.on('agent:new-chat', (e) => {
+    const doc = senderDoc(e) ?? activeDoc(senderTabBar(e))
+    if (doc) openChat(doc)
+  })
+  ipcMain.on('agent:chat-menu', (e, x: unknown, y: unknown) => {
+    const doc = senderDoc(e) ?? activeDoc(senderTabBar(e))
+    const win = doc && docWindows.get(doc)
+    if (doc && win && Number.isFinite(x) && Number.isFinite(y))
+      showChatMenu(win, doc, { x: x as number, y: y as number }, t('agent.newSession'))
   })
   ipcMain.on('tabs:menu', (e, x: unknown, y: unknown) => {
     const win = senderTabBar(e)

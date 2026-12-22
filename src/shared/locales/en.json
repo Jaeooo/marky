@@ -319,7 +319,7 @@
       "not-logged-in": "Sign in to {{name}} first: run it once in a terminal and log in.",
       "no-document": "This file has no text to ask about.",
       "failed": "{{name}} couldn't answer. Try again.",
-      "busy": "This document is already being asked about in another tab."
+      "busy": "Another question about this document is still being answered."
     },
     "workedSeconds": "Worked for {{seconds}}s",
     "workedMinutes": "Worked for {{minutes}}m {{seconds}}s",
@@ -334,7 +334,6 @@
       "file": "Read {{detail}}",
       "folder": "Prepared {{detail}} files from the folder"
     },
-    "newChat": "New chat (replaces this one once you ask)",
     "removeQuote": "Remove selection",
     "quick": {
       "explain": "Explain",
