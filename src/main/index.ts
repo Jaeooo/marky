@@ -332,6 +332,8 @@ function webPreferences(role: 'document' | 'tab-bar', settingsTab = false): WebP
     // before its first paint and never flashes the wrong one.
     additionalArguments: [
       `--app-locale=${i18n.language}`,
+      // Likewise the theme: a new tab's first frame is already dark in the dark theme.
+      ...(nativeTheme.shouldUseDarkColors ? ['--app-dark'] : []),
       ...(role === 'tab-bar' ? ['--tab-bar'] : TABBED ? ['--tabbed'] : []),
       ...(settingsTab ? ['--settings-tab'] : [])
     ]

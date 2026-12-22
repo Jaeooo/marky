@@ -63,6 +63,20 @@ export type TabCommand =
 const locale =
   process.argv.find((a) => a.startsWith('--app-locale='))?.slice('--app-locale='.length) ?? 'en'
 
+// The theme main had when it made this page, on the root before the first paint; the
+// renderer's theme state takes over from there. The preload usually runs before the root
+// element exists, so it is marked as soon as the parser adds it.
+if (process.argv.includes('--app-dark')) {
+  const mark = (): boolean => {
+    document.documentElement?.classList.add('dark')
+    return document.documentElement !== null
+  }
+  if (!mark()) {
+    const observer = new MutationObserver(() => mark() && observer.disconnect())
+    observer.observe(document, { childList: true })
+  }
+}
+
 const api = {
   /** Initial UI language ('en' | 'ko'), resolved from saved settings and the OS locale. */
   locale,

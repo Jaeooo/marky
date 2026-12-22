@@ -914,17 +914,20 @@ export default function App(): JSX.Element {
             onToggleSettings={() => setSettingsOpen(false)}
           />
           <Suspense fallback={null}>
-            <SettingsPage
-              settings={settings}
-              sidebarOpen={sidebarOpen}
-              onChange={async (patch) => applySettings(await window.marky.updateSettings(patch))}
-              onReset={async () => {
-                const restored = await window.marky.resetSettings()
-                if (restored) applySettings(restored)
-              }}
-              onSidebarChange={setSidebarOpen}
-              onClose={() => setSettingsOpen(false)}
-            />
+            {/* Not before the saved settings arrive, or the controls flash their defaults. */}
+            {settings !== DEFAULT_SETTINGS && (
+              <SettingsPage
+                settings={settings}
+                sidebarOpen={sidebarOpen}
+                onChange={async (patch) => applySettings(await window.marky.updateSettings(patch))}
+                onReset={async () => {
+                  const restored = await window.marky.resetSettings()
+                  if (restored) applySettings(restored)
+                }}
+                onSidebarChange={setSidebarOpen}
+                onClose={() => setSettingsOpen(false)}
+              />
+            )}
           </Suspense>
         </div>
       )}

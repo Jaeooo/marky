@@ -20,11 +20,13 @@ export default function AISettings(): JSX.Element {
   const [preferred, setPreferred] = useState(() => localStorage.getItem(AGENT_PROVIDER_KEY))
   const [cleared, setCleared] = useState<'busy' | 'done' | null>(null)
 
-  const check = (): void => {
-    setStatuses(null)
-    void window.marky.agentStatus().then(setStatuses)
-  }
-  useEffect(check, [])
+  // Checked on opening and whenever the window comes back, e.g. after signing in in a terminal.
+  useEffect(() => {
+    const check = (): void => void window.marky.agentStatus().then(setStatuses)
+    check()
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
+  }, [])
 
   const ready = statuses?.filter((s) => s.installed && s.signedIn) ?? []
   const fallback = ready[0]?.provider ?? ''
@@ -67,9 +69,6 @@ export default function AISettings(): JSX.Element {
           {statuses === null && (
             <p className="text-ui-caption text-muted">{t('settings.ai.checking')}</p>
           )}
-          <Button variant="secondary" size="sm" disabled={statuses === null} onClick={check}>
-            {t('settings.ai.checkAgain')}
-          </Button>
         </div>
       </SettingsSection>
 

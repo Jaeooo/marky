@@ -265,7 +265,6 @@
       "signedOut": "Signed out",
       "notInstalled": "Not installed",
       "checking": "Checking…",
-      "checkAgain": "Check again",
       "installHint": "Install {{name}} on this computer to use it in the Ask panel.",
       "loginHint": "Run \"{{command}}\" in a terminal to sign in.",
       "default": "Model",

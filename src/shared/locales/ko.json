@@ -262,7 +262,6 @@
       "signedOut": "로그인 필요",
       "notInstalled": "설치 안 됨",
       "checking": "확인하는 중…",
-      "checkAgain": "다시 확인",
       "installHint": "이 컴퓨터에 {{name}}를 설치하면 질문하기 패널에서 쓸 수 있어요.",
       "loginHint": "터미널에서 \"{{command}}\"를 실행해 로그인하세요.",
       "default": "모델",
