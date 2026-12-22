@@ -99,6 +99,7 @@ import {
   outputDocument,
   registerDocumentOutputHandlers
 } from './document-output'
+import { registerAgentHandlers } from './agent'
 import type { DocumentOutputAction } from '../shared/document-output'
 
 // The app was called Marky; keep reading settings, recents and positions from there.
@@ -676,6 +677,7 @@ app.whenReady().then(() => {
   })
   rebuildMenu()
   registerDocumentOutputHandlers()
+  registerAgentHandlers()
   registerSettingsResetHandler({
     updateSettings,
     broadcast,

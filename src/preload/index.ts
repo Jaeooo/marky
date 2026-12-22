@@ -10,6 +10,7 @@ import type { Highlight, NewHighlight } from '../shared/highlight'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
+import type { AgentEvent, AgentProvider } from '../shared/agent'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 export type { RecentEntry } from '../shared/recent-files'
 
@@ -314,6 +315,17 @@ const api = {
     const listener = (): void => cb()
     ipcRenderer.on('agent:toggle', listener)
     return () => ipcRenderer.removeListener('agent:toggle', listener)
+  },
+  /** The Ask panel's models that are installed on this computer. */
+  agentProviders: (): Promise<AgentProvider[]> => ipcRenderer.invoke('agent:providers'),
+  /** Ask about this tab's document; the answer streams back through onAgentEvent. */
+  agentAsk: (id: string, provider: AgentProvider, conversationId: string, question: string): void =>
+    ipcRenderer.send('agent:ask', id, provider, conversationId, question),
+  agentStop: (id: string): void => ipcRenderer.send('agent:stop', id),
+  onAgentEvent: (cb: (event: AgentEvent) => void): Unsubscribe => {
+    const listener = (_e: unknown, event: AgentEvent): void => cb(event)
+    ipcRenderer.on('agent:event', listener)
+    return () => ipcRenderer.removeListener('agent:event', listener)
   },
   onDocumentZoom: (cb: (action: ZoomAction) => void): Unsubscribe => {
     const listener = (_e: unknown, action: ZoomAction): void => cb(action)

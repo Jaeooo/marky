@@ -287,7 +287,16 @@
     "title": "질문하기",
     "newSession": "새 대화",
     "placeholder": "이 문서에 대해 질문하기",
-    "notConnected": "모델을 연결하면 보낼 수 있어요",
-    "send": "보내기"
+    "notConnected": "Claude Code나 Codex를 설치하고 로그인하면 쓸 수 있어요",
+    "send": "보내기",
+    "model": "모델",
+    "stop": "멈추기",
+    "thinking": "문서를 읽는 중…",
+    "error": {
+      "not-installed": "이 컴퓨터에 {{name}}가 설치되어 있지 않아요.",
+      "not-logged-in": "먼저 {{name}}에 로그인해 주세요. 터미널에서 한 번 실행해 로그인하면 돼요.",
+      "no-document": "이 파일에는 질문할 텍스트가 없어요.",
+      "failed": "{{name}}가 답하지 못했어요. 다시 시도해 주세요."
+    }
   }
 }

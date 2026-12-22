@@ -290,7 +290,16 @@
     "title": "Ask",
     "newSession": "New chat",
     "placeholder": "Ask about this document",
-    "notConnected": "Connect a model to send",
-    "send": "Send"
+    "notConnected": "Install Claude Code or Codex and sign in to it",
+    "send": "Send",
+    "model": "Model",
+    "stop": "Stop",
+    "thinking": "Reading the document…",
+    "error": {
+      "not-installed": "{{name}} isn't installed on this computer.",
+      "not-logged-in": "Sign in to {{name}} first: run it once in a terminal and log in.",
+      "no-document": "This file has no text to ask about.",
+      "failed": "{{name}} couldn't answer. Try again."
+    }
   }
 }

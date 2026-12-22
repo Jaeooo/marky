@@ -1,18 +1,87 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  AGENT_PROVIDER_NAMES,
+  type AgentErrorCode,
+  type AgentProvider
+} from '../../../shared/agent'
+import { Select } from './ui/Controls'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 340
 
+const PROVIDER_KEY = 'muni.agent.provider'
+
+interface Message {
+  role: 'user' | 'assistant'
+  text: string
+  error?: AgentErrorCode
+}
+
 /**
- * The right-hand panel for asking a model about the open document. Layout only for now:
- * no model is connected, so sending is off and the panel says so.
+ * The right-hand panel for asking a model about the open document. The model is the user's
+ * own Claude Code or Codex, run by main with their existing sign-in.
  */
 export default function AgentPanel(): JSX.Element {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
-  // shortcut: no model can be connected yet, so nothing can be sent; replace with the connection state.
-  const connected = false
+  const [providers, setProviders] = useState<AgentProvider[]>([])
+  const [provider, setProvider] = useState<AgentProvider | null>(null)
+  const [messages, setMessages] = useState<Message[]>([])
+  // The question being answered, so its stream can be stopped and its events matched.
+  const [pending, setPending] = useState<string | null>(null)
+  // One conversation per panel; main keeps its history.
+  const [conversationId] = useState(() => crypto.randomUUID())
+  const list = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    void window.marky.agentProviders().then((found) => {
+      setProviders(found)
+      const saved = localStorage.getItem(PROVIDER_KEY) as AgentProvider | null
+      setProvider(saved && found.includes(saved) ? saved : (found[0] ?? null))
+    })
+  }, [])
+
+  useEffect(
+    () =>
+      window.marky.onAgentEvent((event) => {
+        if (event.id !== pending) return
+        if (event.type === 'delta')
+          setMessages((all) => {
+            const last = all[all.length - 1]
+            return [...all.slice(0, -1), { ...last, text: last.text + event.text }]
+          })
+        else {
+          if (event.type === 'error')
+            setMessages((all) => [
+              ...all.slice(0, -1),
+              { ...all[all.length - 1], error: event.code }
+            ])
+          setPending(null)
+        }
+      }),
+    [pending]
+  )
+
+  useEffect(() => {
+    list.current?.scrollTo({ top: list.current.scrollHeight })
+  }, [messages])
+
+  const send = (): void => {
+    const question = draft.trim()
+    if (!question || !provider || pending) return
+    const id = crypto.randomUUID()
+    setPending(id)
+    setMessages((all) => [
+      ...all,
+      { role: 'user', text: question },
+      { role: 'assistant', text: '' }
+    ])
+    setDraft('')
+    window.marky.agentAsk(id, provider, conversationId, question)
+  }
+
+  const providerName = provider ? AGENT_PROVIDER_NAMES[provider] : ''
 
   return (
     <aside
@@ -35,11 +104,40 @@ export default function AgentPanel(): JSX.Element {
       )}
 
       {/* Empty until there are messages: the composer's placeholder is the only prompt. */}
-      <div className="min-h-0 flex-1 overflow-y-auto" />
+      <div
+        ref={list}
+        aria-live="polite"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3"
+      >
+        {messages.map((message, i) =>
+          message.role === 'user' ? (
+            <p
+              key={i}
+              className="max-w-[85%] self-end whitespace-pre-wrap rounded-xl bg-ink/[0.06] px-3 py-2 text-ink"
+            >
+              {message.text}
+            </p>
+          ) : (
+            // shortcut: answers show as plain text; render their Markdown once users ask for it.
+            <div key={i} className="whitespace-pre-wrap text-ink">
+              {message.text ||
+                (message.error ? null : <span className="text-muted">{t('agent.thinking')}</span>)}
+              {message.error && (
+                <p className="text-ui-caption text-danger">
+                  {t(`agent.error.${message.error}`, { name: providerName })}
+                </p>
+              )}
+            </div>
+          )
+        )}
+      </div>
 
       <form
         className="m-3 mt-0 flex flex-col gap-2 rounded-xl border border-control-line/50 bg-ink/[0.03] p-2 focus-within:border-control-line"
-        onSubmit={(e) => e.preventDefault()}
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
       >
         <textarea
           value={draft}
@@ -49,21 +147,51 @@ export default function AgentPanel(): JSX.Element {
           onChange={(e) => setDraft(e.currentTarget.value)}
           onKeyDown={(e) => {
             // Enter sends, Shift+Enter starts a new line, as in chat apps.
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) e.preventDefault()
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              send()
+            }
           }}
           className="resize-none bg-transparent px-1 text-ui-body text-ink outline-none placeholder:text-muted"
         />
-        <div className="flex items-center justify-between">
-          <span className="px-1 text-ui-caption text-muted">
-            {connected ? '' : t('agent.notConnected')}
-          </span>
-          <button
-            type="submit"
-            disabled={!connected || !draft.trim()}
-            className="rounded-field bg-ink px-3 py-1 text-ui-caption font-medium text-canvas disabled:opacity-30"
-          >
-            {t('agent.send')}
-          </button>
+        <div className="flex items-center justify-between gap-2">
+          {provider ? (
+            <Select
+              className="min-w-0"
+              aria-label={t('agent.model')}
+              value={provider}
+              disabled={pending !== null}
+              onChange={(e) => {
+                setProvider(e.target.value as AgentProvider)
+                localStorage.setItem(PROVIDER_KEY, e.target.value)
+              }}
+            >
+              {providers.map((p) => (
+                <option key={p} value={p}>
+                  {AGENT_PROVIDER_NAMES[p]}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <span className="px-1 text-ui-caption text-muted">{t('agent.notConnected')}</span>
+          )}
+          {pending ? (
+            <button
+              type="button"
+              onClick={() => window.marky.agentStop(pending)}
+              className="shrink-0 rounded-field border border-control-line px-3 py-1 text-ui-caption font-medium text-ink"
+            >
+              {t('agent.stop')}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!provider || !draft.trim()}
+              className="shrink-0 rounded-field bg-ink px-3 py-1 text-ui-caption font-medium text-canvas disabled:opacity-30"
+            >
+              {t('agent.send')}
+            </button>
+          )}
         </div>
       </form>
     </aside>
