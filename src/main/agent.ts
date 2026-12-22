@@ -148,7 +148,8 @@ async function askClaude(
     : 'Its text is ./document.txt.'
   const args = [
     '-p',
-    // No CLAUDE.md, hooks, plugins, skills or MCP servers from the user's own setup.
+    // No CLAUDE.md, hooks, plugins, skills or MCP servers from the user's own setup. (The
+    // init event still lists installed plugins; a check found their hooks recorded nothing.)
     '--safe-mode',
     '--strict-mcp-config',
     '--disable-slash-commands',
@@ -156,6 +157,9 @@ async function askClaude(
     // can't run commands or read other files.
     '--tools',
     'Read,Grep',
+    // Deny anything not allowed, even when the user's settings bypass permissions.
+    '--permission-mode',
+    'dontAsk',
     '--system-prompt',
     `${SYSTEM}\n${where} Search and read the parts you need. Don't describe your reading; answer.`,
     '--output-format',
@@ -195,13 +199,16 @@ async function askClaude(
     }
     if (event.type === 'result' && event.is_error) error = event.result ?? 'error'
   })
-  conversation.started = true
-  // Kept for Codex, should the user switch to it mid-conversation.
-  conversation.turns.push({ role: 'user', text: question }, { role: 'assistant', text: answer })
   if (error !== null || code !== 0) {
+    // The session may not exist or may be half-written: the next question starts a new one.
+    conversation.sessionId = randomUUID()
+    conversation.started = false
     const detail = error ?? stderr
     fail(LOGIN.test(detail) ? 'not-logged-in' : 'failed', detail.slice(0, 500))
   }
+  conversation.started = true
+  // Kept for Codex, should the user switch to it mid-conversation.
+  conversation.turns.push({ role: 'user', text: question }, { role: 'assistant', text: answer })
 }
 
 async function askCodex(
