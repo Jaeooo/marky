@@ -180,7 +180,8 @@
     "unpinRecent": "고정 해제",
     "removeRecent": "최근 목록에서 제거",
     "twoPages": "두 페이지씩 보기",
-    "continuous": "연속 스크롤"
+    "continuous": "연속 스크롤",
+    "ask": "선택한 부분 질문하기"
   },
   "settings": {
     "title": "설정",
@@ -268,7 +269,7 @@
       "defaultHint": "새로 여는 질문하기 패널이 이 모델을 씁니다. 연결된 모델만 나와요.",
       "none": "연결된 모델 없음",
       "clear": "질문 데이터",
-      "clearHint": "질문한 문서의 사본과 모델이 저장한 대화 기록입니다.",
+      "clearHint": "나눈 대화와 질문한 문서의 사본입니다.",
       "cleared": "삭제했어요.",
       "clearAction": "삭제"
     }
@@ -314,7 +315,8 @@
       "not-installed": "이 컴퓨터에 {{name}}가 설치되어 있지 않아요.",
       "not-logged-in": "먼저 {{name}}에 로그인해 주세요. 터미널에서 한 번 실행해 로그인하면 돼요.",
       "no-document": "이 파일에는 질문할 텍스트가 없어요.",
-      "failed": "{{name}}가 답하지 못했어요. 다시 시도해 주세요."
+      "failed": "{{name}}가 답하지 못했어요. 다시 시도해 주세요.",
+      "busy": "다른 탭에서 이 문서에 대해 이미 답하고 있어요."
     },
     "workedSeconds": "{{seconds}}초 동안 작업",
     "workedMinutes": "{{minutes}}분 {{seconds}}초 동안 작업",
@@ -326,6 +328,16 @@
       "searchAll": "문서 검색",
       "read": "{{detail}}줄 읽기",
       "readAll": "문서 읽기"
+    },
+    "newChat": "새 대화 (질문을 보내면 지금 대화를 대신해요)",
+    "removeQuote": "선택한 글 빼기",
+    "quick": {
+      "explain": "설명",
+      "translate": "번역",
+      "summarize": "요약",
+      "explainPrompt": "이 부분을 쉽게 설명해줘.",
+      "translatePrompt": "이 부분을 한국어로 번역해줘. 이미 한국어라면 영어로 번역해줘.",
+      "summarizePrompt": "이 부분을 요약해줘."
     }
   }
 }

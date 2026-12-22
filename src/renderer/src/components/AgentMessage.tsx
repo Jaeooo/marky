@@ -1,27 +1,24 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AgentErrorCode, AgentStep } from '../../../shared/agent'
+import {
+  AGENT_PROVIDER_NAMES,
+  type AgentAnswer as Answer,
+  type AgentStep
+} from '../../../shared/agent'
 import { IconButton } from './ui'
 import { CheckIcon, ChevronLeftIcon, CopyIcon } from './ui/Icons'
 
 // The Markdown renderer is large; load it with the first answer.
 const AgentAnswer = lazy(() => import('./AgentAnswer'))
 
-export interface Answer {
-  role: 'assistant'
-  text: string
-  /** What the model searched for and read on the way. */
-  steps: AgentStep[]
-  startedAt: number
-  /** Unset while the answer is being written. */
-  endedAt?: number
-  error?: AgentErrorCode
-  /** Who answered, for error messages. */
-  providerName: string
-}
-
 /** One answer: how long it took (opens to show the steps), the text, then copy and time. */
-export default function AgentMessage({ answer }: { answer: Answer }): JSX.Element {
+export default function AgentMessage({
+  answer,
+  onPage
+}: {
+  answer: Answer
+  onPage?: (page: number) => void
+}): JSX.Element {
   const { t, i18n } = useTranslation()
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -66,11 +63,13 @@ export default function AgentMessage({ answer }: { answer: Answer }): JSX.Elemen
       )}
       {text && (
         <Suspense fallback={<div className="whitespace-pre-wrap">{text}</div>}>
-          <AgentAnswer text={text} />
+          <AgentAnswer text={text} onPage={onPage} />
         </Suspense>
       )}
       {error && (
-        <p className="text-danger">{t(`agent.error.${error}`, { name: answer.providerName })}</p>
+        <p className="text-danger">
+          {t(`agent.error.${error}`, { name: AGENT_PROVIDER_NAMES[answer.provider] })}
+        </p>
       )}
       {endedAt && text && (
         <div className="-ml-1.5 flex items-center gap-1.5 text-ui-caption text-muted">

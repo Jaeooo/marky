@@ -115,6 +115,8 @@ if (TABBED) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWin
 const pendingOpenPaths: string[] = []
 /** Where each document's card sits, by webContents id; Windows' tab bar lines up with it. */
 const panelEdges = new Map<number, PanelEdges>()
+/** Each document's Ask conversation title, for the tab bar. */
+const chatTitles = new Map<number, string>()
 const NO_EDGES: PanelEdges = { left: 0, right: 0 }
 
 // ─── opening files ──────────────────────────────────────────────────────────
@@ -462,6 +464,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     forgetDoc(id)
     documentViews.delete(id)
     panelEdges.delete(id)
+    chatTitles.delete(id)
     readyDocs.delete(id)
     pendingFiles.delete(id)
     pendingSettings.delete(id)
@@ -535,7 +538,8 @@ initTabs({
   }),
   activeInfo: (doc) => ({
     navigation: navigationState(doc),
-    edges: panelEdges.get(doc.id) ?? NO_EDGES
+    edges: panelEdges.get(doc.id) ?? NO_EDGES,
+    chatTitle: chatTitles.get(doc.id) ?? ''
   }),
   activated: syncDocumentMenu
 })
@@ -756,6 +760,12 @@ app.whenReady().then(() => {
     const win = docWindows.get(doc)
     if (TABBED && win && activeDoc(win) === doc)
       win.webContents.send('tabs:panel-edges', clean, startedAt)
+  })
+  ipcMain.on('document:chat-title', (e, title: unknown) => {
+    const doc = senderDoc(e)
+    if (!doc || typeof title !== 'string' || chatTitles.get(doc.id) === title) return
+    chatTitles.set(doc.id, title.slice(0, 200))
+    syncTabs(docWindows.get(doc))
   })
   ipcMain.on('document:view-state', (e, state: DocumentViewState) => {
     const doc = senderDoc(e)

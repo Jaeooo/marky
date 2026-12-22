@@ -7,12 +7,78 @@ export const AGENT_PROVIDER_NAMES: Record<AgentProvider, string> = {
   codex: 'Codex'
 }
 
-export type AgentErrorCode = 'not-installed' | 'not-logged-in' | 'no-document' | 'failed'
+export type AgentErrorCode = 'not-installed' | 'not-logged-in' | 'no-document' | 'busy' | 'failed'
 
 /** Something the model did before answering; the detail is what it searched or which lines it read. */
 export interface AgentStep {
   kind: 'search' | 'read'
   detail?: string
+}
+
+export interface AgentQuestion {
+  role: 'user'
+  text: string
+  askedAt: number
+  /** Text selected in the document that the question is about. */
+  quote?: string
+}
+
+export interface AgentAnswer {
+  role: 'assistant'
+  text: string
+  /** What the model searched for and read on the way. */
+  steps: AgentStep[]
+  startedAt: number
+  /** Unset while the answer is being written. */
+  endedAt?: number
+  error?: AgentErrorCode
+  /** Who answered, for error messages. */
+  provider: AgentProvider
+}
+
+export type AgentMessage = AgentQuestion | AgentAnswer
+
+/** The open document's conversation, and the id of the question still being answered. */
+export interface AgentChat {
+  messages: AgentMessage[]
+  pending: string | null
+}
+
+export interface AgentRequest {
+  id: string
+  /** An AgentModel's value. */
+  model: string
+  question: string
+  quote?: string
+  /** The heading the reader is under. */
+  section?: string
+  /** Start the document's conversation over. */
+  fresh?: boolean
+}
+
+/** Most characters of a selection sent with a question. */
+export const AGENT_QUOTE_LIMIT = 8000
+
+/** A question from the renderer, or null when it isn't one. */
+export function parseAgentRequest(value: unknown): AgentRequest | null {
+  const request = value as Partial<AgentRequest> | null
+  if (
+    !request ||
+    typeof request.id !== 'string' ||
+    typeof request.model !== 'string' ||
+    typeof request.question !== 'string' ||
+    !request.question.trim()
+  )
+    return null
+  const { id, model, question, quote, section } = request
+  return {
+    id,
+    model,
+    question,
+    quote: typeof quote === 'string' && quote ? quote.slice(0, AGENT_QUOTE_LIMIT) : undefined,
+    section: typeof section === 'string' && section ? section.slice(0, 200) : undefined,
+    fresh: request.fresh === true
+  }
 }
 
 /** What main streams back for one question, tagged with the question's id. */

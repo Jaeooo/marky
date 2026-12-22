@@ -183,7 +183,8 @@
     "unpinRecent": "Unpin File",
     "removeRecent": "Remove from Recent",
     "twoPages": "Two pages at a time",
-    "continuous": "Continuous scroll"
+    "continuous": "Continuous scroll",
+    "ask": "Ask About Selection"
   },
   "settings": {
     "title": "Settings",
@@ -271,7 +272,7 @@
       "defaultHint": "Used by new Ask panels. Only connected models are listed.",
       "none": "None connected",
       "clear": "Question data",
-      "clearHint": "Copies of documents you asked about, and the models' saved conversations.",
+      "clearHint": "Your conversations, and copies of the documents you asked about.",
       "cleared": "Deleted.",
       "clearAction": "Delete"
     }
@@ -317,7 +318,8 @@
       "not-installed": "{{name}} isn't installed on this computer.",
       "not-logged-in": "Sign in to {{name}} first: run it once in a terminal and log in.",
       "no-document": "This file has no text to ask about.",
-      "failed": "{{name}} couldn't answer. Try again."
+      "failed": "{{name}} couldn't answer. Try again.",
+      "busy": "This document is already being asked about in another tab."
     },
     "workedSeconds": "Worked for {{seconds}}s",
     "workedMinutes": "Worked for {{minutes}}m {{seconds}}s",
@@ -329,6 +331,16 @@
       "searchAll": "Searched the document",
       "read": "Read lines {{detail}}",
       "readAll": "Read the document"
+    },
+    "newChat": "New chat (replaces this one once you ask)",
+    "removeQuote": "Remove selection",
+    "quick": {
+      "explain": "Explain",
+      "translate": "Translate",
+      "summarize": "Summarize",
+      "explainPrompt": "Explain this simply.",
+      "translatePrompt": "Translate this into English. If it is already English, translate it into Korean.",
+      "summarizePrompt": "Summarize this."
     }
   }
 }

@@ -3,6 +3,7 @@ import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'ele
 import type { DocumentViewState, HighlightMenuState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
+import { AGENT_QUOTE_LIMIT } from '../shared/agent'
 
 type Translate = (key: string) => string
 
@@ -68,6 +69,10 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       accelerator: 'CmdOrCtrl+C',
       registerAccelerator: false,
       click: () => clipboard.writeText(selectionText)
+    })
+    items.push({
+      label: t('context.ask'),
+      click: () => contents.send('agent:quote', selectionText.trim().slice(0, AGENT_QUOTE_LIMIT))
     })
   }
   if (highlight?.canAdd) {

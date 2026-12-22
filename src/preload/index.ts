@@ -10,7 +10,7 @@ import type { Highlight, NewHighlight } from '../shared/highlight'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
-import type { AgentEvent, AgentModel, AgentStatus } from '../shared/agent'
+import type { AgentChat, AgentEvent, AgentModel, AgentRequest, AgentStatus } from '../shared/agent'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 export type { RecentEntry } from '../shared/recent-files'
 
@@ -44,6 +44,8 @@ export interface TabsState {
   maximized: boolean
   /** Where the active tab's document card sits: the tab bar lines up with it. */
   edges: PanelEdges
+  /** The Ask panel's conversation; empty for a new one. */
+  chatTitle: string
 }
 
 export type TabCommand =
@@ -333,8 +335,22 @@ const api = {
   /** The Ask panel's models that are installed on this computer. */
   agentModels: (): Promise<AgentModel[]> => ipcRenderer.invoke('agent:models'),
   /** Ask about this tab's document; the answer streams back through onAgentEvent. */
-  agentAsk: (id: string, model: string, conversationId: string, question: string): void =>
-    ipcRenderer.send('agent:ask', id, model, conversationId, question),
+  agentAsk: (request: AgentRequest): void => ipcRenderer.send('agent:ask', request),
+  /** The open document's saved conversation. */
+  agentChat: (): Promise<AgentChat> => ipcRenderer.invoke('agent:chat'),
+  onAgentCleared: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('agent:cleared', listener)
+    return () => ipcRenderer.removeListener('agent:cleared', listener)
+  },
+  /** "Ask About Selection" in the context menu. */
+  onAgentQuote: (cb: (text: string) => void): Unsubscribe => {
+    const listener = (_e: unknown, text: string): void => cb(text)
+    ipcRenderer.on('agent:quote', listener)
+    return () => ipcRenderer.removeListener('agent:quote', listener)
+  },
+  /** The conversation's title, for the Windows tab bar; empty for a new one. */
+  reportChatTitle: (title: string): void => ipcRenderer.send('document:chat-title', title),
   agentStop: (id: string): void => ipcRenderer.send('agent:stop', id),
   /** Whether each model is installed and signed in, for settings. */
   agentStatus: (): Promise<AgentStatus[]> => ipcRenderer.invoke('agent:status'),

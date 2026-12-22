@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AGENT_MODEL_KEY, AGENT_PROVIDER_NAMES, type AgentModel } from '../../../shared/agent'
-import AgentMessage, { type Answer } from './AgentMessage'
+import {
+  AGENT_MODEL_KEY,
+  type AgentAnswer,
+  type AgentMessage as Message,
+  type AgentModel
+} from '../../../shared/agent'
+import AgentMessage from './AgentMessage'
 import AgentModelLabel from './AgentModelLabel'
+import { IconButton } from './ui'
 import { Select } from './ui/Controls'
+import { CloseIcon, PlusIcon } from './ui/Icons'
 
 /** Width of the panel beside the document. */
 export const AGENT_PANEL_WIDTH = 400
-
-interface Question {
-  role: 'user'
-  text: string
-  askedAt: number
-}
 
 /** "Today 2:56 AM"; the date instead of "today" for an older conversation. */
 function when(time: number, language: string): string {
@@ -25,21 +26,48 @@ function when(time: number, language: string): string {
   return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${clock}`
 }
 
+function Quote({ text }: { text: string }): JSX.Element {
+  return (
+    <blockquote className="line-clamp-3 min-w-0 flex-1 whitespace-pre-wrap break-words border-l-2 border-control-line pl-2 text-ui-caption text-muted">
+      {text}
+    </blockquote>
+  )
+}
+
+interface Props {
+  /** Text selected in the document to ask about; a new object each time it is picked. */
+  quote: { text: string } | null
+  onQuoteDone: () => void
+  /** The heading the reader is under, read when a question is sent. */
+  section: () => string
+  /** Jumps to a PDF page an answer cites. */
+  onPage?: (page: number) => void
+}
+
 /**
  * The right-hand panel for asking a model about the open document. The model is the user's
- * own Claude Code or Codex, run by main with their existing sign-in.
+ * own Claude Code or Codex, run by main with their existing sign-in. Main keeps one
+ * conversation per document; App mounts a new panel for each document.
  */
-export default function AgentPanel(): JSX.Element {
+export default function AgentPanel({ quote, onQuoteDone, section, onPage }: Props): JSX.Element {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState('')
   const [models, setModels] = useState<AgentModel[]>([])
   const [model, setModel] = useState<AgentModel | null>(null)
-  const [messages, setMessages] = useState<(Question | Answer)[]>([])
-  // The question being answered, so its stream can be stopped and its events matched.
+  // Null until main has sent the saved conversation.
+  const [messages, setMessages] = useState<Message[] | null>(null)
+  // The next question replaces the saved conversation.
+  const [fresh, setFresh] = useState(false)
+  // The question being answered. The ref is what events are matched against: they can
+  // arrive before the state renders.
   const [pending, setPending] = useState<string | null>(null)
-  // One conversation per panel; main keeps its history.
-  const [conversationId] = useState(() => crypto.randomUUID())
+  const pendingRef = useRef<string | null>(null)
+  const setPendingId = (id: string | null): void => {
+    pendingRef.current = id
+    setPending(id)
+  }
   const list = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
   // Follow the answer as it grows, unless the user has scrolled up to read.
   const follow = useRef(true)
 
@@ -51,50 +79,88 @@ export default function AgentPanel(): JSX.Element {
     })
   }, [])
 
-  useEffect(
-    () =>
-      window.marky.onAgentEvent((event) => {
-        if (event.id !== pending) return
-        const update = (change: (answer: Answer) => Partial<Answer>): void =>
-          setMessages((all) => {
-            const last = all[all.length - 1] as Answer
-            return [...all.slice(0, -1), { ...last, ...change(last) }]
-          })
-        if (event.type === 'delta') update((last) => ({ text: last.text + event.text }))
-        else if (event.type === 'step') update((last) => ({ steps: [...last.steps, event.step] }))
-        else {
-          const endedAt = Date.now()
-          update(() => (event.type === 'error' ? { endedAt, error: event.code } : { endedAt }))
-          setPending(null)
-        }
-      }),
-    [pending]
-  )
-
   useEffect(() => {
+    let current = true
+    const offEvents = window.marky.onAgentEvent((event) => {
+      if (event.id !== pendingRef.current) return
+      const update = (change: (answer: AgentAnswer) => Partial<AgentAnswer>): void =>
+        setMessages((all) => {
+          if (!all?.length) return all
+          const last = all[all.length - 1] as AgentAnswer
+          return [...all.slice(0, -1), { ...last, ...change(last) }]
+        })
+      if (event.type === 'delta') update((last) => ({ text: last.text + event.text }))
+      else if (event.type === 'step') update((last) => ({ steps: [...last.steps, event.step] }))
+      else {
+        const endedAt = Date.now()
+        update(() => (event.type === 'error' ? { endedAt, error: event.code } : { endedAt }))
+        setPendingId(null)
+      }
+    })
+    // Settings deleted the conversations.
+    const offCleared = window.marky.onAgentCleared(() => {
+      setPendingId(null)
+      setMessages([])
+    })
+    void window.marky.agentChat().then((chat) => {
+      if (!current) return
+      setPendingId(chat.pending)
+      setMessages(chat.messages)
+    })
+    return () => {
+      current = false
+      offEvents()
+      offCleared()
+    }
+  }, [])
+
+  // Before paint, so a saved conversation opens at its end.
+  useLayoutEffect(() => {
     if (follow.current) list.current?.scrollTo({ top: list.current.scrollHeight })
   }, [messages])
 
-  const send = (): void => {
-    const question = draft.trim()
-    if (!question || !model || pending) return
+  // The conversation is named after its first question.
+  const first = messages?.[0]
+  const title = first?.role === 'user' ? first.text : ''
+  const loaded = messages !== null
+  useEffect(() => {
+    if (loaded) window.marky.reportChatTitle(title)
+  }, [title, loaded])
+
+  useEffect(() => {
+    if (!quote) return
+    // After the panel has become visible. No scrolling: the panel may still be sliding in.
+    const timer = setTimeout(() => input.current?.focus({ preventScroll: true }), 60)
+    return () => clearTimeout(timer)
+  }, [quote])
+
+  const send = (text: string): void => {
+    const question = text.trim()
+    if (!question || !model || !messages || pending) return
     const id = crypto.randomUUID()
     const now = Date.now()
     follow.current = true
-    setPending(id)
-    setMessages((all) => [
-      ...all,
-      { role: 'user', text: question, askedAt: now },
-      {
-        role: 'assistant',
-        text: '',
-        steps: [],
-        startedAt: now,
-        providerName: AGENT_PROVIDER_NAMES[model.provider]
-      }
+    setPendingId(id)
+    setMessages([
+      ...messages,
+      { role: 'user', text: question, quote: quote?.text, askedAt: now },
+      { role: 'assistant', text: '', steps: [], startedAt: now, provider: model.provider }
     ])
+    window.marky.agentAsk({
+      id,
+      model: model.value,
+      question,
+      quote: quote?.text,
+      section: section(),
+      fresh
+    })
+    setFresh(false)
+    onQuoteDone()
+  }
+  const sendDraft = (): void => {
+    if (!draft.trim() || !model || !messages || pending) return
+    send(draft)
     setDraft('')
-    window.marky.agentAsk(id, model.value, conversationId, question)
   }
 
   return (
@@ -107,12 +173,11 @@ export default function AgentPanel(): JSX.Element {
     >
       {/* The conversation's title. On Windows it sits in the tab bar's top row instead,
           beside the window controls. No close button: the toolbar's Ask button and Ctrl+E
-          close the panel.
-          shortcut: always "New chat" until conversations are kept; then their title. */}
+          close the panel. */}
       {!window.marky.tabbed && (
         <div className="flex h-10 shrink-0 items-center px-3">
           <span className="min-w-0 flex-1 truncate text-ui-body text-ink">
-            {t('agent.newSession')}
+            {title || t('agent.newSession')}
           </span>
         </div>
       )}
@@ -127,21 +192,22 @@ export default function AgentPanel(): JSX.Element {
         }}
         className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4 pt-2"
       >
-        {messages[0]?.role === 'user' && (
+        {first?.role === 'user' && (
           <p className="text-center text-ui-caption text-muted">
-            {when(messages[0].askedAt, i18n.language)}
+            {when(first.askedAt, i18n.language)}
           </p>
         )}
-        {messages.map((message, i) =>
+        {messages?.map((message, i) =>
           message.role === 'user' ? (
-            <p
+            <div
               key={i}
-              className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-sm text-ink"
+              className="flex max-w-[85%] flex-col gap-2 self-end rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-sm text-ink"
             >
-              {message.text}
-            </p>
+              {message.quote && <Quote text={message.quote} />}
+              <p className="whitespace-pre-wrap break-words">{message.text}</p>
+            </div>
           ) : (
-            <AgentMessage key={i} answer={message} />
+            <AgentMessage key={i} answer={message} onPage={onPage} />
           )
         )}
       </div>
@@ -150,10 +216,34 @@ export default function AgentPanel(): JSX.Element {
         className="m-3 mt-0 flex flex-col gap-2 rounded-xl border border-control-line/50 bg-ink/[0.03] p-2 focus-within:border-control-line"
         onSubmit={(e) => {
           e.preventDefault()
-          send()
+          sendDraft()
         }}
       >
+        {quote && (
+          <div className="flex flex-col gap-2 px-1 pt-1">
+            <div className="flex items-start gap-1">
+              <Quote text={quote.text} />
+              <IconButton size="sm" label={t('agent.removeQuote')} onClick={onQuoteDone}>
+                <CloseIcon />
+              </IconButton>
+            </div>
+            <div className="flex gap-1.5">
+              {(['explain', 'translate', 'summarize'] as const).map((action) => (
+                <button
+                  key={action}
+                  type="button"
+                  disabled={!model || !messages || pending !== null}
+                  onClick={() => send(t(`agent.quick.${action}Prompt`))}
+                  className="rounded-full border border-control-line/60 px-2.5 py-0.5 text-ui-caption text-ink hover:bg-ink/[0.06] disabled:opacity-40"
+                >
+                  {t(`agent.quick.${action}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <textarea
+          ref={input}
           value={draft}
           rows={3}
           placeholder={t('agent.placeholder')}
@@ -163,13 +253,13 @@ export default function AgentPanel(): JSX.Element {
             // Enter sends, Shift+Enter starts a new line, as in chat apps.
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault()
-              send()
+              sendDraft()
             }
           }}
           className="resize-none bg-transparent px-1 text-ui-body text-ink outline-none placeholder:text-muted"
         />
         {/* The model list is wider than its button: it grows into the panel, not past its left edge. */}
-        <div className="flex items-center justify-between gap-2 [&_.ui-select-list]:left-0 [&_.ui-select-list]:right-auto">
+        <div className="flex items-center gap-1 [&_.ui-select-list]:left-0 [&_.ui-select-list]:right-auto">
           {model ? (
             <Select
               className="min-w-0"
@@ -190,6 +280,19 @@ export default function AgentPanel(): JSX.Element {
           ) : (
             <span className="px-1 text-ui-caption text-muted">{t('agent.notConnected')}</span>
           )}
+          {messages && messages.length > 0 && !pending && (
+            <IconButton
+              label={t('agent.newChat')}
+              onClick={() => {
+                setMessages([])
+                setFresh(true)
+                input.current?.focus()
+              }}
+            >
+              <PlusIcon />
+            </IconButton>
+          )}
+          <span className="flex-1" />
           {pending ? (
             <button
               type="button"
@@ -201,7 +304,7 @@ export default function AgentPanel(): JSX.Element {
           ) : (
             <button
               type="submit"
-              disabled={!model || !draft.trim()}
+              disabled={!model || !messages || !draft.trim()}
               className="shrink-0 rounded-field bg-ink px-3 py-1 text-ui-caption font-medium text-canvas disabled:opacity-30"
             >
               {t('agent.send')}

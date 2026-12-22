@@ -264,13 +264,12 @@ export default function TabBar(): JSX.Element {
       <div ref={rightRef} className="flex shrink-0 items-stretch justify-end" data-titlebar>
         {/* The agent panel's conversation title, in the top row above the panel. Out of the
             column's sizing (zero width, it takes only the room left of the window controls
-            and clips there), and it fades with the panel's slide.
-            shortcut: always "New chat" until conversations are kept; then their title. */}
+            and clips there), and it fades with the panel's slide. */}
         <span
           ref={titleRef}
-          className="pointer-events-none flex w-0 flex-1 items-center overflow-hidden whitespace-nowrap pl-3 text-ui-body text-ink opacity-0"
+          className="pointer-events-none flex w-0 flex-1 items-center overflow-hidden pl-3 text-ui-body text-ink opacity-0"
         >
-          {t('agent.newSession')}
+          <span className="truncate">{state?.chatTitle || t('agent.newSession')}</span>
         </span>
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowControls

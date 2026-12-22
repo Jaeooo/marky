@@ -8,6 +8,7 @@ const loadTs = require('./helpers/load-ts.cjs')
 const electron = { app: { getPath: () => tmpdir() }, ipcMain: {} }
 const stubs = {
   electron,
+  './library': { readingPositions: { get: () => undefined } },
   './docs': { PDF_EXT: /\.pdf$/i, openDocs: new Map(), senderDoc: () => undefined }
 }
 
@@ -100,4 +101,50 @@ test('a tool call becomes a step that says what was searched or which lines were
   assert.deepEqual(step('Grep', { pattern: '예산' }), { kind: 'search', detail: '예산' })
   assert.deepEqual(step('Read', { offset: 40, limit: 51 }), { kind: 'read', detail: '40–90' })
   assert.deepEqual(step('Read', { file_path: 'document.txt' }), { kind: 'read' })
+})
+
+test('page citations in an answer become links, except in code and links', () => {
+  const { rehypePageLinks } = loadTs(resolve('src/renderer/src/markdown/page-links.ts'))
+  const text = (value) => ({ type: 'text', value })
+  const el = (tagName, ...children) => ({ type: 'element', tagName, properties: {}, children })
+  const tree = {
+    type: 'root',
+    children: [
+      el('p', text('가 (p. 3), 나 (pp. 4–5, 9). Op. 7')),
+      el('code', text('p. 1')),
+      el('a', text('p. 2'))
+    ]
+  }
+  rehypePageLinks()(tree)
+  const links = []
+  const words = (node) => {
+    if (node.properties?.href) links.push([node.children[0].value, node.properties.href])
+    return node.value ?? node.children.map(words).join('')
+  }
+  assert.equal(words(tree), '가 (p. 3), 나 (pp. 4–5, 9). Op. 7p. 1p. 2')
+  assert.deepEqual(links, [
+    ['p. 3', '#page=3'],
+    ['pp. 4', '#page=4'],
+    ['5', '#page=5'],
+    ['9', '#page=9']
+  ])
+})
+
+test('a prompt carries the place, the selection and only the messages the model has not seen', () => {
+  const { promptFor } = loadTs(
+    resolve('src/main/agent.ts'),
+    { ...stubs, './document-text': { documentText: async () => '' } },
+    { process }
+  )
+  assert.equal(promptFor({ text: '뭐야?' }, ''), '뭐야?')
+  assert.equal(
+    promptFor({ text: '설명해줘', quote: '한계편익' }, 'page 3', [
+      { role: 'user', text: '안녕' },
+      { role: 'assistant', text: '네' },
+      { role: 'user', text: '멈춘 질문' },
+      { role: 'assistant', text: '' }
+    ]),
+    'Conversation so far:\nUser: 안녕\n\nAssistant: 네\n\nUser: 멈춘 질문\n\nThe user now says:\n\n' +
+      '[On screen now: page 3]\n\n<selection>\n한계편익\n</selection>\n설명해줘'
+  )
 })

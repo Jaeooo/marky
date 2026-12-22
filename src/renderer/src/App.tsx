@@ -483,6 +483,19 @@ export default function App(): JSX.Element {
       if (hasDocument) toggleAgent()
     })
   }, [hasDocument, toggleAgent])
+  // "Ask About Selection" opens the panel with the selected text.
+  const [agentQuote, setAgentQuote] = useState<{ text: string } | null>(null)
+  const clearAgentQuote = useCallback(() => setAgentQuote(null), [])
+  useEffect(() => clearAgentQuote, [pdf?.path, html?.path, file?.path, clearAgentQuote])
+  useEffect(
+    () =>
+      window.marky.onAgentQuote((text) => {
+        setAgentQuote({ text })
+        changeAgentOpen(true)
+      }),
+    [changeAgentOpen]
+  )
+  const goToPdfPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
   const railTabs = sidebarTabs(folder, headings)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
   const selectRailTab = (tab: SidebarTab): void => {
@@ -529,6 +542,7 @@ export default function App(): JSX.Element {
   })
   const bookmarkLabelRef = useRef('')
   bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
+  const currentSection = useCallback(() => bookmarkLabelRef.current, [])
   // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or un-bookmark it.
   const toggleBookmarkHere = useCallback(
     (page?: number) => {
@@ -881,8 +895,9 @@ export default function App(): JSX.Element {
 
         {hasDocument && (
           <div
-            // Anchored right, so the panel slides in from the window's edge.
-            className="flex shrink-0 justify-end overflow-hidden"
+            // Anchored left, so the panel moves with the document's edge as it slides out past
+            // the window's; anchored right it would stay put while the document covered it.
+            className="flex shrink-0 overflow-hidden"
             // Hidden once closed, so its controls leave the tab order.
             style={{
               width: showAgent ? AGENT_PANEL_WIDTH : 0,
@@ -891,7 +906,13 @@ export default function App(): JSX.Element {
             }}
             onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
           >
-            <AgentPanel />
+            <AgentPanel
+              key={pdf?.path ?? html?.path ?? file?.path}
+              quote={agentQuote}
+              onQuoteDone={clearAgentQuote}
+              section={currentSection}
+              onPage={pdf ? goToPdfPage : undefined}
+            />
           </div>
         )}
       </div>
