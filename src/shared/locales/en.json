@@ -318,6 +318,17 @@
       "not-logged-in": "Sign in to {{name}} first: run it once in a terminal and log in.",
       "no-document": "This file has no text to ask about.",
       "failed": "{{name}} couldn't answer. Try again."
+    },
+    "workedSeconds": "Worked for {{seconds}}s",
+    "workedMinutes": "Worked for {{minutes}}m {{seconds}}s",
+    "writing": "Writing…",
+    "copy": "Copy answer",
+    "copied": "Copied",
+    "step": {
+      "search": "Searched for “{{detail}}”",
+      "searchAll": "Searched the document",
+      "read": "Read lines {{detail}}",
+      "readAll": "Read the document"
     }
   }
 }

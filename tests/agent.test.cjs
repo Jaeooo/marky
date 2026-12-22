@@ -89,3 +89,15 @@ test("Codex's listed models are offered, or its default without a catalog", asyn
   )
   assert.deepEqual(await values(), ['codex:gpt-a'])
 })
+
+test('a tool call becomes a step that says what was searched or which lines were read', () => {
+  const { toolStep } = loadTs(
+    resolve('src/main/agent.ts'),
+    { ...stubs, './document-text': { documentText: async () => '' } },
+    { process }
+  )
+  const step = (...args) => JSON.parse(JSON.stringify(toolStep(...args)))
+  assert.deepEqual(step('Grep', { pattern: '예산' }), { kind: 'search', detail: '예산' })
+  assert.deepEqual(step('Read', { offset: 40, limit: 51 }), { kind: 'read', detail: '40–90' })
+  assert.deepEqual(step('Read', { file_path: 'document.txt' }), { kind: 'read' })
+})

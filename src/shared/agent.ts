@@ -9,9 +9,16 @@ export const AGENT_PROVIDER_NAMES: Record<AgentProvider, string> = {
 
 export type AgentErrorCode = 'not-installed' | 'not-logged-in' | 'no-document' | 'failed'
 
+/** Something the model did before answering; the detail is what it searched or which lines it read. */
+export interface AgentStep {
+  kind: 'search' | 'read'
+  detail?: string
+}
+
 /** What main streams back for one question, tagged with the question's id. */
 export type AgentEvent =
   | { id: string; type: 'delta'; text: string }
+  | { id: string; type: 'step'; step: AgentStep }
   | { id: string; type: 'done' }
   | { id: string; type: 'error'; code: AgentErrorCode; detail?: string }
 

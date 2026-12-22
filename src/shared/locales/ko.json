@@ -315,6 +315,17 @@
       "not-logged-in": "먼저 {{name}}에 로그인해 주세요. 터미널에서 한 번 실행해 로그인하면 돼요.",
       "no-document": "이 파일에는 질문할 텍스트가 없어요.",
       "failed": "{{name}}가 답하지 못했어요. 다시 시도해 주세요."
+    },
+    "workedSeconds": "{{seconds}}초 동안 작업",
+    "workedMinutes": "{{minutes}}분 {{seconds}}초 동안 작업",
+    "writing": "답변을 쓰는 중…",
+    "copy": "답변 복사",
+    "copied": "복사했어요",
+    "step": {
+      "search": "“{{detail}}” 검색",
+      "searchAll": "문서 검색",
+      "read": "{{detail}}줄 읽기",
+      "readAll": "문서 읽기"
     }
   }
 }

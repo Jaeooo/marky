@@ -1,21 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  AGENT_MODEL_KEY,
-  AGENT_PROVIDER_NAMES,
-  type AgentErrorCode,
-  type AgentModel
-} from '../../../shared/agent'
+import { AGENT_MODEL_KEY, AGENT_PROVIDER_NAMES, type AgentModel } from '../../../shared/agent'
+import AgentMessage, { type Answer } from './AgentMessage'
 import AgentModelLabel from './AgentModelLabel'
 import { Select } from './ui/Controls'
 
 /** Width of the panel beside the document. */
-export const AGENT_PANEL_WIDTH = 340
+export const AGENT_PANEL_WIDTH = 400
 
-interface Message {
-  role: 'user' | 'assistant'
+interface Question {
+  role: 'user'
   text: string
-  error?: AgentErrorCode
+  askedAt: number
+}
+
+/** "Today 2:56 AM"; the date instead of "today" for an older conversation. */
+function when(time: number, language: string): string {
+  const date = new Date(time)
+  const day =
+    date.toDateString() === new Date().toDateString()
+      ? new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(0, 'day')
+      : date.toLocaleDateString(language, { month: 'long', day: 'numeric' })
+  const clock = date.toLocaleTimeString(language, { timeStyle: 'short' })
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${clock}`
 }
 
 /**
@@ -23,16 +30,18 @@ interface Message {
  * own Claude Code or Codex, run by main with their existing sign-in.
  */
 export default function AgentPanel(): JSX.Element {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState('')
   const [models, setModels] = useState<AgentModel[]>([])
   const [model, setModel] = useState<AgentModel | null>(null)
-  const [messages, setMessages] = useState<Message[]>([])
+  const [messages, setMessages] = useState<(Question | Answer)[]>([])
   // The question being answered, so its stream can be stopped and its events matched.
   const [pending, setPending] = useState<string | null>(null)
   // One conversation per panel; main keeps its history.
   const [conversationId] = useState(() => crypto.randomUUID())
   const list = useRef<HTMLDivElement>(null)
+  // Follow the answer as it grows, unless the user has scrolled up to read.
+  const follow = useRef(true)
 
   useEffect(() => {
     void window.marky.agentModels().then((found) => {
@@ -46,17 +55,16 @@ export default function AgentPanel(): JSX.Element {
     () =>
       window.marky.onAgentEvent((event) => {
         if (event.id !== pending) return
-        if (event.type === 'delta')
+        const update = (change: (answer: Answer) => Partial<Answer>): void =>
           setMessages((all) => {
-            const last = all[all.length - 1]
-            return [...all.slice(0, -1), { ...last, text: last.text + event.text }]
+            const last = all[all.length - 1] as Answer
+            return [...all.slice(0, -1), { ...last, ...change(last) }]
           })
+        if (event.type === 'delta') update((last) => ({ text: last.text + event.text }))
+        else if (event.type === 'step') update((last) => ({ steps: [...last.steps, event.step] }))
         else {
-          if (event.type === 'error')
-            setMessages((all) => [
-              ...all.slice(0, -1),
-              { ...all[all.length - 1], error: event.code }
-            ])
+          const endedAt = Date.now()
+          update(() => (event.type === 'error' ? { endedAt, error: event.code } : { endedAt }))
           setPending(null)
         }
       }),
@@ -64,24 +72,30 @@ export default function AgentPanel(): JSX.Element {
   )
 
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight })
+    if (follow.current) list.current?.scrollTo({ top: list.current.scrollHeight })
   }, [messages])
 
   const send = (): void => {
     const question = draft.trim()
     if (!question || !model || pending) return
     const id = crypto.randomUUID()
+    const now = Date.now()
+    follow.current = true
     setPending(id)
     setMessages((all) => [
       ...all,
-      { role: 'user', text: question },
-      { role: 'assistant', text: '' }
+      { role: 'user', text: question, askedAt: now },
+      {
+        role: 'assistant',
+        text: '',
+        steps: [],
+        startedAt: now,
+        providerName: AGENT_PROVIDER_NAMES[model.provider]
+      }
     ])
     setDraft('')
     window.marky.agentAsk(id, model.value, conversationId, question)
   }
-
-  const providerName = model ? AGENT_PROVIDER_NAMES[model.provider] : ''
 
   return (
     <aside
@@ -107,27 +121,27 @@ export default function AgentPanel(): JSX.Element {
       <div
         ref={list}
         aria-live="polite"
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3"
+        onScroll={(e) => {
+          const { scrollHeight, scrollTop, clientHeight } = e.currentTarget
+          follow.current = scrollHeight - scrollTop - clientHeight < 40
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4 pt-2"
       >
+        {messages[0]?.role === 'user' && (
+          <p className="text-center text-ui-caption text-muted">
+            {when(messages[0].askedAt, i18n.language)}
+          </p>
+        )}
         {messages.map((message, i) =>
           message.role === 'user' ? (
             <p
               key={i}
-              className="max-w-[85%] self-end whitespace-pre-wrap rounded-xl bg-ink/[0.06] px-3 py-2 text-ink"
+              className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-sm text-ink"
             >
               {message.text}
             </p>
           ) : (
-            // shortcut: answers show as plain text; render their Markdown once users ask for it.
-            <div key={i} className="whitespace-pre-wrap text-ink">
-              {message.text ||
-                (message.error ? null : <span className="text-muted">{t('agent.thinking')}</span>)}
-              {message.error && (
-                <p className="text-ui-caption text-danger">
-                  {t(`agent.error.${message.error}`, { name: providerName })}
-                </p>
-              )}
-            </div>
+            <AgentMessage key={i} answer={message} />
           )
         )}
       </div>
