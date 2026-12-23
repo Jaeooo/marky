@@ -4,7 +4,7 @@ import { join, resolve } from 'path'
 import { rmSync } from 'fs'
 import { initUpdater } from './updater'
 import { buildMenu } from './menu'
-import appIcon from '../../build/icon-win.png?asset'
+import appIcon from '../../build/icon.ico?asset'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type {
   ContextMenuRequest,

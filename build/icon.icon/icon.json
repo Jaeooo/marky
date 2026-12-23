@@ -1,13 +1,13 @@
 {
   "fill" : {
-    "solid" : "srgb:0.98039,0.96863,0.93725,1.00000"
+    "solid" : "srgb:0.06667,0.06667,0.06667,1.00000"
   },
   "groups" : [
     {
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "artwork.png",
+          "image-name" : "artwork-white.png",
           "name" : "Marky abstract symbol 01",
           "position" : {
             "scale" : 1,
