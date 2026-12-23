@@ -4,7 +4,7 @@ import { existsSync } from 'fs'
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'fs/promises'
 import { homedir } from 'os'
 import { delimiter, isAbsolute, join } from 'path'
-import { app, ipcMain, Menu, type BrowserWindow, type WebContents } from 'electron'
+import { app, ipcMain, type WebContents } from 'electron'
 import {
   AGENT_PROVIDERS,
   CLAUDE_MODELS,
@@ -12,6 +12,7 @@ import {
   parseAgentRequest,
   type AgentAnswer,
   type AgentChat,
+  type AgentChatEntry,
   type AgentErrorCode,
   type AgentEvent,
   type AgentMessage,
@@ -604,6 +605,12 @@ async function clearAgentData(): Promise<void> {
   )
 }
 
+/** When a conversation's first question was asked, which no two of a document share. */
+const chatId = (chat: Chat): number => {
+  const first = chat.messages[0]
+  return first?.role === 'user' ? first.askedAt : 0
+}
+
 /** Shows a new conversation, or an earlier one, in the document's Ask panel. */
 export function openChat(doc: WebContents, chat?: Chat): void {
   const path = openDocs.get(doc.id)
@@ -615,35 +622,6 @@ export function openChat(doc: WebContents, chat?: Chat): void {
   doc.send('agent:chat-changed', true)
 }
 
-/** The conversation title's menu: this document's conversations. */
-export function showChatMenu(
-  window: BrowserWindow,
-  doc: WebContents,
-  { x, y }: { x: number; y: number },
-  newChatLabel: string
-): void {
-  const path = openDocs.get(doc.id)
-  if (!path) return
-  const list = chats.list(path)
-  // shortcut: the 20 used last; give the menu a search if documents collect more.
-  const items = list.slice(0, 20).map((chat) => {
-    const title = chat.messages[0]?.text.replace(/\s+/g, ' ') || newChatLabel
-    return {
-      type: 'radio' as const,
-      // A single & would underline the next letter instead of showing.
-      label: (title.length > 50 ? `${title.slice(0, 50)}…` : title).replace(/&/g, '&&'),
-      checked: chat === list[0],
-      click: () => openChat(doc, chat)
-    }
-  })
-  const menu = Menu.buildFromTemplate([
-    ...items,
-    { type: 'separator' },
-    { label: newChatLabel, click: () => openChat(doc) }
-  ])
-  menu.popup({ window, x: Math.round(x), y: Math.round(y) })
-}
-
 export function registerAgentHandlers(): void {
   ipcMain.handle('agent:status', () => statuses())
   ipcMain.handle('agent:clear', () => clearAgentData())
@@ -653,6 +631,32 @@ export function registerAgentHandlers(): void {
     const path = doc && openDocs.get(doc.id)
     const { messages, pending } = path ? chats.list(path)[0] : { messages: [], pending: null }
     return { messages, pending }
+  })
+  // shortcut: the 50 used last; give the list a search if documents collect more.
+  ipcMain.handle('agent:chats', (e): AgentChatEntry[] => {
+    const doc = senderDoc(e)
+    const path = doc && openDocs.get(doc.id)
+    if (!path) return []
+    const list = chats.list(path)
+    return list
+      .filter((chat) => chat.messages.length)
+      .slice(0, 50)
+      .map((chat) => {
+        const last = chat.messages[chat.messages.length - 1]
+        return {
+          id: chatId(chat),
+          label: chat.messages[0].text.slice(0, 200),
+          at: last.role === 'user' ? last.askedAt : (last.endedAt ?? last.startedAt),
+          checked: chat === list[0]
+        }
+      })
+      .sort((a, b) => b.at - a.at)
+  })
+  ipcMain.on('agent:open-chat', (e, id: unknown) => {
+    const doc = senderDoc(e)
+    const path = doc && openDocs.get(doc.id)
+    const chat = path && chats.list(path).find((chat) => chatId(chat) === id)
+    if (doc && chat) openChat(doc, chat)
   })
   ipcMain.on('agent:ask', (e, value: unknown) => {
     const doc = senderDoc(e)

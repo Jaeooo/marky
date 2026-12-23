@@ -47,6 +47,17 @@ export interface AgentChat {
   pending: string | null
 }
 
+/** One of the document's conversations, in the title's menu. */
+export interface AgentChatEntry {
+  id: number
+  /** Its first question. */
+  label: string
+  /** When it was last added to. */
+  at: number
+  /** The one the panel shows. */
+  checked: boolean
+}
+
 export interface AgentRequest {
   id: string
   /** An AgentModel's value. */

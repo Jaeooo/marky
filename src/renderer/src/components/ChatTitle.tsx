@@ -22,10 +22,7 @@ export default function ChatTitle({
         style={style}
         aria-haspopup="menu"
         className="flex min-w-0 items-center gap-1.5 rounded-field px-2 py-1 text-ui-body text-ink outline-none hover:bg-ink/[0.06] focus-visible:bg-ink/[0.06]"
-        onClick={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect()
-          window.marky.showChatMenu(rect.left, rect.bottom)
-        }}
+        onClick={() => window.marky.toggleChatMenu()}
       >
         <span className="truncate">{title || t('agent.newSession')}</span>
         <ChevronLeftIcon className="h-3 w-3 shrink-0 -rotate-90 text-muted" />

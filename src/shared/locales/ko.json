@@ -341,6 +341,14 @@
       "summarizePrompt": "이 부분을 요약해줘."
     },
     "searchFolder": "“{{folder}}” 폴더에서도 찾기",
-    "folderPlaceholder": "이 문서와 “{{folder}}” 폴더에 대해 질문하기"
+    "folderPlaceholder": "이 문서와 “{{folder}}” 폴더에 대해 질문하기",
+    "chats": "대화 목록",
+    "noChats": "이 문서에서 나눈 대화가 아직 없어요",
+    "age": {
+      "today": "오늘",
+      "yesterday": "어제",
+      "week": "지난 7일",
+      "older": "이전"
+    }
   }
 }

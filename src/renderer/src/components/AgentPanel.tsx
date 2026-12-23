@@ -3,13 +3,15 @@ import { useTranslation } from 'react-i18next'
 import {
   AGENT_MODEL_KEY,
   type AgentAnswer,
+  type AgentChatEntry,
   type AgentMessage as Message,
   type AgentModel
 } from '../../../shared/agent'
+import { chatAge } from '../chat-age'
 import AgentMessage from './AgentMessage'
 import AgentModelLabel from './AgentModelLabel'
 import ChatTitle from './ChatTitle'
-import { IconButton } from './ui'
+import { IconButton, Menu } from './ui'
 import { Select } from './ui/Controls'
 import { CloseIcon, FolderIcon } from './ui/Icons'
 
@@ -130,6 +132,24 @@ export default function AgentPanel({
     }
   }, [])
 
+  // The menu of this document's conversations, opened from the title.
+  const [chats, setChats] = useState<AgentChatEntry[] | null>(null)
+  const menuClosedAt = useRef(0)
+  const closeMenu = (): void => {
+    menuClosedAt.current = performance.now()
+    setChats(null)
+  }
+  useEffect(
+    () =>
+      window.marky.onToggleChatMenu(() => {
+        // Pressing the title while the menu is open closes it first (it loses the focus):
+        // the click that follows must not open it again.
+        if (performance.now() - menuClosedAt.current < 400) return
+        void window.marky.agentChats().then(setChats)
+      }),
+    []
+  )
+
   // Before paint, so a saved conversation opens at its end.
   useLayoutEffect(() => {
     if (follow.current) list.current?.scrollTo({ top: list.current.scrollHeight })
@@ -191,7 +211,7 @@ export default function AgentPanel({
   return (
     <aside
       aria-label={t('agent.title')}
-      className={`flex h-full shrink-0 flex-col text-ui-body ${
+      className={`relative flex h-full shrink-0 flex-col text-ui-body ${
         window.marky.tabbed ? '' : 'border-l border-line bg-panel/40'
       }`}
       style={{ width: AGENT_PANEL_WIDTH }}
@@ -203,6 +223,24 @@ export default function AgentPanel({
         <div className="flex h-10 shrink-0 items-center px-2">
           <ChatTitle title={title} />
         </div>
+      )}
+
+      {chats && (
+        <Menu
+          label={t('agent.chats')}
+          items={chats.map((chat) => ({ ...chat, group: t(`agent.age.${chatAge(chat.at)}`) }))}
+          empty={t('agent.noChats')}
+          // Right under the title, which starts 4px from the panel's edge.
+          className={`left-1 w-80 ${window.marky.tabbed ? 'top-0' : 'top-10'}`}
+          onSelect={(chat) => {
+            closeMenu()
+            window.marky.openChat(Number(chat.id))
+          }}
+          onClose={(escaped) => {
+            closeMenu()
+            if (escaped) input.current?.focus({ preventScroll: true })
+          }}
+        />
       )}
 
       {/* Empty until there are messages: the composer's placeholder is the only prompt. */}

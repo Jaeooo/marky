@@ -10,7 +10,14 @@ import type { Highlight, NewHighlight } from '../shared/highlight'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
-import type { AgentChat, AgentEvent, AgentModel, AgentRequest, AgentStatus } from '../shared/agent'
+import type {
+  AgentChat,
+  AgentChatEntry,
+  AgentEvent,
+  AgentModel,
+  AgentRequest,
+  AgentStatus
+} from '../shared/agent'
 export type { ThemeMode, ThemeState } from '../shared/settings'
 export type { RecentEntry } from '../shared/recent-files'
 
@@ -345,8 +352,15 @@ const api = {
     return () => ipcRenderer.removeListener('agent:chat-changed', listener)
   },
   newChat: (): void => ipcRenderer.send('agent:new-chat'),
-  /** The list of this document's conversations, as a menu at this point of the window. */
-  showChatMenu: (x: number, y: number): void => ipcRenderer.send('agent:chat-menu', x, y),
+  /** Opens or closes the menu of this document's conversations, in the Ask panel. */
+  toggleChatMenu: (): void => ipcRenderer.send('agent:chat-menu'),
+  onToggleChatMenu: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('agent:chat-menu', listener)
+    return () => ipcRenderer.removeListener('agent:chat-menu', listener)
+  },
+  agentChats: (): Promise<AgentChatEntry[]> => ipcRenderer.invoke('agent:chats'),
+  openChat: (id: number): void => ipcRenderer.send('agent:open-chat', id),
   /** "Ask About Selection" in the context menu. */
   onAgentQuote: (cb: (text: string) => void): Unsubscribe => {
     const listener = (_e: unknown, text: string): void => cb(text)

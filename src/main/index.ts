@@ -99,7 +99,7 @@ import {
   outputDocument,
   registerDocumentOutputHandlers
 } from './document-output'
-import { openChat, registerAgentHandlers, showChatMenu } from './agent'
+import { openChat, registerAgentHandlers } from './agent'
 import type { DocumentOutputAction } from '../shared/document-output'
 
 // The app was called Marky; keep reading settings, recents and positions from there.
@@ -873,11 +873,11 @@ app.whenReady().then(() => {
     const doc = senderDoc(e) ?? activeDoc(senderTabBar(e))
     if (doc) openChat(doc)
   })
-  ipcMain.on('agent:chat-menu', (e, x: unknown, y: unknown) => {
+  // The menu itself is the panel's: a page can't draw outside the 40px tab bar.
+  ipcMain.on('agent:chat-menu', (e) => {
     const doc = senderDoc(e) ?? activeDoc(senderTabBar(e))
-    const win = doc && docWindows.get(doc)
-    if (doc && win && Number.isFinite(x) && Number.isFinite(y))
-      showChatMenu(win, doc, { x: x as number, y: y as number }, t('agent.newSession'))
+    doc?.focus()
+    doc?.send('agent:chat-menu')
   })
   ipcMain.on('tabs:menu', (e, x: unknown, y: unknown) => {
     const win = senderTabBar(e)

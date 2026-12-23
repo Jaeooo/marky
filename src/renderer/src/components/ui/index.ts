@@ -1,5 +1,6 @@
 export { Button, IconButton, type ButtonProps } from './Button'
 export { RadioCard, Select, Slider, Switch, TextInput } from './Controls'
+export { Menu, type MenuItem } from './Menu'
 export { Badge, Kbd } from './Display'
 export { TooltipHost, tooltipProps } from './Tooltip'
 export { default as WindowControls } from './WindowControls'

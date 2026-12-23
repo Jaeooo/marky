@@ -50,21 +50,21 @@ Clear의 색상은 시스템·라이트·다크 중에서 따로 선택한다. �
 
 ## 글자·간격·모서리
 
-| 기준           | 값 / 유틸리티                              |
-| -------------- | ------------------------------------------ |
-| UI 폰트        | 시스템 sans-serif, `--font-ui`             |
-| 보조 텍스트    | 12px / 16px, `text-ui-caption`             |
-| 일반 컨트롤    | 13px / 20px, `text-ui-body`                |
-| 화면 제목      | 20px / 28px, `text-ui-title font-semibold` |
-| 여러 줄 행간   | 1.5배, `leading-ui-text`                   |
-| 기본 간격      | Tailwind 4px 단위; 8·12·16·24·32px 중심    |
-| 작은 컨트롤    | 6px, `rounded-control`                     |
-| 입력·배지      | 8px, `rounded-field`                       |
-| 카드·주요 버튼 | 12px, `rounded-card`                       |
+| 기준           | 값 / 유틸리티                                    |
+| -------------- | ------------------------------------------------ |
+| UI 폰트        | 시스템 sans-serif, `--font-ui`                   |
+| 보조 텍스트    | 12px / 16px, `text-ui-caption`                   |
+| 일반 컨트롤    | 13px / 20px, `text-ui-body`                      |
+| 화면 제목      | 20px / 28px, `text-ui-title font-semibold`       |
+| 여러 줄 행간   | 1.5배, `leading-ui-text`                         |
+| 기본 간격      | Tailwind 4px 단위; 8·12·16·24·32px 중심          |
+| 작은 컨트롤    | 6px, `rounded-control`                           |
+| 입력·배지      | 8px, `rounded-field`                             |
+| 카드·주요 버튼 | 12px, `rounded-card`                             |
 | 전환           | 150ms `--duration-ui`; reduced-motion에서는 생략 |
-| 패널 열기      | 240ms `--duration-slide` (문서 검색)       |
-| 테마 전환      | 400ms `--duration-theme`                   |
-| 움직임 곡선    | `--ease-ui` `cubic-bezier(0.2, 0, 0, 1)`   |
+| 패널 열기      | 240ms `--duration-slide` (문서 검색)             |
+| 테마 전환      | 400ms `--duration-theme`                         |
+| 움직임 곡선    | `--ease-ui` `cubic-bezier(0.2, 0, 0, 1)`         |
 
 모든 움직임은 `--ease-ui` 곡선 하나를 쓴다. 빠르게 출발해 길고 부드럽게 멈춘다.
 Tailwind `transition-*` 유틸리티의 기본 곡선도 이 값이므로 따로 지정하지 않는다.
@@ -78,6 +78,7 @@ Windows에서 탭 바와 문서는 서로 다른 뷰라 프레임을 맞출 수 
 두 뷰에 걸친 변화는 애니메이션 없이 바꾸거나, 움직임을 한 화면에서 한 번만 돌린다.
 
 테마 전환은 새 테마 화면이 창 왼쪽 끝에서 오른쪽으로 밀려 들어오게 한다(`--duration-theme` 400ms).
+
 - Windows(`main/theme-sweep.ts`): main이 탭 바와 현재 문서를 캡처해 창 맨 위의 덮개 뷰 하나에 띄운다.
   그 아래에서 두 화면이 테마를 바로 바꾸고, 둘 다 다 그렸다고 알리면(`theme:painted`) 덮개를 왼쪽부터
   걷어 낸다. 걷어 내는 경계선이 하나뿐이라 헤더와 본문이 함께 바뀐다. 시간·곡선 값은 tokens.css와 맞춘다.
@@ -159,10 +160,10 @@ Windows 탭 바의 왼쪽 칸은 열려 있는 사이드바 너비와 같다.
 모든 아이콘은 `components/ui/Icons.tsx`에서 가져오고 새 글자(☀ ☾ − +)를 아이콘 대신 쓰지 않는다.
 앱 아이콘은 16px 격자, 선 1.3~1.5px, 둥근 끝·꺾임, `currentColor`이다. 창 제어 글리프는 10px 격자, 선 1px이다.
 
-| 위치                 | 버튼 (왼쪽 → 오른쪽)                                                                | 크기            |
-| -------------------- | ----------------------------------------------------------------------------------- | --------------- |
-| Windows 탭 바 왼쪽   | 앱 마크, 더보기, 사이드바, 폴더 열기, 뒤로, 앞으로                                  | 28px            |
-| Windows 탭 바 오른쪽 | 빠른 열기(`FileSearchIcon`), 새 탭 옆 영역, `WindowControls`                        | 28px / 46×40    |
+| 위치                 | 버튼 (왼쪽 → 오른쪽)                                                                                                 | 크기            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Windows 탭 바 왼쪽   | 앱 마크, 더보기, 사이드바, 폴더 열기, 뒤로, 앞으로                                                                   | 28px            |
+| Windows 탭 바 오른쪽 | 빠른 열기(`FileSearchIcon`), 새 탭 옆 영역, `WindowControls`                                                         | 28px / 46×40    |
 | 문서 앱바 오른쪽     | 배율 묶음(`MinusIcon` 배율 `PlusIcon`), 문서 찾기, 북마크 추가(`BookmarkPlusIcon`), 테마(`SunIcon`/`MoonIcon`), 설정 | 28px, 간격 12px |
 
 - **검색 아이콘은 둘로 갈린다.** 문서 안 찾기(`Ctrl+F`)는 돋보기 `SearchIcon`, 파일 빠른 열기(`Ctrl+K`)는
@@ -207,7 +208,8 @@ Mermaid는 별도 다이어그램으로 렌더링한다. 복사·체크 아이�
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `Button`                                                                               | `variant="primary \| secondary \| ghost \| row"`, `size="sm \| md \| lg \| none"` |
 | `IconButton`                                                                           | 아이콘 동작. `label` 필수, `size="sm \| md"`                                      |
-| `Select`                                                                               | 네이티브 선택 메뉴. 일반 select 속성과 ref 전달                                   |
+| `Select`                                                                               | 앱이 그리는 선택 목록. `<option>`을 받고 `e.target.value`로 알림                  |
+| `Menu`                                                                                 | 앱이 그리는 팝업 메뉴. 선택 목록과 같은 모양. 화살표·Enter·Esc 지원               |
 | `TextInput`                                                                            | 네이티브 텍스트 입력. 일반 input 속성과 ref 전달                                  |
 | `Slider`                                                                               | 네이티브 range 입력. min·max·step·value·onChange 전달                             |
 | `Switch`                                                                               | `checked`, `onCheckedChange`; 접근성 이름 전달                                    |

@@ -214,9 +214,33 @@
     @apply border-control-line/80 bg-ink/[0.08];
   }
 
-  .ui-select-list {
-    @apply absolute right-0 top-full z-50 mt-1 max-h-72 min-w-full overflow-y-auto rounded-card border border-control-line/50 bg-panel p-1 text-ui-body text-ink;
+  /* Every list the app pops up: a select's options and menus. */
+  .ui-select-list,
+  .ui-menu {
+    @apply absolute z-50 max-h-72 overflow-y-auto rounded-card border border-control-line/50 bg-panel p-1 text-ui-body text-ink outline-none;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  }
+
+  /* Flat: groups divided by hairlines, a light shadow. */
+  .ui-menu {
+    @apply max-h-96 border-line p-0;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  }
+
+  .ui-menu-group {
+    @apply p-1;
+  }
+
+  .ui-menu-group + .ui-menu-group {
+    @apply border-t border-line;
+  }
+
+  .ui-menu-heading {
+    @apply block px-2.5 pb-1 pt-1.5 text-ui-caption text-muted;
+  }
+
+  .ui-select-list {
+    @apply right-0 top-full mt-1 min-w-full;
   }
 
   .ui-select-list[data-up] {
@@ -231,7 +255,8 @@
     @apply bg-hover;
   }
 
-  .ui-select-option[aria-selected='true'] {
+  .ui-select-option[aria-selected='true'],
+  .ui-select-option[aria-checked='true'] {
     @apply font-medium;
   }
 

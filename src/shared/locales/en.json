@@ -344,6 +344,14 @@
       "summarizePrompt": "Summarize this."
     },
     "searchFolder": "Search the folder “{{folder}}” too",
-    "folderPlaceholder": "Ask about this document and “{{folder}}”"
+    "folderPlaceholder": "Ask about this document and “{{folder}}”",
+    "chats": "Chats",
+    "noChats": "No chats about this document yet",
+    "age": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "Previous 7 days",
+      "older": "Older"
+    }
   }
 }

@@ -40,3 +40,14 @@ test('a file with a single conversation is read as one', () => {
   assert.equal(chat.sessionId, 's')
   assert.equal(chat.messages[0].text, 'old')
 })
+
+test('chats are grouped by calendar day', () => {
+  const { chatAge } = loadTs(resolve('src/renderer/src/chat-age.ts'))
+  const now = new Date(2026, 11, 23, 0, 30)
+  const at = (...date) => chatAge(new Date(2026, 11, ...date).getTime(), now)
+  assert.equal(at(23, 0, 1), 'today')
+  assert.equal(at(22, 23, 59), 'yesterday')
+  assert.equal(at(21, 23, 59), 'week')
+  assert.equal(at(16), 'week')
+  assert.equal(at(15, 23, 59), 'older')
+})
