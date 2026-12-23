@@ -109,8 +109,7 @@ npm run build:win    # dist/ 에 nsis 설치 파일
 ```
 
 Windows 아이콘은 `build/icon.ico`(16~256px, 바깥 여백 없음)이며 창과 설치 파일이 함께 쓴다.
-앱 안의 로고는 `build/icon.icon/Assets/artwork.png`를, macOS 앱 아이콘은 같은 그림의 흰색본
-`artwork-white.png`를 쓴다.
+앱 안의 로고와 macOS 앱 아이콘은 `build/icon.icon/Assets/artwork.png`를 쓴다.
 
 macOS 빌드는 Xcode 26 이상의 `actool`이 필요하다. `build/icon.icon`의 여백 없는
 원본을 패키징 후 서명 전에 컴파일해 `Assets.car`와 구형 macOS용 `icon.icns`를
