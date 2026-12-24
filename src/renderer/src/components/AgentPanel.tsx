@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   AGENT_MODEL_KEY,
@@ -14,9 +14,6 @@ import ChatTitle from './ChatTitle'
 import { IconButton, Menu } from './ui'
 import { Select } from './ui/Controls'
 import { CloseIcon, FolderIcon } from './ui/Icons'
-
-/** Width of the panel beside the document. */
-export const AGENT_PANEL_WIDTH = 460
 
 /** "Today 2:56 AM"; the date instead of "today" for an older conversation. */
 function when(time: number, language: string): string {
@@ -54,13 +51,7 @@ interface Props {
  * own Claude Code or Codex, run by main with their existing sign-in. Main keeps one
  * conversation per document; App mounts a new panel for each document.
  */
-export default function AgentPanel({
-  quote,
-  onQuoteDone,
-  section,
-  folder,
-  onPage
-}: Props): JSX.Element {
+function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX.Element {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState('')
   const [models, setModels] = useState<AgentModel[]>([])
@@ -211,10 +202,9 @@ export default function AgentPanel({
   return (
     <aside
       aria-label={t('agent.title')}
-      className={`relative flex h-full shrink-0 flex-col text-ui-body ${
+      className={`relative flex h-full flex-col text-ui-body ${
         window.marky.tabbed ? '' : 'border-l border-line bg-panel/40'
       }`}
-      style={{ width: AGENT_PANEL_WIDTH }}
     >
       {/* The conversation's title. On Windows it sits in the tab bar's top row instead,
           beside the window controls. No close button: the toolbar's Ask button and Ctrl+E
@@ -375,3 +365,6 @@ export default function AgentPanel({
     </aside>
   )
 }
+
+// Resizing re-renders App on every pointer move; a long conversation need not follow.
+export default memo(AgentPanel)

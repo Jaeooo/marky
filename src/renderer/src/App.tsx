@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import DocumentSkeleton from './components/DocumentSkeleton'
-import AgentPanel, { AGENT_PANEL_WIDTH } from './components/AgentPanel'
+import AgentPanel from './components/AgentPanel'
+import ResizeEdge from './components/ResizeEdge'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
 import { TooltipHost } from './components/ui'
@@ -46,6 +47,12 @@ const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
 const SIDEBAR_WIDTH_KEY = 'marky.sidebarWidth'
 const FOLDER_KEY = 'marky.folder'
 const DEFAULT_SIDEBAR_WIDTH = 200
+const AGENT_WIDTH_KEY = 'marky.agentWidth'
+const DEFAULT_AGENT_WIDTH = 460
+const MIN_AGENT_WIDTH = 320
+const MAX_AGENT_WIDTH = 800
+/** What dragging the Ask panel wider leaves of the document. */
+const MIN_DOCUMENT_WIDTH = 320
 
 interface OpenFile {
   path: string
@@ -179,6 +186,10 @@ export default function App(): JSX.Element {
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY))
     return saved >= MIN_SIDEBAR_WIDTH && saved <= MAX_SIDEBAR_WIDTH ? saved : DEFAULT_SIDEBAR_WIDTH
+  })
+  const [agentWidth, setAgentWidth] = useState(() => {
+    const saved = Number(localStorage.getItem(AGENT_WIDTH_KEY))
+    return saved >= MIN_AGENT_WIDTH && saved <= MAX_AGENT_WIDTH ? saved : DEFAULT_AGENT_WIDTH
   })
   // shortcut: the folder is remembered in localStorage per app, not per window; move it to settings if windows need their own.
   const [folder, setFolder] = useState<string | null>(() => localStorage.getItem(FOLDER_KEY))
@@ -412,6 +423,7 @@ export default function App(): JSX.Element {
       window.marky.onSettingsReset(() => {
         setSidebarOpen(true)
         setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)
+        setAgentWidth(DEFAULT_AGENT_WIDTH)
       }),
     []
   )
@@ -419,6 +431,9 @@ export default function App(): JSX.Element {
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth))
   }, [sidebarWidth])
+  useEffect(() => {
+    localStorage.setItem(AGENT_WIDTH_KEY, String(agentWidth))
+  }, [agentWidth])
 
   const toggleTheme = useCallback(() => void window.marky.toggleTheme(), [])
   const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
@@ -462,7 +477,11 @@ export default function App(): JSX.Element {
   const edgeLeft = settingsOpen
     ? 0
     : (rail ? SIDEBAR_RAIL_WIDTH : 0) + (showSidebar ? sidebarWidth : 0)
-  const edgeRight = showAgent ? AGENT_PANEL_WIDTH : 0
+  const edgeRight = showAgent ? agentWidth : 0
+  const resizeAgent = (x: number): void => {
+    const room = window.innerWidth - edgeLeft - MIN_DOCUMENT_WIDTH
+    setAgentWidth(Math.max(MIN_AGENT_WIDTH, Math.min(MAX_AGENT_WIDTH, room, window.innerWidth - x)))
+  }
   const sliding = sidebarSlide || agentSlide
   useLayoutEffect(() => {
     if (!window.marky.tabbed) return
@@ -900,20 +919,23 @@ export default function App(): JSX.Element {
             className="flex shrink-0 overflow-hidden"
             // Hidden once closed, so its controls leave the tab order.
             style={{
-              width: showAgent ? AGENT_PANEL_WIDTH : 0,
+              width: showAgent ? agentWidth : 0,
               visibility: showAgent ? undefined : 'hidden',
               transition: agentSlide ? SLIDE : undefined
             }}
             onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
           >
-            <AgentPanel
-              key={pdf?.path ?? html?.path ?? file?.path}
-              quote={agentQuote}
-              onQuoteDone={clearAgentQuote}
-              section={currentSection}
-              folder={folder}
-              onPage={pdf ? goToPdfPage : undefined}
-            />
+            <div className="relative shrink-0" style={{ width: agentWidth }}>
+              <AgentPanel
+                key={pdf?.path ?? html?.path ?? file?.path}
+                quote={agentQuote}
+                onQuoteDone={clearAgentQuote}
+                section={currentSection}
+                folder={folder}
+                onPage={pdf ? goToPdfPage : undefined}
+              />
+              <ResizeEdge side="right" onDrag={resizeAgent} />
+            </div>
           </div>
         )}
       </div>

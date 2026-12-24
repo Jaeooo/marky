@@ -9,6 +9,12 @@ export interface DocumentViewState {
   pdfSpread: boolean
 }
 
+/** The document's side a panel is on: the sidebar's, or the Ask panel's. */
+export type PanelSide = 'left' | 'right'
+
+/** The line on a panel's edge: under the pointer, being dragged, or not shown. */
+export type EdgeLine = 'hover' | 'drag' | null
+
 /** Where Windows' document card sits under the tab bar, in CSS px from each window edge. */
 export interface PanelEdges {
   /** Past the sidebar rail and the open sidebar. */

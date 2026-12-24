@@ -1,6 +1,12 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ZoomAction } from '../shared/zoom'
-import type { ContextMenuRequest, DocumentViewState, PanelEdges } from '../shared/context-menu'
+import type {
+  ContextMenuRequest,
+  DocumentViewState,
+  EdgeLine,
+  PanelEdges,
+  PanelSide
+} from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
@@ -114,6 +120,11 @@ const api = {
     ipcRenderer.on('tabs:panel-edges', listener)
     return () => ipcRenderer.removeListener('tabs:panel-edges', listener)
   },
+  onEdgeLine: (cb: (side: PanelSide, line: EdgeLine) => void): Unsubscribe => {
+    const listener = (_e: unknown, side: PanelSide, line: EdgeLine): void => cb(side, line)
+    ipcRenderer.on('tabs:edge-line', listener)
+    return () => ipcRenderer.removeListener('tabs:edge-line', listener)
+  },
   activateTab: (id: number): void => ipcRenderer.send('tabs:activate', id),
   closeTab: (id: number): void => ipcRenderer.send('tabs:close', id),
   tabCommand: (command: TabCommand): void => ipcRenderer.send('tabs:command', command),
@@ -180,6 +191,9 @@ const api = {
   /** Where the document card sits; startedAt (epoch ms) when a panel slides it there. */
   reportPanelEdges: (edges: PanelEdges, startedAt: number | null): void =>
     ipcRenderer.send('document:panel-edges', edges, startedAt),
+  /** The tab bar continues a panel's resize line up to the window's top. */
+  reportEdgeLine: (side: PanelSide, line: EdgeLine): void =>
+    ipcRenderer.send('document:edge-line', side, line),
   updateDocumentView: (state: DocumentViewState): void =>
     ipcRenderer.send('document:view-state', state),
   onPdfContinuous: (cb: (continuous: boolean) => void): Unsubscribe => {

@@ -9,9 +9,10 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TabsState } from '../../../preload'
-import type { PanelEdges } from '../../../shared/context-menu'
+import type { EdgeLine, PanelEdges } from '../../../shared/context-menu'
 import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
 import { applyRootTheme } from '../theme'
+import { edgeLineColor } from './ResizeEdge'
 import mark from '../../../../build/icon.icon/Assets/artwork.png'
 import {
   ChevronLeftIcon,
@@ -29,6 +30,8 @@ import {
 
 const drag = { WebkitAppRegion: 'drag' } as CSSProperties
 const noDrag = { WebkitAppRegion: 'no-drag' } as CSSProperties
+
+const NO_LINES = { left: null, right: null }
 
 const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path
 
@@ -107,6 +110,15 @@ export default function TabBar(): JSX.Element {
     if (edges) moveEdges(edges, null)
   }, [edges, moveEdges])
 
+  // The panels' resize lines, continued over this strip.
+  const [lines, setLines] = useState<{ left: EdgeLine; right: EdgeLine }>(NO_LINES)
+  useEffect(
+    () => window.marky.onEdgeLine((side, line) => setLines((all) => ({ ...all, [side]: line }))),
+    []
+  )
+  const activeId = state?.activeId
+  useEffect(() => setLines(NO_LINES), [activeId])
+
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
     window.marky.showTabMenu(rect.left, rect.bottom)
@@ -126,7 +138,10 @@ export default function TabBar(): JSX.Element {
         ref={bandRef}
         className="pointer-events-none absolute inset-y-0 -z-10 rounded-tl-xl bg-canvas"
         aria-hidden="true"
-      />
+      >
+        <div className={`absolute inset-y-0 right-full w-px ${edgeLineColor(lines.left)}`} />
+        <div className={`absolute inset-y-0 left-full w-px ${edgeLineColor(lines.right)}`} />
+      </div>
       <div
         ref={leftRef}
         // pl-1.5: the 32px logo centers over the 44px sidebar rail below (6 + 16 = 22).

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import BookmarkList from './BookmarkList'
 import TreeGuides, { outlineGuides, treeIndent } from './TreeGuides'
 import FileTree from './FileTree'
+import ResizeEdge from './ResizeEdge'
 import {
   BookmarkIcon,
   Button,
@@ -128,7 +129,6 @@ export default function Sidebar({
   const current = tabs.includes(tab) ? tab : tabs[0]
   const guides = outlineGuides(headings.map((h) => h.level))
   const minLevel = Math.min(...headings.map((h) => h.level))
-  const draggingRef = useRef(false)
   const navRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const activeRef = useRef<HTMLButtonElement>(null)
@@ -152,33 +152,11 @@ export default function Sidebar({
     return () => resize.disconnect()
   }, [activeHeadingId, headings])
 
-  useEffect(() => {
-    const onMouseMove = (e: MouseEvent): void => {
-      if (!draggingRef.current) return
-      // From the sidebar's own left edge: on Windows the icon rail sits before it.
-      const left = navRef.current?.getBoundingClientRect().left ?? 0
-      onWidthChange(Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, e.clientX - left)))
-    }
-    const onMouseUp = (): void => {
-      if (!draggingRef.current) return
-      draggingRef.current = false
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    }
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup', onMouseUp)
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup', onMouseUp)
-    }
-  }, [onWidthChange])
-
-  const startResize = useCallback((e: React.MouseEvent) => {
-    e.preventDefault()
-    draggingRef.current = true
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
-  }, [])
+  // From the sidebar's own left edge: on Windows the icon rail sits before it.
+  const resizeTo = (x: number): void => {
+    const left = navRef.current?.getBoundingClientRect().left ?? 0
+    onWidthChange(Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, x - left)))
+  }
 
   return (
     <nav
@@ -222,9 +200,7 @@ export default function Sidebar({
       <div className="sidebar-toolbar">
         {/* Windows: the rail holds the tabs, so the panel names the open one. */}
         {window.marky.tabbed ? (
-          <span className="sidebar-title">
-            {t(TAB_LABEL_KEYS[current])}
-          </span>
+          <span className="sidebar-title">{t(TAB_LABEL_KEYS[current])}</span>
         ) : (
           tabs.map((id) => (
             <IconButton
@@ -291,15 +267,7 @@ export default function Sidebar({
         </ul>
       )}
 
-      {/* Drag handle: centered on the border, grabbable a couple px either
-          side of it. Needs no-drag since it overlaps the draggable strip. */}
-      <div
-        onMouseDown={startResize}
-        className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize"
-        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-      >
-        <div className="mx-auto h-full w-px bg-transparent transition hover:bg-focus/60 active:bg-focus" />
-      </div>
+      <ResizeEdge side="left" onDrag={resizeTo} />
     </nav>
   )
 }

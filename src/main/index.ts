@@ -761,6 +761,16 @@ app.whenReady().then(() => {
     if (TABBED && win && activeDoc(win) === doc)
       win.webContents.send('tabs:panel-edges', clean, startedAt)
   })
+  ipcMain.on('document:edge-line', (e, side: unknown, line: unknown) => {
+    const doc = senderDoc(e)
+    const win = doc && docWindows.get(doc)
+    if (TABBED && win && activeDoc(win) === doc)
+      win.webContents.send(
+        'tabs:edge-line',
+        side === 'right' ? 'right' : 'left',
+        line === 'hover' || line === 'drag' ? line : null
+      )
+  })
   ipcMain.on('document:chat-title', (e, title: unknown) => {
     const doc = senderDoc(e)
     if (!doc || typeof title !== 'string' || chatTitles.get(doc.id) === title) return
