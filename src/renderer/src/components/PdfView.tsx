@@ -196,13 +196,19 @@ export default function PdfView({
   const shownRef = useRef({ doc, pageNum, zoom, area, rotation })
   shownRef.current = { doc, pageNum, zoom, area, rotation }
   const zoomAreaRef = useRef<ReturnType<typeof useZoomArea>>()
+  const lastScroll = useRef<ReadingPosition>()
   const savePosition = useCallback(
     (position: ReadingPosition) => {
+      lastScroll.current = position
       const place = { ...position, page: pageNum, rotation, end: doc?.numPages }
       window.marky.saveReadingPosition(path, zoomAreaRef.current?.toSaved(place) ?? place)
     },
     [path, pageNum, rotation, doc]
   )
+  // Scrolling is saved a moment before the page it led to is known: once more then.
+  useEffect(() => {
+    if (continuous && doc && lastScroll.current) savePosition(lastScroll.current)
+  }, [continuous, doc, savePosition])
 
   // In a spread the left page is the odd one; pageNum may be either (search lands on the right).
   const start = spread && pageNum % 2 === 0 ? pageNum - 1 : pageNum
