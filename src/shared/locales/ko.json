@@ -262,6 +262,13 @@
     },
     "defaultZoom": "기본 확대 배율",
     "zoomHint": "새로 여는 문서에 적용돼요.",
+    "paperTone": "종이 색",
+    "paperToneHint": "라이트 테마의 마크다운·텍스트·PDF에 적용돼요.",
+    "paperTones": {
+      "white": "흰색",
+      "warm": "미색",
+      "gray": "회색"
+    },
     "sidebar": "목차 표시",
     "sidebarHint": "제목이 있는 문서에서 보여요.",
     "autoSave": "자동으로 저장돼요.",

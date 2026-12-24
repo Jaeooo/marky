@@ -12,8 +12,12 @@ import type { ThemeState } from '../../preload'
  */
 export function applyRootTheme(state: ThemeState): Promise<void> {
   const root = document.documentElement
+  const flips = root.classList.contains('dark') !== state.dark
+  // Only the light theme has paper tones; white, the default, is the theme as it is.
+  const paper = state.dark || state.paper === 'white' ? undefined : state.paper
+  const recolors = flips || root.dataset.paper !== paper
   const apply = (): void => {
-    if (root.classList.contains('dark') !== state.dark) {
+    if (recolors) {
       // Colors change in one step: no element fades on its own while the rest has switched.
       root.classList.add('theme-switching')
       requestAnimationFrame(() =>
@@ -21,6 +25,8 @@ export function applyRootTheme(state: ThemeState): Promise<void> {
       )
     }
     root.classList.toggle('dark', state.dark)
+    if (paper) root.dataset.paper = paper
+    else delete root.dataset.paper
     // The clear theme is styled in globals.css off this attribute; the alpha
     // rides along as a custom property so stepping it repaints nothing else.
     // Windows tabs are separate views that the window's acrylic can't reach,
@@ -30,7 +36,7 @@ export function applyRootTheme(state: ThemeState): Promise<void> {
     root.style.setProperty('--app-opacity', String(clear ? state.opacity : 1))
   }
 
-  const release = root.classList.contains('dark') !== state.dark ? holdTextLayers() : undefined
+  const release = recolors ? holdTextLayers() : undefined
 
   // No sweep on Windows (main does it), for a page's first theme, a hidden page (no
   // frames run there), or reduced motion.
@@ -39,7 +45,7 @@ export function applyRootTheme(state: ThemeState): Promise<void> {
   if (
     window.marky.tabbed ||
     window.marky.isTabBar ||
-    !release ||
+    !flips ||
     firstPaint ||
     document.hidden ||
     !document.startViewTransition ||
@@ -52,7 +58,7 @@ export function applyRootTheme(state: ThemeState): Promise<void> {
   return document
     .startViewTransition(apply)
     .ready.then(sweep, () => undefined)
-    .then(() => release())
+    .then(() => release?.())
 }
 
 /**

@@ -265,6 +265,13 @@
     },
     "defaultZoom": "Default zoom",
     "zoomHint": "Used when opening a document.",
+    "paperTone": "Paper color",
+    "paperToneHint": "For Markdown, text and PDF in the light theme.",
+    "paperTones": {
+      "white": "White",
+      "warm": "Cream",
+      "gray": "Gray"
+    },
     "sidebar": "Show table of contents",
     "sidebarHint": "For Markdown documents with headings.",
     "autoSave": "Changes are saved automatically.",

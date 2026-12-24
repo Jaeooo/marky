@@ -146,7 +146,12 @@ export default function App(): JSX.Element {
   // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
   const htmlPage =
     html !== null && /\.(html?|docx|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i.test(html.path)
-  const [theme, setTheme] = useState<ThemeState>({ dark: false, mode: 'system', opacity: 1 })
+  const [theme, setTheme] = useState<ThemeState>({
+    dark: false,
+    mode: 'system',
+    opacity: 1,
+    paper: 'white'
+  })
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
   // A tab made for settings starts on them (no home-screen flash first).
   const [settingsOpen, setSettingsOpen] = useState(window.marky.settingsTab)
@@ -1052,6 +1057,7 @@ export default function App(): JSX.Element {
             {settings !== DEFAULT_SETTINGS && (
               <SettingsPage
                 settings={settings}
+                dark={theme.dark}
                 sidebarOpen={sidebarOpen}
                 onChange={async (patch) => applySettings(await window.marky.updateSettings(patch))}
                 onReset={async () => {

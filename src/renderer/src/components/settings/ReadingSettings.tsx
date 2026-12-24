@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import {
   LINE_SPACINGS,
+  PAPER_TONES,
   READING_WIDTHS,
   type AppSettings,
   type LineSpacing,
+  type PaperTone,
   type ReadingWidth
 } from '../../../../shared/settings'
 import { DOCUMENT_ZOOM_STEPS } from '../../../../shared/zoom'
@@ -12,6 +14,8 @@ import ReadingPreview from './ReadingPreview'
 
 interface Props {
   settings: AppSettings
+  /** The theme on screen, whatever chose it. */
+  dark: boolean
   sidebarOpen: boolean
   onChange: (patch: Partial<AppSettings>) => void
   onSidebarChange: (open: boolean) => void
@@ -19,6 +23,7 @@ interface Props {
 
 export default function ReadingSettings({
   settings,
+  dark,
   sidebarOpen,
   onChange: update,
   onSidebarChange
@@ -83,6 +88,29 @@ export default function ReadingSettings({
             {DOCUMENT_ZOOM_STEPS.map((zoom) => (
               <option key={zoom} value={zoom}>
                 {Math.round(zoom * 100)}%
+              </option>
+            ))}
+          </Select>
+        </SettingsRow>
+      </div>
+
+      <div className="mt-6">
+        <SettingsRow
+          label={t('settings.paperTone')}
+          description={t('settings.paperToneHint')}
+          controlId="paper-tone"
+        >
+          <Select
+            id="paper-tone"
+            className="w-28"
+            value={settings.paperTone}
+            disabled={dark}
+            aria-describedby="paper-tone-hint"
+            onChange={(e) => update({ paperTone: e.target.value as PaperTone })}
+          >
+            {PAPER_TONES.map((tone) => (
+              <option key={tone} value={tone}>
+                {t(`settings.paperTones.${tone}`)}
               </option>
             ))}
           </Select>

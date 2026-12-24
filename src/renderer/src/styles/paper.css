@@ -1,0 +1,55 @@
+/* Paper tones of the light theme (Settings, Reading). theme.ts puts data-paper on the root of
+   every page of the window, the Windows tab bar too, so the bar and the document card
+   change together. The gray around the paper follows it: neutral gray beside cream, or
+   lighter than gray paper, would look like a mistake. */
+[data-paper='warm'] {
+  --color-canvas: 248 241 227;
+  --color-panel: 240 231 214;
+  --color-chrome: 238 231 218;
+  --color-hover: 227 218 201;
+  --color-ink: 36 30 22;
+  --color-muted: 88 80 68;
+  --color-subtle: 150 140 124;
+  --color-line: 226 216 198;
+  --color-control-line: 206 195 175;
+  --color-accent: 36 30 22;
+  --color-accent-ink: 248 241 227;
+  --color-accent-hover: 66 58 46;
+  --color-brand: 36 30 22;
+  --color-focus: 88 80 68;
+  --color-danger: 185 28 28;
+  --color-search-match: 242 219 150;
+  --color-search-active: 233 180 88;
+}
+
+[data-paper='gray'] {
+  --color-canvas: 236 236 236;
+  --color-panel: 227 227 227;
+  --color-chrome: 222 222 222;
+  --color-hover: 211 211 211;
+  --color-muted: 78 78 78;
+  --color-subtle: 138 138 138;
+  --color-line: 212 212 212;
+  --color-control-line: 194 194 194;
+  --color-accent-ink: 236 236 236;
+  --color-focus: 78 78 78;
+  --color-danger: 185 28 28;
+  --color-search-match: 242 224 166;
+  --color-search-active: 233 186 100;
+}
+
+/* Colors made for white, a little darker, so that they read as well as there. */
+[data-paper] .shiki-code span {
+  color: color-mix(in srgb, var(--shiki-light, currentcolor), black 15%);
+}
+
+/* A PDF page is drawn once, on white. Multiplied with the paper below it, white takes the
+   paper's color and nothing is drawn again; the text layer's marks blend the same way. */
+[data-paper] :is([data-pdf-page], [data-link-card], [data-thumbnail] > span) {
+  isolation: isolate;
+  background-color: rgb(var(--color-canvas));
+}
+
+[data-paper] :is([data-pdf-page], [data-link-card], [data-thumbnail]) canvas {
+  mix-blend-mode: multiply;
+}

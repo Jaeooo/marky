@@ -1,6 +1,7 @@
 /* real @import rules must come before everything else */
 @import 'katex/dist/katex.min.css';
 @import './tokens.css';
+@import './paper.css';
 @import './ui.css';
 
 @tailwind base;
