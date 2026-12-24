@@ -9,6 +9,7 @@ import type {
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
+import type { Cover } from '../shared/cover'
 import type { OutputDocument } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
 import type { Highlight, NewHighlight } from '../shared/highlight'
@@ -314,6 +315,11 @@ const api = {
   removeRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:remove', path),
   setRecentPinned: (path: string, pinned: boolean): Promise<void> =>
     ipcRenderer.invoke('recent:set-pinned', path, pinned),
+  /** The home screen's pictures of the recent files, by path. */
+  listCovers: (): Promise<Record<string, Cover>> => ipcRenderer.invoke('covers:list'),
+  /** Whether the open document has no cover yet, or only one of an older version. */
+  coverWanted: (path: string): Promise<boolean> => ipcRenderer.invoke('covers:wanted', path),
+  saveCover: (path: string, cover: Cover): void => ipcRenderer.send('covers:save', path, cover),
   clearRecent: (): Promise<void> => ipcRenderer.invoke('recent:clear'),
   onRecentUpdated: (cb: (entries: RecentEntry[]) => void): Unsubscribe => {
     const listener = (_e: unknown, entries: RecentEntry[]): void => cb(entries)

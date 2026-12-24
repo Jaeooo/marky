@@ -2,9 +2,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import type { RecentEntry } from '../../../preload'
+import type { Cover } from '../../../shared/cover'
 import mark from '../../../../build/icon.icon/Assets/artwork.png'
 import './EmptyState.css'
-import { Badge, Button, CloseIcon, IconButton, Kbd, PinIcon } from './ui'
+import FileCover from './FileCover'
+import { Button, CloseIcon, IconButton, Kbd, PinIcon } from './ui'
 
 const openHint = navigator.platform.toLowerCase().includes('mac') ? '⌘O' : 'Ctrl+O'
 
@@ -47,17 +49,45 @@ function folder(path: string): string {
   return parts[parts.length - 2] ?? ''
 }
 
-export default function EmptyState(): JSX.Element {
+/** Where the reader was last: "12 / 210쪽" in a PDF, a percentage in text. */
+function place({ path, place }: RecentEntry, t: TFunction): string {
+  if (!place) return ''
+  const { at, end } = place
+  if (/\.pdf$/i.test(path)) return end > 1 ? t('home.pageOf', { page: at, pages: end }) : ''
+  const percent = Math.min(100, Math.round((at / end) * 100))
+  return percent ? t('home.percentRead', { percent }) : ''
+}
+
+/** `invert`: the reader looks at PDFs with dark pages in the dark theme. */
+export default function EmptyState({ invert }: { invert: boolean }): JSX.Element {
   const { t, i18n } = useTranslation()
   const [recent, setRecent] = useState<RecentEntry[]>([])
+  // Undefined until they are read: the list does not wait for them.
+  const [covers, setCovers] = useState<Record<string, Cover>>()
   const [now, setNow] = useState(() => Date.now())
   const listRef = useRef<HTMLDivElement>(null)
   const pinFocus = useRef<{ path: string; pinned: boolean } | null>(null)
 
   useEffect(() => {
-    void window.marky.listRecent().then(setRecent)
-    return window.marky.onRecentUpdated(setRecent)
+    const load = (): void => void window.marky.listRecent().then(setRecent)
+    load()
+    // Reading on in another tab or window changes how far each file is read.
+    window.addEventListener('focus', load)
+    const off = window.marky.onRecentUpdated(setRecent)
+    return () => {
+      window.removeEventListener('focus', load)
+      off()
+    }
   }, [])
+
+  useEffect(() => {
+    if (!recent.length) return
+    let current = true
+    void window.marky.listCovers().then((next) => current && setCovers(next))
+    return () => {
+      current = false
+    }
+  }, [recent])
 
   // A row moves between groups when pinned; keep its action focused after that move.
   useLayoutEffect(() => {
@@ -124,7 +154,7 @@ export default function EmptyState(): JSX.Element {
                 if (entries.length === 0) return null
                 return (
                   <section key={group.id} aria-labelledby={group.id}>
-                    <div className="home-recent-head mb-2 flex min-h-6 items-center justify-between gap-4 pl-3 pr-10">
+                    <div className="home-recent-head mb-2 flex min-h-6 items-center justify-between gap-4 px-2">
                       <h2 id={group.id} className="text-ui-caption font-medium text-muted">
                         {group.label}
                       </h2>
@@ -138,70 +168,71 @@ export default function EmptyState(): JSX.Element {
                         </Button>
                       )}
                     </div>
-                    <ul className="flex flex-col gap-1">
-                      {entries.map((e) => (
-                        <li
-                          key={e.path}
-                          className="group relative shrink-0"
-                          onContextMenu={(event) => {
-                            event.preventDefault()
-                            event.stopPropagation()
-                            window.marky.showContextMenu({ type: 'recent', path: e.path })
-                          }}
-                        >
-                          <Button
-                            variant="row"
-                            size="none"
-                            onClick={() => void window.marky.openRecent(e.path)}
-                            title={e.path}
-                            aria-label={`${kind(e.path)} ${e.name} ${relTime(e.openedAt, now, t, i18n.language)}`}
-                            className="absolute inset-0 h-full group-hover:bg-hover/80"
-                          />
-                          <div className="pointer-events-none relative flex min-h-10 items-center gap-3 px-3 py-2 pr-10">
-                            <Badge>{kind(e.path)}</Badge>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex min-w-0 items-center gap-1 text-ui-body text-ink">
-                                <span className="truncate">{e.name}</span>
-                                <IconButton
-                                  size="sm"
-                                  data-pin-path={e.path}
-                                  aria-pressed={e.pinned}
-                                  label={t(e.pinned ? 'home.unpinEntry' : 'home.pinEntry', {
-                                    name: e.name
-                                  })}
-                                  className={
-                                    e.pinned
-                                      ? 'pointer-events-auto aria-pressed:bg-transparent aria-pressed:text-muted'
-                                      : 'pointer-events-none opacity-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100'
-                                  }
-                                  onClick={() => {
-                                    pinFocus.current = { path: e.path, pinned: !e.pinned }
-                                    void window.marky.setRecentPinned(e.path, !e.pinned)
-                                  }}
-                                >
-                                  <PinIcon />
-                                </IconButton>
-                              </span>
-                              {duplicated.has(e.name) && (
-                                <span className="block truncate text-ui-caption text-muted">
-                                  {folder(e.path)}
-                                </span>
-                              )}
-                            </span>
-                            <span className="shrink-0 text-ui-caption text-muted">
-                              {relTime(e.openedAt, now, t, i18n.language)}
-                            </span>
-                          </div>
-                          <IconButton
-                            size="sm"
-                            onClick={() => void window.marky.removeRecent(e.path)}
-                            label={t('home.removeEntry', { name: e.name })}
-                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                    <ul className={`home-files ${invert ? 'home-files--invert' : ''}`}>
+                      {entries.map((e) => {
+                        const read = place(e, t)
+                        const details = [
+                          duplicated.has(e.name) && folder(e.path),
+                          read,
+                          relTime(e.openedAt, now, t, i18n.language)
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
+                        return (
+                          <li
+                            key={e.path}
+                            className="home-file group"
+                            onContextMenu={(event) => {
+                              event.preventDefault()
+                              event.stopPropagation()
+                              window.marky.showContextMenu({ type: 'recent', path: e.path })
+                            }}
                           >
-                            <CloseIcon />
-                          </IconButton>
-                        </li>
-                      ))}
+                            <Button
+                              variant="row"
+                              size="none"
+                              onClick={() => void window.marky.openRecent(e.path)}
+                              title={e.path}
+                              aria-label={`${kind(e.path)} ${e.name} ${details}`}
+                              className="absolute inset-0 h-full group-hover:bg-hover/80"
+                            />
+                            <div className="home-file-body">
+                              <FileCover
+                                kind={kind(e.path)}
+                                cover={covers && (covers[e.path] ?? null)}
+                                progress={read ? e.place!.at / e.place!.end : 0}
+                              />
+                              <span className="home-file-name text-ui-body text-ink">{e.name}</span>
+                              <span className="home-file-details truncate text-ui-caption text-muted">
+                                {details}
+                              </span>
+                            </div>
+                            <IconButton
+                              size="sm"
+                              data-pin-path={e.path}
+                              aria-pressed={e.pinned}
+                              label={t(e.pinned ? 'home.unpinEntry' : 'home.pinEntry', {
+                                name: e.name
+                              })}
+                              className="home-file-action home-file-pin"
+                              onClick={() => {
+                                pinFocus.current = { path: e.path, pinned: !e.pinned }
+                                void window.marky.setRecentPinned(e.path, !e.pinned)
+                              }}
+                            >
+                              <PinIcon />
+                            </IconButton>
+                            <IconButton
+                              size="sm"
+                              onClick={() => void window.marky.removeRecent(e.path)}
+                              label={t('home.removeEntry', { name: e.name })}
+                              className="home-file-action home-file-remove"
+                            >
+                              <CloseIcon />
+                            </IconButton>
+                          </li>
+                        )
+                      })}
                     </ul>
                   </section>
                 )

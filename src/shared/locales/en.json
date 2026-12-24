@@ -84,6 +84,8 @@
     "pinEntry": "Pin {{name}}",
     "unpinEntry": "Unpin {{name}}",
     "removeEntry": "Remove {{name}} from the list",
+    "pageOf": "p. {{page}} / {{pages}}",
+    "percentRead": "{{percent}}% read",
     "justNow": "just now",
     "minutesAgo_one": "{{count}} minute ago",
     "minutesAgo_other": "{{count}} minutes ago",

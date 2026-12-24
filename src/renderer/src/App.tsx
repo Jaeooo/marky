@@ -14,7 +14,8 @@ import { useDocumentSearch } from './search/useDocumentSearch'
 import type { PdfOutlineItem } from './pdf/outline'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
-import { useReadingScroll } from './reading/useReadingScroll'
+import { scrollEnd, useReadingScroll } from './reading/useReadingScroll'
+import { useTextCover } from './covers/useCover'
 import { useHighlights } from './highlights/useHighlights'
 import { linkAt } from './pdf/links'
 import type { ReadingPosition } from '../../shared/reading-position'
@@ -626,6 +627,7 @@ export default function App(): JSX.Element {
     zoom,
     suspended: settingsOpen
   })
+  useTextCover(articleRef, file)
   const bookmarkLabelRef = useRef('')
   bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
   const currentSection = useCallback(() => bookmarkLabelRef.current, [])
@@ -783,7 +785,8 @@ export default function App(): JSX.Element {
       window.marky.saveReadingPosition(file.path, {
         zoom,
         scrollTop: scroller.scrollTop,
-        scrollLeft: scroller.scrollLeft
+        scrollLeft: scroller.scrollLeft,
+        end: scrollEnd(scroller)
       })
     void window.marky.openDocumentLink(anchor.getAttribute('href') ?? '')
   }
@@ -978,7 +981,7 @@ export default function App(): JSX.Element {
                   onPreview={openMediaPreview}
                 />
               ) : (
-                <EmptyState />
+                <EmptyState invert={pdfInvert} />
               )}
             </Suspense>
 

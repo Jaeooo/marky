@@ -15,6 +15,11 @@ interface Options {
   onChange: (position: ReadingPosition) => void
 }
 
+/** How far down the document can scroll; nothing when it all fits. */
+export function scrollEnd(scroller: HTMLElement): number | undefined {
+  return scroller.scrollHeight - scroller.clientHeight || undefined
+}
+
 /** Restore after layout, then follow only this document's actual scroll position. */
 export function useReadingScroll({
   scrollRef,
@@ -44,7 +49,8 @@ export function useReadingScroll({
       changeRef.current({
         zoom: zoomRef.current,
         scrollTop: scroller.scrollTop,
-        scrollLeft: scroller.scrollLeft
+        scrollLeft: scroller.scrollLeft,
+        end: scrollEnd(scroller)
       })
     const restore = (): void => {
       if (zoomRef.current !== (initialPosition?.zoom ?? openingZoom)) restoring = false
@@ -120,7 +126,8 @@ export function useReadingScroll({
       changeRef.current({
         zoom,
         scrollTop: scroller.scrollTop,
-        scrollLeft: scroller.scrollLeft
+        scrollLeft: scroller.scrollLeft,
+        end: scrollEnd(scroller)
       })
   }, [zoom, documentKey, ready, initialPosition, scrollRef])
 }

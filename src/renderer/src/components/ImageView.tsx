@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { saveImageCover } from '../covers/draw-cover'
 import { ChevronLeftIcon, IconButton } from './ui'
 
 interface Props {
@@ -25,7 +26,8 @@ function mimeType(path: string): string {
 export default function ImageView({ path, data, siblings, zoom }: Props): JSX.Element {
   const { t } = useTranslation()
   const url = useMemo(
-    () => URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeType(path) })),
+    () =>
+      URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeType(path) })),
     [data, path]
   )
   useEffect(() => () => URL.revokeObjectURL(url), [url])
@@ -122,9 +124,10 @@ export default function ImageView({ path, data, siblings, zoom }: Props): JSX.El
               src={url}
               alt={path}
               draggable={false}
-              onLoad={(e) =>
+              onLoad={(e) => {
                 setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })
-              }
+                void saveImageCover(path, e.currentTarget)
+              }}
               style={{
                 width,
                 height,
