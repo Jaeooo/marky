@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject
+} from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
@@ -86,6 +94,8 @@ interface Props {
   onSearchChange: (path: string, search: DocumentSearchController) => void
   /** The PDF's bookmarks, with the function that jumps to a page. */
   onOutline: (items: PdfOutlineItem[], goToPage: (page: number) => void) => void
+  /** Holds the loaded document while it is open, for the information window. */
+  docRef: MutableRefObject<PDFDocumentProxy | null>
 }
 
 /** Space between the two pages of a spread (gap-1). */
@@ -111,10 +121,17 @@ export default function PdfView({
   savedPassword,
   suspended,
   onSearchChange,
-  onOutline
+  onOutline,
+  docRef
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
+  useEffect(() => {
+    docRef.current = doc
+    return () => {
+      docRef.current = null
+    }
+  }, [doc, docRef])
   const boxOf = useMemo(() => (doc && crop ? cropper(doc) : undefined), [doc, crop])
   const [pageNum, setPageNum] = useState(1)
   const [pagePosition, setPagePosition] = useState(initialPosition)

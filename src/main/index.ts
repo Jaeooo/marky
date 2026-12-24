@@ -22,6 +22,7 @@ import {
 } from '../shared/navigation'
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { OpenTabs } from './open-tabs'
+import { registerDocumentInfo } from './document-info'
 import { pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
 import { OPEN_EXT, resolveDocumentLink } from './document-links'
@@ -235,6 +236,8 @@ function syncDocumentMenu(): void {
   const doc = focusedDoc()
   const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
   if (item) item.enabled = canFindDocument(doc)
+  const info = Menu.getApplicationMenu()?.getMenuItemById('document-info')
+  if (info) info.enabled = canFindDocument(doc)
   for (const id of ['print-document', 'export-document-pdf']) {
     const outputItem = Menu.getApplicationMenu()?.getMenuItemById(id)
     if (outputItem) outputItem.enabled = canOutputDocument(doc)
@@ -976,6 +979,7 @@ app.whenReady().then(() => {
   })
 
   registerLibraryIpc()
+  registerDocumentInfo()
   registerSettingsIpc()
 
   // The Windows tab bar: tab switching and its title bar buttons.

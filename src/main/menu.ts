@@ -203,6 +203,13 @@ export function buildMenu(actions: MenuActions): Menu {
             if (doc) requestDocumentOutput(doc, 'pdf')
           }
         },
+        {
+          id: 'document-info',
+          label: t('menu.documentInfo'),
+          accelerator: SHORTCUTS.documentInfo,
+          enabled: false,
+          click: () => focusedDoc()?.send('document:info-request')
+        },
         { type: 'separator' },
         {
           label: t('menu.close'),

@@ -11,11 +11,13 @@ import EmptyState from './components/EmptyState'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import { useDocumentSearch } from './search/useDocumentSearch'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { PdfOutlineItem } from './pdf/outline'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
 import { useHighlights } from './highlights/useHighlights'
+import { useDocumentInfo } from './info/useDocumentInfo'
 import { linkAt } from './pdf/links'
 import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
@@ -521,6 +523,17 @@ export default function App(): JSX.Element {
   })
 
   const hasDocument = Boolean(file || pdf || html)
+  const pdfDocRef = useRef<PDFDocumentProxy | null>(null)
+  const documentInfo = useDocumentInfo({
+    path:
+      settingsOpen || mediaPreview || quickOpen
+        ? undefined
+        : (pdf?.path ?? html?.path ?? file?.path),
+    source: file?.content,
+    headings: headings.length,
+    pdfRef: pdfDocRef,
+    viewRef: scrollRef
+  })
   // Windows keeps the sidebar's tabs in an icon rail; with Bookmarks always there,
   // every document has a sidebar.
   const rail = window.marky.tabbed && hasDocument
@@ -947,6 +960,7 @@ export default function App(): JSX.Element {
                   suspended={settingsOpen}
                   onSearchChange={handleEmbeddedSearchChange}
                   onOutline={handlePdfOutline}
+                  docRef={pdfDocRef}
                 />
               ) : html?.image ? (
                 <ImageView
@@ -1070,6 +1084,7 @@ export default function App(): JSX.Element {
         {mediaPreview && <MediaPreview {...mediaPreview} onClose={closeMediaPreview} />}
         {quickOpen && <QuickOpen {...quickOpen} onClose={closeQuickOpen} />}
       </Suspense>
+      {documentInfo}
     </div>
   )
 }

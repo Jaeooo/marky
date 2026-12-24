@@ -9,6 +9,7 @@ import type {
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
+import type { FileInfo } from '../shared/document-info'
 import type { OutputDocument } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
 import type { Highlight, NewHighlight } from '../shared/highlight'
@@ -232,6 +233,15 @@ const api = {
     ipcRenderer.on('document:select-all', listener)
     return () => ipcRenderer.removeListener('document:select-all', listener)
   },
+  onDocumentInfo: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('document:info-request', listener)
+    return () => ipcRenderer.removeListener('document:info-request', listener)
+  },
+  /** What the file system knows about the open document. */
+  getFileInfo: (): Promise<FileInfo | null> => ipcRenderer.invoke('document:info'),
+  /** Shows the open document in Explorer or Finder. */
+  showInFolder: (): void => ipcRenderer.send('document:show-in-folder'),
   onDocumentFind: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('document:find', listener)
