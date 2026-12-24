@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  AGENT_EDITS_KEY,
   AGENT_MODEL_KEY,
   type AgentAnswer,
   type AgentChatEntry,
@@ -16,7 +17,15 @@ import AgentTokens from './AgentTokens'
 import ChatTitle from './ChatTitle'
 import { IconButton, Menu, tooltipProps } from './ui'
 import { Select } from './ui/Controls'
-import { CloseIcon, FolderIcon, RegionIcon, SendIcon, StopIcon } from './ui/Icons'
+import {
+  AllowIcon,
+  CloseIcon,
+  FolderIcon,
+  PencilIcon,
+  RegionIcon,
+  SendIcon,
+  StopIcon
+} from './ui/Icons'
 
 /** "Today 2:56 AM"; the date instead of "today" for an older conversation. */
 function when(time: number, language: string): string {
@@ -102,6 +111,13 @@ function AgentPanel({
     setPending(id)
   }
   const [plan, setPlan] = useState<AgentPlan | null>(null)
+  // Whether answers can change this document, and whether they may without asking.
+  const [editable, setEditable] = useState(false)
+  const [allowEdits, setAllowEdits] = useState(
+    () => localStorage.getItem(AGENT_EDITS_KEY) === 'allow'
+  )
+  const [editsMenu, setEditsMenu] = useState(false)
+  const editsMenuClosedAt = useRef(0)
   // Off for every new panel: the model reads other files only when asked to.
   const [searchFolder, setSearchFolder] = useState(false)
   // Codex can't read files on Windows, so it can't search a folder.
@@ -126,6 +142,16 @@ function AgentPanel({
     const offEvents = window.marky.onAgentEvent((event) => {
       // The subscription's limits are the same for every conversation.
       if (event.type === 'plan') return setPlan(event.plan)
+      // Changes are also made and taken back long after the answer.
+      if (event.type === 'edits')
+        return setMessages(
+          (all) =>
+            all?.map((message) =>
+              message.role === 'assistant' && message.id === event.id
+                ? { ...message, edits: event.edits }
+                : message
+            ) ?? null
+        )
       if (event.id !== pendingRef.current) return
       const update = (change: (answer: AgentAnswer) => Partial<AgentAnswer>): void =>
         setMessages((all) => {
@@ -149,6 +175,7 @@ function AgentPanel({
         setPendingId(chat.pending)
         setMessages(chat.messages)
         setPlan(chat.plan)
+        setEditable(chat.editable)
       })
     // Another conversation was chosen, or settings deleted them.
     const offChanged = window.marky.onAgentChatChanged((focus) => {
@@ -221,6 +248,7 @@ function AgentPanel({
       },
       {
         role: 'assistant',
+        id,
         text: '',
         steps: [],
         startedAt: now,
@@ -238,7 +266,8 @@ function AgentPanel({
       image: subject?.image,
       thumb: subject?.thumb,
       section: section(),
-      folder: scope
+      folder: scope,
+      allowEdits
     })
     onSubjectDone()
   }
@@ -399,6 +428,43 @@ function AgentPanel({
             >
               <FolderIcon />
             </IconButton>
+          )}
+          {editable && (
+            <div className="relative">
+              <IconButton
+                label={t(allowEdits ? 'agent.edits.allowHint' : 'agent.edits.askHint')}
+                aria-haspopup="menu"
+                aria-expanded={editsMenu}
+                onClick={() => {
+                  // The press that lands here has just closed the open menu.
+                  if (performance.now() - editsMenuClosedAt.current > 400) setEditsMenu(true)
+                }}
+              >
+                {allowEdits ? <AllowIcon /> : <PencilIcon />}
+              </IconButton>
+              {editsMenu && (
+                <Menu
+                  label={t('agent.edits.title')}
+                  items={[
+                    { id: 'ask', label: t('agent.edits.ask'), checked: !allowEdits },
+                    { id: 'allow', label: t('agent.edits.allow'), checked: allowEdits }
+                  ]}
+                  empty=""
+                  className="bottom-full left-0 mb-1"
+                  onSelect={(item) => {
+                    setEditsMenu(false)
+                    setAllowEdits(item.id === 'allow')
+                    localStorage.setItem(AGENT_EDITS_KEY, String(item.id))
+                    input.current?.focus({ preventScroll: true })
+                  }}
+                  onClose={(escaped) => {
+                    editsMenuClosedAt.current = performance.now()
+                    setEditsMenu(false)
+                    if (escaped) input.current?.focus({ preventScroll: true })
+                  }}
+                />
+              )}
+            </div>
           )}
           {onPickRegion && (
             <IconButton

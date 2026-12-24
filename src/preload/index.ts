@@ -371,6 +371,9 @@ const api = {
   },
   /** The conversation's title, for the Windows tab bar; empty for a new one. */
   reportChatTitle: (title: string): void => ipcRenderer.send('document:chat-title', title),
+  /** Makes a change an answer proposes to the document, or takes it back. */
+  agentEdit: (id: string, index: number, apply: boolean): void =>
+    ipcRenderer.send('agent:edit', id, index, apply),
   agentStop: (id: string): void => ipcRenderer.send('agent:stop', id),
   /** Whether each model is installed and signed in, for settings. */
   agentStatus: (): Promise<AgentStatus[]> => ipcRenderer.invoke('agent:status'),

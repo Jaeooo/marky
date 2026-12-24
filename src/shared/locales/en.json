@@ -363,6 +363,27 @@
     "pickRegion": "Ask About a Part of the Page",
     "pickRegionHint": "Ask About a Part of the Page ({{key}}+drag)",
     "regionHint": "Drag over what you want to ask about · Esc to cancel",
-    "regionOf": "Marked part of page {{page}}"
+    "regionOf": "Marked part of page {{page}}",
+    "edits": {
+      "title": "Changes to the document",
+      "ask": "Ask First",
+      "allow": "Allow All",
+      "askHint": "Changes to the document: ask first",
+      "allowHint": "Changes to the document: allow all",
+      "writing": "Writing a change…",
+      "apply": "Apply",
+      "undo": "Undo",
+      "applied": "Applied",
+      "proposed": "Change",
+      "deleted": "Deletion",
+      "problem": {
+        "missing": "The text to change isn't in the document.",
+        "repeated": "The text to change is in the document more than once.",
+        "changed": "The document has changed there since. It was left as it is.",
+        "encoding": "This file isn't saved as UTF-8, so Muni can't change it safely.",
+        "unsaved": "The file couldn't be saved."
+      },
+      "broken": "A change was left out: it was incomplete. Ask for it again."
+    }
   }
 }

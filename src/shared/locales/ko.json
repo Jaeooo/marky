@@ -360,6 +360,27 @@
     "pickRegion": "영역 골라 질문하기",
     "pickRegionHint": "영역 골라 질문하기 ({{key}}+드래그)",
     "regionHint": "물어볼 부분을 끌어서 고르세요 · Esc로 취소",
-    "regionOf": "{{page}}쪽에서 고른 부분"
+    "regionOf": "{{page}}쪽에서 고른 부분",
+    "edits": {
+      "title": "문서 수정",
+      "ask": "먼저 묻기",
+      "allow": "모두 허용하기",
+      "askHint": "문서 수정: 먼저 묻기",
+      "allowHint": "문서 수정: 모두 허용하기",
+      "writing": "고칠 내용을 쓰는 중…",
+      "apply": "적용",
+      "undo": "되돌리기",
+      "applied": "적용됨",
+      "proposed": "고칠 내용",
+      "deleted": "지울 내용",
+      "problem": {
+        "missing": "고칠 부분을 문서에서 찾지 못했어요.",
+        "repeated": "고칠 부분과 같은 글이 문서에 여러 번 나와요.",
+        "changed": "그 뒤에 이 부분이 바뀌어서 그대로 두었어요.",
+        "encoding": "UTF-8로 저장된 파일이 아니라서 안전하게 고칠 수 없어요.",
+        "unsaved": "파일을 저장하지 못했어요."
+      },
+      "broken": "완성되지 않은 수정이 있어서 뺐어요. 다시 요청해 주세요."
+    }
   }
 }

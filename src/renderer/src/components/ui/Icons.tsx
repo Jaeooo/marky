@@ -267,6 +267,35 @@ export function SendIcon(props: IconProps): JSX.Element {
 }
 
 /** A dashed frame with a pointer's cross: marking a part of a page. */
+/** Go ahead without asking: play, up to a bar. */
+export function AllowIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M4 3.6v8.8c0 .4.45.65.8.4l6-4.4a.5.5 0 0 0 0-.8l-6-4.4a.5.5 0 0 0-.8.4ZM13 3.25v9.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function PencilIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="m9.75 4.25 2 2M3 13l.6-2.6 6.9-6.9a1.4 1.4 0 0 1 2 2l-6.9 6.9L3 13Z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function RegionIcon(props: IconProps): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

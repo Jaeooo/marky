@@ -1,3 +1,5 @@
+import type { AgentEdit } from './edits'
+
 /** What runs the Ask panel's models: the user's own Claude Code and Codex installs. */
 export const AGENT_PROVIDERS = ['claude-code', 'codex'] as const
 export type AgentProvider = (typeof AGENT_PROVIDERS)[number]
@@ -63,6 +65,8 @@ export interface AgentPlan {
 
 export interface AgentAnswer {
   role: 'assistant'
+  /** Its question's id. */
+  id?: string
   text: string
   /** What the model searched for and read on the way. */
   steps: AgentStep[]
@@ -76,6 +80,8 @@ export interface AgentAnswer {
   folder?: string
   /** After this answer. Codex doesn't report its models' limits. */
   context?: AgentContext
+  /** The changes to the document its text proposes, in order. */
+  edits?: AgentEdit[]
 }
 
 export type AgentMessage = AgentQuestion | AgentAnswer
@@ -89,6 +95,8 @@ export interface AgentChat {
 /** What the panel loads: the conversation, and Claude's limits as last reported since the start. */
 export interface AgentPanelState extends AgentChat {
   plan: AgentPlan | null
+  /** Whether answers can change this kind of document. */
+  editable: boolean
 }
 
 /** One of the document's conversations, in the title's menu. */
@@ -116,6 +124,8 @@ export interface AgentRequest {
   section?: string
   /** Let the model search this folder's documents too (Claude Code only). */
   folder?: string
+  /** Save the answer's changes to the document without asking first. */
+  allowEdits?: boolean
 }
 
 /** Most characters of a selection sent with a question. */
@@ -141,6 +151,7 @@ export function parseAgentRequest(value: unknown): AgentRequest | null {
   )
     return null
   const { id, model, question, quote, page, lastPage, image, thumb, section, folder } = request
+  const allowEdits = request.allowEdits === true
   return {
     id,
     model,
@@ -151,7 +162,8 @@ export function parseAgentRequest(value: unknown): AgentRequest | null {
     image: picture(image, 5_000_000),
     thumb: picture(thumb, 300_000),
     section: typeof section === 'string' && section ? section.slice(0, 200) : undefined,
-    folder: typeof folder === 'string' && folder ? folder : undefined
+    folder: typeof folder === 'string' && folder ? folder : undefined,
+    allowEdits
   }
 }
 
@@ -160,6 +172,7 @@ export type AgentEvent =
   | { id: string; type: 'delta'; text: string }
   | { id: string; type: 'step'; step: AgentStep }
   | { id: string; type: 'context'; context: AgentContext }
+  | { id: string; type: 'edits'; edits: AgentEdit[] }
   | { id: string; type: 'plan'; plan: AgentPlan }
   | { id: string; type: 'done' }
   | { id: string; type: 'error'; code: AgentErrorCode; detail?: string }
@@ -191,6 +204,9 @@ export function parseAgentModel(value: unknown): { provider: AgentProvider; mode
 
 /** localStorage key of the model the Ask panel uses, chosen in the panel or in settings. */
 export const AGENT_MODEL_KEY = 'muni.agent.model'
+
+/** localStorage key of whether answers may change documents without asking: 'allow' or not. */
+export const AGENT_EDITS_KEY = 'muni.agent.edits'
 
 /** What settings shows for one provider. */
 export interface AgentStatus {

@@ -26,8 +26,10 @@ import {
   type AgentStatus,
   type AgentStep
 } from '../shared/agent'
+import { splitEdits, type AgentEdit } from '../shared/edits'
 import { Chats, type Chat } from './chats'
 import { broadcast, documentViews, openDocs, PDF_EXT, senderDoc } from './docs'
+import { changeDocument, isEditable } from './document-edit'
 import { documentText } from './document-text'
 import { copyFolderText } from './folder-text'
 import { readingPositions } from './library'
@@ -94,11 +96,34 @@ const pageLabel = (first: number, last?: number): string =>
   last ? `pages ${first} to ${last}` : `page ${first}`
 
 /** A question as the model gets it: earlier messages it doesn't know, the place, the selection. */
+/** How to propose a change, which Muni then makes: the models themselves only read. */
+const editRules = (path: string): string =>
+  isEditable(path)
+    ? [
+        'You can change the document. When, and only when, the user asks you to change, fix, add or remove something in it, write each change in your answer in exactly this form, each tag on its own line and not in a code block:',
+        '<muni-edit>\n<old>\nthe text to replace\n</old>\n<new>\nthe text that takes its place\n</new>\n</muni-edit>',
+        'The old text is copied from the document character by character, with its Markdown marks and without the line numbers your reading tool shows. It must be in the document exactly once: take whole lines, more of them if needed, but no more than the change needs. To insert, repeat a neighboring line in both parts; to delete, leave the new part empty. Changes must not overlap.',
+        "Keep the document's own language, style and way of writing math and money inside a change: the rules above for math and \\$ are for your own text only. Outside it, say in a sentence what you change and why; do not repeat the text. Muni shows each change to the user and saves it, sometimes only after they agree: never say that it is saved.",
+        'A line such as "[Of your last answer\'s changes: change 1 is not in the document]" means the user did not take that change: do not make it again unless they ask for it.',
+        'A request to only rewrite, translate or suggest, without touching the document, gets a plain answer.'
+      ].join('\n')
+    : 'You cannot change this kind of document; only Markdown, text and source files. If asked to, say so and give the new text in your answer.'
+
+/** What became of the last answer's changes, which its model cannot know. */
+export function editNews(messages: AgentMessage[]): string {
+  const answer = messages[messages.length - 1]
+  const edits = answer?.role === 'assistant' ? (answer.edits ?? []) : []
+  return edits
+    .map((edit, i) => `change ${i + 1} is ${edit.applied ? 'in' : 'not in'} the document`)
+    .join(', ')
+}
+
 export function promptFor(
   question: Pick<AgentQuestion, 'text' | 'quote' | 'page' | 'lastPage' | 'thumb'>,
   place: string,
   unseen: AgentMessage[] = [],
-  screen = ''
+  screen = '',
+  news = ''
 ): string {
   const said = (
     message: Pick<AgentQuestion, 'text' | 'quote' | 'page' | 'lastPage' | 'thumb'>
@@ -118,6 +143,7 @@ export function promptFor(
   return [
     transcript && `Conversation so far:\n${transcript}\n\nThe user now says:`,
     place && `[On screen now: ${place}]`,
+    news && `[Of your last answer's changes: ${news}]`,
     screen && `<screen>\n${screen}\n</screen>`,
     said(question)
   ]
@@ -140,6 +166,8 @@ interface ReaderView {
   place: string
   /** The PDF pages on screen, or the one picked. */
   pages: number[]
+  /** What became of the last answer's changes. */
+  news: string
   /** The marked part of a page, a data URL. */
   image?: string
 }
@@ -371,7 +399,7 @@ async function askClaude(
   // argument. Beside the document's folder, as the model has no use for it as a document.
   await writeFile(
     `${dir}.system.txt`,
-    `${SYSTEM}\n${where} ${folder?.note ?? ''}\nSearch and read the parts you need. Don't describe your reading; answer.`
+    `${SYSTEM}\n${editRules(path)}\n${where} ${folder?.note ?? ''}\nSearch and read the parts you need. Don't describe your reading; answer.`
   )
   const args = [
     '-p',
@@ -408,7 +436,8 @@ async function askClaude(
     question,
     view.place,
     resumed ? [] : earlier,
-    screenText(question, text, view.pages)
+    screenText(question, text, view.pages),
+    view.news
   )
   const input = view.image ? claudeInput(prompt, view.image) : prompt
   const { code, stderr } = await run(id, command, args, dir, input, (line) => {
@@ -502,7 +531,8 @@ async function askCodex(
   if (text === null) fail('no-document')
   // Its session has the document and the conversation, so a later question goes alone. A
   // changed document needs a new one.
-  const document = createHash('sha1').update(text).digest('hex')
+  const rules = `${SYSTEM}\n${editRules(path)}`
+  const document = createHash('sha1').update(rules).update(text).digest('hex')
   if (chat.codex?.document !== document) forgetCodex(chat)
   const resumed = chat.codex && UUID.test(chat.codex.id) ? chat.codex.id : null
   const dir = await documentFolder(path)
@@ -510,12 +540,12 @@ async function askCodex(
   const picture = view.image && `picture.${view.image.startsWith('data:image/png') ? 'png' : 'jpg'}`
   if (picture) await writeFile(join(dir, picture), Buffer.from(view.image!.split(',')[1], 'base64'))
   const prompt = resumed
-    ? promptFor(question, view.place)
+    ? promptFor(question, view.place, [], '', view.news)
     : [
-        SYSTEM,
+        rules,
         'Answer from the document below. Do not run commands or read files.',
         `<document>\n${text}\n</document>`,
-        promptFor(question, view.place, earlier)
+        promptFor(question, view.place, earlier, '', view.news)
       ].join('\n\n')
   const args = [
     'exec',
@@ -602,6 +632,7 @@ async function ask(
   }
   const answer: AgentAnswer = {
     role: 'assistant',
+    id,
     text: '',
     steps: [],
     startedAt: now,
@@ -632,6 +663,7 @@ async function ask(
       pages: page
         ? Array.from({ length: Math.min(lastPage! - page, 9) + 1 }, (_, i) => page + i)
         : onScreen,
+      news: editNews(earlier),
       image: request.image
     }
     if (provider === 'claude-code')
@@ -645,12 +677,41 @@ async function ask(
       end = { id, type: 'error', code: answer.error! }
     }
   }
+  if (isEditable(path)) {
+    const edits = splitEdits(answer.text).parts.filter((part) => typeof part !== 'string')
+    if (edits.length) answer.edits = edits.map((edit): AgentEdit => ({ ...edit, applied: false }))
+    // A stopped or failed answer may hold only half of what belongs together.
+    if (answer.edits && request.allowEdits && !answer.error && !stopped.has(id))
+      await changeDocument(path, answer.edits, true)
+  }
   stopped.delete(id)
   answer.endedAt = Date.now()
   chat.pending = null
   chats.save(path, chat)
+  if (answer.edits) emit({ id, type: 'edits', edits: answer.edits })
   if (answer.context) emit({ id, type: 'context', context: answer.context })
   emit(end)
+}
+
+/** Makes one of an answer's changes to the document, or takes it back. */
+async function changeEdit(
+  doc: WebContents,
+  id: unknown,
+  index: unknown,
+  apply: unknown
+): Promise<void> {
+  const path = openDocs.get(doc.id)
+  if (!path || typeof id !== 'string' || typeof index !== 'number') return
+  for (const chat of chats.list(path))
+    for (const message of chat.messages) {
+      if (message.role !== 'assistant' || message.id !== id) continue
+      const edit = message.edits?.[index]
+      if (!edit) return
+      await changeDocument(path, [edit], apply === true)
+      chats.save(path, chat)
+      broadcast('agent:event', { id, type: 'edits', edits: message.edits! } satisfies AgentEvent)
+      return
+    }
 }
 
 /** Ends a question's run, or keeps it from starting. */
@@ -817,7 +878,7 @@ export function registerAgentHandlers(): void {
     const doc = senderDoc(e)
     const path = doc && openDocs.get(doc.id)
     const { messages, pending } = path ? chats.list(path)[0] : { messages: [], pending: null }
-    return { messages, pending, plan: claudePlan }
+    return { messages, pending, plan: claudePlan, editable: Boolean(path && isEditable(path)) }
   })
   // shortcut: the 50 used last; give the list a search if documents collect more.
   ipcMain.handle('agent:chats', (e): AgentChatEntry[] => {
@@ -850,6 +911,10 @@ export function registerAgentHandlers(): void {
     const request = parseAgentRequest(value)
     const choice = parseAgentModel(request?.model)
     if (doc && request && choice) void ask(doc, request, choice)
+  })
+  ipcMain.on('agent:edit', (e, id: unknown, index: unknown, apply: unknown) => {
+    const doc = senderDoc(e)
+    if (doc) void changeEdit(doc, id, index, apply)
   })
   ipcMain.on('agent:stop', (_e, id: unknown) => {
     if (typeof id === 'string') stop(id)

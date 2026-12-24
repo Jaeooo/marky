@@ -5,6 +5,8 @@ import {
   type AgentAnswer as Answer,
   type AgentStep
 } from '../../../shared/agent'
+import { splitEdits } from '../../../shared/edits'
+import AgentEditCard from './AgentEditCard'
 import { IconButton } from './ui'
 import { CheckIcon, ChevronLeftIcon, CopyIcon } from './ui/Icons'
 
@@ -28,9 +30,16 @@ export default function AgentMessage({
   }, [copied])
 
   const { text, steps, startedAt, endedAt, error } = answer
+  const { parts, writing, broken } = splitEdits(text)
   const seconds = endedAt ? Math.max(1, Math.round((endedAt - startedAt) / 1000)) : 0
   const stepText = (step: AgentStep): string =>
     t(`agent.step.${step.kind}${step.detail ? '' : 'All'}`, { detail: step.detail })
+  const editIndex = (part: number): number =>
+    parts.slice(0, part).filter((other) => typeof other !== 'string').length
+  // Without the tags: a change is copied as its new text.
+  const plain = parts
+    .map((part) => (typeof part === 'string' ? part.trim() : part.new))
+    .join('\n\n')
   const last = steps[steps.length - 1]
   const status = endedAt
     ? seconds < 60
@@ -61,11 +70,24 @@ export default function AgentMessage({
       ) : (
         <p className="text-muted">{status}</p>
       )}
-      {text && (
-        <Suspense fallback={<div className="whitespace-pre-wrap">{text}</div>}>
-          <AgentAnswer text={text} folder={answer.folder} onPage={onPage} />
-        </Suspense>
+      {parts.map((part, i) =>
+        typeof part === 'string' ? (
+          <Suspense key={i} fallback={<div className="whitespace-pre-wrap">{part}</div>}>
+            <AgentAnswer text={part} folder={answer.folder} onPage={onPage} />
+          </Suspense>
+        ) : (
+          <AgentEditCard
+            key={i}
+            change={part}
+            edit={answer.edits?.[editIndex(i)]}
+            onChange={(apply) => {
+              if (answer.id) window.marky.agentEdit(answer.id, editIndex(i), apply)
+            }}
+          />
+        )
       )}
+      {writing && !endedAt && <p className="text-muted">{t('agent.edits.writing')}</p>}
+      {(writing || broken) && endedAt && <p className="text-muted">{t('agent.edits.broken')}</p>}
       {error && (
         <p className="text-danger">
           {t(`agent.error.${error}`, { name: AGENT_PROVIDER_NAMES[answer.provider] })}
@@ -76,7 +98,7 @@ export default function AgentMessage({
           <IconButton
             size="sm"
             label={t(copied ? 'agent.copied' : 'agent.copy')}
-            onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+            onClick={() => void navigator.clipboard.writeText(plain).then(() => setCopied(true))}
           >
             {copied ? <CheckIcon /> : <CopyIcon />}
           </IconButton>
