@@ -46,3 +46,15 @@ test('columns, and text already in order, stay as they are', () => {
   assert.equal(inReadingOrder(marked).length, 5)
   assert.equal(inReadingOrder([]).length, 0)
 })
+
+test('a footer drawn before its page goes last', () => {
+  assert.equal(
+    read([
+      item('7', 0, 10, 10),
+      item('Guide', 200, 12, 40, true),
+      item('Title', 0, 200, 40, true),
+      item('text', 0, 100, 40)
+    ]),
+    'Title/text/7Guide/'
+  )
+})

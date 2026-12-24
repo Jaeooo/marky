@@ -18,6 +18,8 @@ interface Node<T> {
 const BAND = 8
 /** Pieces of one line are closer than this many letter heights; columns are not. */
 const REACH = 0.8
+/** The most a footer is high, in points: two or three small lines. */
+const FOOTER = 30
 
 const left = (text: PlacedText): number => text.transform[4]
 const right = (text: PlacedText): number => text.transform[4] + text.width
@@ -114,5 +116,32 @@ export function inReadingOrder<T extends object>(items: readonly T[]): T[] {
 
   const ordered: T[] = []
   for (let node = head.next; node; node = node.next) ordered.push(node.item)
-  return ordered
+  return footerLast(ordered)
 }
+
+/** A page's footer can be drawn before the page: what comes first and lies below all the rest. */
+function footerLast<T extends object>(items: T[]): T[] {
+  const baseline = (item: T): number | undefined =>
+    'str' in item && (item as unknown as PlacedText).str.trim()
+      ? (item as unknown as PlacedText).transform[5]
+      : undefined
+  // lowest[i]: the lowest baseline from item i on.
+  const lowest = new Array<number>(items.length + 1).fill(Infinity)
+  for (let i = items.length - 1; i >= 0; i--)
+    lowest[i] = Math.min(lowest[i + 1], baseline(items[i]) ?? Infinity)
+  let highest = -Infinity
+  let end = 0
+  for (let i = 0; i < items.length && lowest[i + 1] < Infinity; i++) {
+    highest = Math.max(highest, baseline(items[i]) ?? -Infinity)
+    if (highest - lowest[0] > FOOTER) break
+    // Up to the end of its line, so its line break moves with it.
+    if (highest < lowest[i + 1] && !isBlank(items[i + 1])) end = i + 1
+  }
+  if (!end) return items
+  const body = items.slice(end)
+  body.push({ ...body.pop()!, hasEOL: true })
+  return [...body, ...items.slice(0, end)]
+}
+
+const isBlank = (item: object): boolean =>
+  'str' in item && !(item as unknown as PlacedText).str.trim()
