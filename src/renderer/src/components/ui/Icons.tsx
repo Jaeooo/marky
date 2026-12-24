@@ -252,6 +252,35 @@ export function AskIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function SendIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M8 13V3M3.75 7.25 8 3l4.25 4.25"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function StopIcon(props: IconProps): JSX.Element {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+      {...props}
+    >
+      <rect x="4" y="4" width="8" height="8" rx="1.5" />
+    </svg>
+  )
+}
+
 export function NewChatIcon(props: IconProps): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

@@ -13,9 +13,9 @@ import AgentMessage from './AgentMessage'
 import AgentModelLabel from './AgentModelLabel'
 import AgentTokens from './AgentTokens'
 import ChatTitle from './ChatTitle'
-import { IconButton, Menu } from './ui'
+import { IconButton, Menu, tooltipProps } from './ui'
 import { Select } from './ui/Controls'
-import { CloseIcon, FolderIcon } from './ui/Icons'
+import { CloseIcon, FolderIcon, SendIcon, StopIcon } from './ui/Icons'
 
 /** "Today 2:56 AM"; the date instead of "today" for an older conversation. */
 function when(time: number, language: string): string {
@@ -35,6 +35,9 @@ function Quote({ text }: { text: string }): JSX.Element {
     </blockquote>
   )
 }
+
+const ROUND_BUTTON =
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-canvas outline-none transition-opacity enabled:hover:opacity-85 focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-30'
 
 interface Props {
   /** Text selected in the document to ask about; a new object each time it is picked. */
@@ -361,17 +364,21 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
             <button
               type="button"
               onClick={() => window.marky.agentStop(pending)}
-              className="shrink-0 rounded-field border border-control-line px-3 py-1 text-ui-caption font-medium text-ink"
+              aria-label={t('agent.stop')}
+              {...tooltipProps(t('agent.stop'))}
+              className={ROUND_BUTTON}
             >
-              {t('agent.stop')}
+              <StopIcon />
             </button>
           ) : (
             <button
               type="submit"
               disabled={!model || !messages || !draft.trim()}
-              className="shrink-0 rounded-field bg-ink px-3 py-1 text-ui-caption font-medium text-canvas disabled:opacity-30"
+              aria-label={t('agent.send')}
+              {...tooltipProps(t('agent.send'))}
+              className={ROUND_BUTTON}
             >
-              {t('agent.send')}
+              <SendIcon />
             </button>
           )}
         </div>
