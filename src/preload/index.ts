@@ -227,6 +227,12 @@ const api = {
     ipcRenderer.on('pdf:spread', listener)
     return () => ipcRenderer.removeListener('pdf:spread', listener)
   },
+  /** The context menu: fit the column, figure or table right-clicked to the window, or return. */
+  onPdfZoomArea: (cb: (action: 'here' | 'back') => void): Unsubscribe => {
+    const listener = (_e: unknown, action: 'here' | 'back'): void => cb(action)
+    ipcRenderer.on('pdf:zoom-area', listener)
+    return () => ipcRenderer.removeListener('pdf:zoom-area', listener)
+  },
   onDocumentSelectAll: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('document:select-all', listener)

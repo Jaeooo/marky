@@ -21,8 +21,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
   defaultZoom: number
   selectionText: string
   selectAll?: () => void
-  /** Set for a PDF: how it is laid out. */
-  pdf?: { spread: boolean; continuous: boolean }
+  /** Set for a PDF: how it is laid out, and whether a part of a page fills the window. */
+  pdf?: { spread: boolean; continuous: boolean; zoomed: boolean }
   link?: { url: string; open?: () => void }
   highlight?: HighlightMenuState
   /**
@@ -116,7 +116,19 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     )
   }
   if (pdf) {
+    items.push({
+      label: t('context.zoomArea'),
+      click: () => contents.send('pdf:zoom-area', 'here')
+    })
+    if (pdf.zoomed)
+      items.push({
+        label: t('context.zoomAreaBack'),
+        accelerator: 'Esc',
+        registerAccelerator: false,
+        click: () => contents.send('pdf:zoom-area', 'back')
+      })
     items.push(
+      { type: 'separator' },
       {
         type: 'checkbox',
         label: t('context.continuous'),

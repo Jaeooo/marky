@@ -33,6 +33,8 @@ export type ContextMenuRequest =
       href?: string
       pdfSpread?: boolean
       pdfContinuous?: boolean
+      /** A part of a page is fitted to the window. */
+      pdfZoomed?: boolean
       /** The PDF page right-clicked. */
       pdfPage?: number
       highlight?: HighlightMenuState
