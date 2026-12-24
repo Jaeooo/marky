@@ -259,3 +259,25 @@ test('a part marked across pages names them all', () => {
   assert.equal(last(5, 5), undefined)
   assert.equal(last(undefined, 6), undefined)
 })
+
+test('formulas in an answer reach the math renderer, and amounts of money stay text', () => {
+  const { answerMath } = loadTs(resolve('src/renderer/src/markdown/answer-math.ts'))
+  const same = (text) => assert.equal(answerMath(text), text)
+  assert.equal(
+    answerMath('예산 $300, 청바지 $50, 스웨터 $25'),
+    '예산 \\$300, 청바지 \\$50, 스웨터 \\$25'
+  )
+  assert.equal(answerMath('$25~$50, 이윤은 $x$다'), '\\$25~\\$50, 이윤은 $x$다')
+  assert.equal(answerMath('비율 \\(MB/P\\)와 \\( 2x \\)'), '비율 $MB/P$와 $2x$')
+  assert.equal(answerMath('식:\n\\[ a = b \\]\n끝'), '식:\n$$\na = b\n$$\n끝')
+  assert.equal(answerMath('식:\n$$a = b$$\n끝'), '식:\n$$\na = b\n$$\n끝')
+  assert.equal(answerMath('- 항목\n  \\[\n  a\n  \\]'), '- 항목\n  $$\n  a\n  $$')
+  assert.equal(answerMath('문장 속 \\[a\\] 식'), '문장 속 $$a$$ 식')
+  same('$P_J = 25$이고 $\\frac{a}{b}$')
+  same('$\\text{\\$}50$')
+  same('이미 \\$50')
+  same('`$a` 와 `$b`')
+  same('```sh\necho $HOME $PATH\n```')
+  same('$$\na = b\n$$')
+  same('쓰는 중 $$\n\\frac{a')
+})
