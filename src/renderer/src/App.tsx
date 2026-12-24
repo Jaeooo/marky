@@ -900,7 +900,7 @@ export default function App(): JSX.Element {
           )}
 
           {hasDocument && search.isOpen && (
-            <div className="absolute right-3 top-12 z-20 w-80 max-w-[calc(100%-24px)]">
+            <div className="absolute right-3 top-12 z-20 w-[24.5rem] max-w-[calc(100%-24px)]">
               <DocumentSearchBar
                 query={search.query}
                 activeIndex={search.activeIndex}
@@ -908,6 +908,7 @@ export default function App(): JSX.Element {
                 focusRequest={search.focusRequest}
                 pending={search.pending}
                 failed={search.failed}
+                wholeWord={!html}
                 onQueryChange={search.updateQuery}
                 onMove={search.move}
                 listMatches={search.listMatches}

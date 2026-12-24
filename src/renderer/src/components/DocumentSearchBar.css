@@ -1,4 +1,7 @@
 .document-search .document-search-input {
+  /* In a narrow document the count and the arrows go to a second row before the text gets
+     less room than this. */
+  flex: 1 1 96px;
   height: 28px;
   min-width: 0;
   padding: 0 4px;

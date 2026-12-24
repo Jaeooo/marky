@@ -9,6 +9,7 @@ import {
 } from 'react'
 import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import type { DocumentSearchController } from '../search/search-controller'
+import { useSearchOptions } from '../search/search-options'
 import type { PdfSearchEngine, PdfSearchSnapshot } from './pdf-search-engine'
 import { pdfSearchRanges } from './pdf-search-ranges'
 
@@ -56,6 +57,7 @@ export function usePdfSearch({
 }: Options): DocumentSearchController {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const options = useSearchOptions()
   const [focusRequest, setFocusRequest] = useState(0)
   const [engine, setEngine] = useState<PdfSearchEngine | null>(null)
   const [snapshot, setSnapshot] = useState(EMPTY)
@@ -119,9 +121,9 @@ export function usePdfSearch({
 
   useEffect(() => {
     if (!engine) return
-    if (isOpen && !suspended) engine.search(query)
+    if (isOpen && !suspended) engine.search(query, options)
     else engine.close()
-  }, [engine, isOpen, query, suspended])
+  }, [engine, isOpen, options, query, suspended])
 
   useEffect(() => {
     if (!isOpen || suspended) return

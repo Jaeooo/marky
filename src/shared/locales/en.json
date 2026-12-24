@@ -157,6 +157,8 @@
     "noResults": "No results",
     "pending": "Searching…",
     "unavailable": "Unavailable",
+    "matchCase": "Match case",
+    "wholeWord": "Whole word",
     "previous": "Previous match",
     "previousHint": "Previous match (Shift+Enter)",
     "next": "Next match",

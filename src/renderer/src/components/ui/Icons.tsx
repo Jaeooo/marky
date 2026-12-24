@@ -60,6 +60,26 @@ export function PinIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function MatchCaseIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="m1.5 12 3.25-8.5L8 12M2.6 9.2h4.3M14 6.8V12" {...stroke} />
+      <circle cx="11.8" cy="9.4" r="2.3" {...stroke} />
+    </svg>
+  )
+}
+
+/** Two letters between the ends of a word. */
+export function WholeWordIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M7 5v5M9.4 2.8V10M1.75 11v2.25h12.5V11" {...stroke} />
+      <circle cx="5" cy="7.9" r="2" {...stroke} />
+      <circle cx="11.4" cy="7.9" r="2" {...stroke} />
+    </svg>
+  )
+}
+
 export function SearchIcon(props: IconProps): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

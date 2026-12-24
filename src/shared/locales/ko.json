@@ -154,6 +154,8 @@
     "noResults": "결과 없음",
     "pending": "검색 중…",
     "unavailable": "검색 불가",
+    "matchCase": "대소문자 구분",
+    "wholeWord": "단어 단위로",
     "previous": "이전 검색 결과",
     "previousHint": "이전 검색 결과 (Shift+Enter)",
     "next": "다음 검색 결과",

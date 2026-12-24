@@ -54,6 +54,8 @@ const groups = [
       ['search.next', SHORTCUTS.findNext],
       ['search.previous', SHORTCUTS.findPrevious],
       ['search.list', '↓'],
+      ['search.matchCase', SHORTCUTS.matchCase],
+      ['search.wholeWord', SHORTCUTS.wholeWord],
       ['search.close', 'Esc']
     ]
   },

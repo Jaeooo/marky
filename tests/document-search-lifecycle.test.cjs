@@ -55,8 +55,13 @@ function harness() {
       this.invalidations = 0
       indexes.push(this)
     }
-    find(query) {
+    find(query, how) {
       this.queries.push(query)
+      if (this.article.places && query.trim())
+        return this.article.places[how.wholeWord ? 'word' : 'all'].map((place) => ({
+          place,
+          compareBoundaryPoints: (_how, other) => place - other.place
+        }))
       return query.trim() && this.article.text.includes(query) ? [{}] : []
     }
     invalidate() {
@@ -79,7 +84,11 @@ function harness() {
   }
   const { useDocumentSearch } = loadTs(
     join(__dirname, '../src/renderer/src/search/useDocumentSearch.ts'),
-    { react, './document-text-index': { DocumentTextIndex: Index } },
+    {
+      react,
+      './document-text-index': { DocumentTextIndex: Index },
+      './search-options': { useSearchOptions: () => options.how }
+    },
     {
       window: { addEventListener() {}, removeEventListener() {} },
       // The typing delay runs at once here; these tests are about index lifecycles.
@@ -105,7 +114,8 @@ function harness() {
     articleRef: { current: { text: 'needle', ownerDocument: { documentElement: {} }, focus() {} } },
     scrollRef: { current: null },
     documentKey: 'a.md',
-    suspended: false
+    suspended: false,
+    how: {}
   }
   const render = () => {
     for (let turn = 0; turn < 20; turn++) {
@@ -179,4 +189,22 @@ test('closing or suspending search cancels pending invalidation and releases the
   h.options.suspended = false
   assert.equal(h.render().total, 1)
   assert.equal(h.indexes.length, 3)
+})
+
+test('another option searches again and stays at the match, or goes to the next one', () => {
+  const h = harness()
+  h.options.articleRef.current.places = { all: [1, 2, 3, 4, 5], word: [2, 4] }
+  h.render().openSearch()
+  h.render().updateQuery('needle')
+  h.render().move(1)
+  h.render().move(1)
+  assert.equal(h.render().activeIndex, 2)
+  h.options.how = { wholeWord: true }
+  h.render()
+  assert.equal(h.render().total, 2)
+  assert.equal(h.render().activeIndex, 1, 'from 3 to 4')
+  h.options.how = {}
+  h.render()
+  assert.equal(h.render().total, 5)
+  assert.equal(h.render().activeIndex, 3, 'still at 4')
 })

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 import type { DocumentSearchController } from '../search/search-controller'
+import { useSearchOptions } from '../search/search-options'
 import {
   createHtmlSearchEngine,
   type HtmlSearchEngine,
@@ -21,6 +22,8 @@ export function useHtmlSearch(
 ): DocumentSearchController {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
+  // Chromium's search in a page has no whole-word option.
+  const { matchCase } = useSearchOptions()
   const [focusRequest, setFocusRequest] = useState(0)
   const [engine, setEngine] = useState<HtmlSearchEngine | null>(null)
   const [snapshot, setSnapshot] = useState(EMPTY)
@@ -49,9 +52,9 @@ export function useHtmlSearch(
   const move = useCallback((direction: 1 | -1) => engine?.move(direction), [engine])
 
   useEffect(() => {
-    if (isOpen && !suspended) engine?.search(query)
+    if (isOpen && !suspended) engine?.search(query, matchCase)
     else engine?.close()
-  }, [engine, isOpen, query, suspended])
+  }, [engine, isOpen, matchCase, query, suspended])
 
   useEffect(() => {
     if (!isOpen || suspended) return
