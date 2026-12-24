@@ -8,6 +8,7 @@ import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { keepSelectionSteady } from '../pdf/steady-selection'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { pageViewport } from '../pdf/viewport'
+import { cropper } from '../pdf/crop'
 import { wheelTurner } from '../pdf/wheel-turn'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
@@ -21,6 +22,7 @@ import PdfContinuous, {
 import {
   ChevronLeftIcon,
   ContinuousIcon,
+  CropIcon,
   FitPageIcon,
   FitWidthIcon,
   IconButton,
@@ -65,6 +67,9 @@ interface Props {
   /** What 100% means: the whole page in view, or the page as wide as the window. */
   fit: 'page' | 'width'
   onFitChange: (fit: 'page' | 'width') => void
+  /** Show the pages without their margins. */
+  crop: boolean
+  onCropChange: (crop: boolean) => void
   /** Dark theme only: turn the white pages dark. */
   invert: boolean
   onInvertChange: (invert: boolean) => void
@@ -92,6 +97,8 @@ export default function PdfView({
   onContinuousChange,
   fit: fitMode,
   onFitChange,
+  crop,
+  onCropChange,
   invert,
   onInvertChange,
   initialPosition,
@@ -103,6 +110,7 @@ export default function PdfView({
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
+  const boxOf = useMemo(() => (doc && crop ? cropper(doc) : undefined), [doc, crop])
   const [pageNum, setPageNum] = useState(1)
   const [pagePosition, setPagePosition] = useState(initialPosition)
   // What is drawn: the first page shown, the zoom, and each page's text layer.
@@ -144,15 +152,18 @@ export default function PdfView({
   const hasRight = spread && doc !== null && start + 1 <= doc.numPages
   const isDrawn = drawn?.start === start && drawn.zoom === zoom
 
-  // Continuous: restore once the rows are laid out. A position saved page by page has
-  // its scroll inside one page, so it lands on that page's row instead.
+  // Continuous: restore once the rows are laid out. A position saved page by page, or with
+  // the pages laid out another way, is not in its page's row: it lands on that row's top.
   useEffect(() => {
     if (!continuous || !layout || contPosition !== null) return
     const pos = pagePosition
-    const pageTop = pos?.page ? layout.tops[layout.rowOf(pos.page)] - PAGE_MARGIN / 2 : 0
-    const viewport = scrollRef.current?.clientHeight ?? 0
+    const row = layout.rowOf(pos?.page ?? 1)
+    // The current page is the one a third of the way down the window.
+    const middle = (pos?.scrollTop ?? 0) + (scrollRef.current?.clientHeight ?? 0) / 3
+    const inside =
+      (row === 0 || middle >= layout.tops[row]) && middle < (layout.tops[row + 1] ?? Infinity)
     setContPosition(
-      pos && pos.scrollTop < pageTop - viewport ? { ...pos, scrollTop: pageTop } : pos
+      pos && !inside ? { ...pos, scrollTop: Math.max(0, layout.tops[row] - PAGE_MARGIN / 2) } : pos
     )
   }, [continuous, layout, contPosition, pagePosition])
   const firstContinuous = useRef(true)
@@ -166,7 +177,7 @@ export default function PdfView({
     setContPosition(null)
     setLayout(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a layout switch resets this
-  }, [continuous])
+  }, [continuous, crop])
 
   useReadingScroll({
     scrollRef,
@@ -384,7 +395,7 @@ export default function PdfView({
     if (!doc || !area || continuous) return
     // Only the area changed: draw off screen and swap, so the scaled pages stay up
     // instead of blanking. A new page or zoom blanks to its shimmer as before.
-    const view = `${start} ${hasRight} ${zoom} ${fitMode}`
+    const view = `${start} ${hasRight} ${zoom} ${fitMode} ${crop}`
     const keep = drawnFit.current?.view === view
     if (!keep) setStandIn(pageRef.current, scrollRef.current, '')
     setDrawn(null)
@@ -405,7 +416,10 @@ export default function PdfView({
     void (async () => {
       try {
         const numbers = hasRight ? [start, start + 1] : [start]
-        const pages = await Promise.all(numbers.map((n) => doc.getPage(n)))
+        const [pages, boxes] = await Promise.all([
+          Promise.all(numbers.map((n) => doc.getPage(n))),
+          Promise.all(numbers.map((n) => boxOf?.(n)))
+        ])
         if (cancelled) return
         const targets: [HTMLCanvasElement | null, HTMLDivElement | null][] = [
           [canvasRef.current, textRef.current],
@@ -413,7 +427,7 @@ export default function PdfView({
         ]
         if (targets.slice(0, pages.length).some(([c, t]) => !c || !t)) return
         // The pair's own sizes set the fit, so mixed page sizes still fill the area.
-        const natural = pages.map((page) => pageViewport(page, 1))
+        const natural = pages.map((page, index) => pageViewport(page, 1, boxes[index]))
         const width = natural.reduce((sum, v) => sum + v.width, 0)
         const height = Math.max(...natural.map((v) => v.height))
         const toWidth = (area.width - PAGE_MARGIN - (pages.length - 1) * PAGE_GAP) / width
@@ -424,7 +438,7 @@ export default function PdfView({
           keep ? document.createElement('canvas') : targets[index][0]!
         )
         pages.forEach((page, index) => {
-          tasks.push(renderPdfPage(page, surfaces[index], targets[index][1]!, scale))
+          tasks.push(renderPdfPage(page, surfaces[index], targets[index][1]!, scale, boxes[index]))
         })
         const layers = await Promise.all(tasks.map((task) => task.promise))
         if (cancelled || layers.some((layer) => !layer)) return
@@ -461,7 +475,7 @@ export default function PdfView({
       tasks.forEach((task) => task.cancel())
       clearSelection()
     }
-  }, [doc, start, hasRight, zoom, area, fitMode, continuous])
+  }, [doc, start, hasRight, zoom, area, fitMode, continuous, crop, boxOf])
 
   const changePage = (delta: number): void => {
     navigate(start + delta * (spread ? 2 : 1))
@@ -537,7 +551,7 @@ export default function PdfView({
 
   return (
     <div className={`relative flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
-      {doc && <PdfLinks doc={doc} areaRef={scrollRef} onGo={jumpTo} />}
+      {doc && <PdfLinks doc={doc} areaRef={scrollRef} boxOf={boxOf} onGo={jumpTo} />}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
         <IconButton
@@ -593,6 +607,14 @@ export default function PdfView({
         </IconButton>
         <IconButton
           size="sm"
+          aria-pressed={crop}
+          onClick={() => onCropChange(!crop)}
+          label={t('viewer.cropPdf')}
+        >
+          <CropIcon />
+        </IconButton>
+        <IconButton
+          size="sm"
           aria-pressed={invert}
           onClick={() => onInvertChange(!invert)}
           label={t('viewer.invertPdf')}
@@ -613,7 +635,9 @@ export default function PdfView({
           doc &&
           area && (
             <PdfContinuous
+              key={String(crop)}
               ref={continuousRef}
+              boxOf={boxOf}
               doc={doc}
               scrollRef={scrollRef}
               contentRef={pageRef}

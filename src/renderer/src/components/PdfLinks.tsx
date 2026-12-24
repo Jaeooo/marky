@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { destinationTop, linkAt, resolveDestination } from '../pdf/links'
+import type { BoxOf } from '../pdf/crop'
 import { pageViewport } from '../pdf/viewport'
 
 /** The mouse moving further than this between press and release is a drag. */
@@ -10,10 +11,13 @@ const CLICK_SLACK = 4
 export default function PdfLinks({
   doc,
   areaRef,
+  boxOf,
   onGo
 }: {
   doc: PDFDocumentProxy
   areaRef: RefObject<HTMLElement>
+  /** The part of each page that shows. */
+  boxOf?: BoxOf
   /** `top`: how far down the page, from 0 to 1. */
   onGo: (page: number, top: number) => void
 }): null {
@@ -60,7 +64,8 @@ export default function PdfLinks({
       void (async () => {
         const place = await resolveDestination(doc, dest)
         if (!place || !current) return
-        const viewport = pageViewport(await doc.getPage(place.page), 1)
+        const [page, box] = await Promise.all([doc.getPage(place.page), boxOf?.(place.page)])
+        const viewport = pageViewport(page, 1, box)
         if (current) goRef.current(place.page, destinationTop(place, viewport))
       })().catch(() => undefined) // The document closed meanwhile.
     }
@@ -74,7 +79,7 @@ export default function PdfLinks({
       area.removeEventListener('pointermove', onMove)
       area.removeEventListener('click', onClick)
     }
-  }, [doc, areaRef])
+  }, [doc, areaRef, boxOf])
 
   return null
 }

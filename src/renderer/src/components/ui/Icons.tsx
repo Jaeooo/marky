@@ -183,6 +183,21 @@ export function CloseIcon(props: IconProps): JSX.Element {
   )
 }
 
+/** A page with its margins marked for cutting. */
+export function CropIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M4.5 1.5v10h10M1.5 4.5h10v10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function InvertIcon(props: IconProps): JSX.Element {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

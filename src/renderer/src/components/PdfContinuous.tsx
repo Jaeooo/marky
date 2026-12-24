@@ -13,6 +13,7 @@ import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { pageViewport } from '../pdf/viewport'
+import type { BoxOf } from '../pdf/crop'
 import type { ReadingPosition } from '../../../shared/reading-position'
 
 /** The page's p-6 breathing room on both sides. */
@@ -44,6 +45,8 @@ interface Props {
   zoom: number
   fit: 'page' | 'width'
   spread: boolean
+  /** The part of each page to show; all of it without. */
+  boxOf?: BoxOf
   onPage: (page: number) => void
   onLayer: (page: number, layer: TextLayer | null) => void
   onLayout: (layout: ContinuousLayout) => void
@@ -56,12 +59,14 @@ function PageSlot({
   doc,
   page,
   scale,
+  boxOf,
   onSize,
   onLayer
 }: {
   doc: PDFDocumentProxy
   page: number
   scale: number
+  boxOf?: BoxOf
   onSize: (page: number, size: Size) => void
   onLayer: (page: number, layer: TextLayer | null) => void
 }): JSX.Element {
@@ -77,16 +82,16 @@ function PageSlot({
     let task: ReturnType<typeof renderPdfPage> | undefined
     void (async () => {
       try {
-        const pdfPage = await doc.getPage(page)
+        const [pdfPage, box] = await Promise.all([doc.getPage(page), boxOf?.(page)])
         const canvas = canvasRef.current
         const text = textRef.current
         if (cancelled || !canvas || !text) return
-        const natural = pageViewport(pdfPage, 1)
+        const natural = pageViewport(pdfPage, 1, box)
         sizeRef.current(page, [natural.width, natural.height])
         // A page already drawn redraws off screen and swaps, so it never blanks on a resize.
         const keep = canvas.hasAttribute('data-drawn')
         const surface = keep ? document.createElement('canvas') : canvas
-        task = renderPdfPage(pdfPage, surface, text, scale)
+        task = renderPdfPage(pdfPage, surface, text, scale, box)
         const layer = await task.promise
         if (cancelled) return
         if (keep) {
@@ -108,7 +113,7 @@ function PageSlot({
       task?.cancel()
       layerRef.current(page, null)
     }
-  }, [doc, page, scale])
+  }, [doc, page, scale, boxOf])
 
   return (
     <>
@@ -120,7 +125,7 @@ function PageSlot({
 
 /** Every page in one scrolling column. Placeholders are sized up front; only rows near the window draw. */
 const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinuous(
-  { doc, scrollRef, contentRef, area, zoom, fit, spread, onPage, onLayer, onLayout },
+  { doc, scrollRef, contentRef, area, zoom, fit, spread, boxOf, onPage, onLayer, onLayout },
   handle
 ) {
   const [sizes, setSizes] = useState<Record<number, Size>>({})
@@ -132,13 +137,15 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
   useEffect(() => {
     let cancelled = false
     void Promise.all(
-      Array.from({ length: Math.min(perRow, doc.numPages) }, (_, i) => doc.getPage(i + 1))
+      Array.from({ length: Math.min(perRow, doc.numPages) }, (_, i) =>
+        Promise.all([doc.getPage(i + 1), boxOf?.(i + 1)])
+      )
     ).then((pages) => {
       if (cancelled) return
       setSizes((prev) => {
         const next = { ...prev }
-        pages.forEach((page, i) => {
-          const v = pageViewport(page, 1)
+        pages.forEach(([page, box], i) => {
+          const v = pageViewport(page, 1, box)
           next[i + 1] = [v.width, v.height]
         })
         return next
@@ -147,7 +154,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     return () => {
       cancelled = true
     }
-  }, [doc, perRow])
+  }, [doc, perRow, boxOf])
 
   const sizeOf = useCallback((page: number): Size => sizes[page] ?? sizes[1] ?? [612, 792], [sizes])
   const pagesOf = useCallback(
@@ -213,7 +220,11 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     () => ({ tops, rowOf: (page) => Math.min(rows - 1, Math.floor((page - 1) / perRow)) }),
     [tops, rows, perRow]
   )
-  useEffect(() => onLayout(layout), [layout, onLayout])
+  // Not before the pages' size is known: a saved place means nothing in a guessed layout.
+  const measured = sizes[1] !== undefined
+  useEffect(() => {
+    if (measured) onLayout(layout)
+  }, [measured, layout, onLayout])
 
   // Keep the reader's place when the scale changes (zoom, resize, fit mode).
   const scaleRef = useRef(scale)
@@ -339,7 +350,14 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
                 style={{ width: w * scale, height: h * scale }}
               >
                 {visible.has(row) && (
-                  <PageSlot doc={doc} page={page} scale={scale} onSize={onSize} onLayer={onLayer} />
+                  <PageSlot
+                    doc={doc}
+                    page={page}
+                    scale={scale}
+                    boxOf={boxOf}
+                    onSize={onSize}
+                    onLayer={onLayer}
+                  />
                 )}
               </div>
             )

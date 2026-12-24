@@ -161,6 +161,7 @@ export default function App(): JSX.Element {
     (fit: 'page' | 'width') => changeFitWidth(fit === 'width'),
     [changeFitWidth]
   )
+  const [pdfCrop, changeCrop] = useStoredFlag('pdfCrop', false)
   const [pdfInvert, changeInvert] = useStoredFlag('pdfInvert', false)
   // The agent panel on the right, kept open or closed across launches.
   const [agentOpen, changeAgentOpen] = useStoredFlag('agentOpen', false)
@@ -905,6 +906,8 @@ export default function App(): JSX.Element {
                   onContinuousChange={changeContinuous}
                   fit={pdfFit}
                   onFitChange={changeFit}
+                  crop={pdfCrop}
+                  onCropChange={changeCrop}
                   invert={pdfInvert}
                   onInvertChange={changeInvert}
                   suspended={settingsOpen}
