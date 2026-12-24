@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Highlight as SavedHighlight } from '../../../shared/highlight'
 import BookmarkList from './BookmarkList'
+import HighlightList from './HighlightList'
 import TreeGuides, { outlineGuides, treeIndent } from './TreeGuides'
 import FileTree from './FileTree'
 import ResizeEdge from './ResizeEdge'
@@ -9,6 +11,7 @@ import {
   Button,
   CloseIcon,
   FolderIcon,
+  HighlightIcon,
   IconButton,
   OutlineIcon,
   RefreshIcon,
@@ -21,10 +24,13 @@ export interface Heading {
   level: number
 }
 
-export type SidebarTab = 'files' | 'outline' | 'bookmarks'
+export type SidebarTab = 'files' | 'outline' | 'highlights' | 'bookmarks'
 
 interface Props {
   headings: Heading[]
+  /** The document's highlights, in reading order. */
+  highlights: SavedHighlight[]
+  onHighlight: (id: string) => void
   /** Folder open in the Files tab, if any. */
   folder: string | null
   currentPath: string | null
@@ -46,10 +52,15 @@ export const MAX_SIDEBAR_WIDTH = 480
 export const SIDEBAR_RAIL_WIDTH = 44
 
 /** The tabs that have something to show; Bookmarks is always there. */
-export function sidebarTabs(folder: string | null, headings: Heading[]): SidebarTab[] {
+export function sidebarTabs(
+  folder: string | null,
+  headings: Heading[],
+  highlights: SavedHighlight[]
+): SidebarTab[] {
   return [
     ...(folder !== null ? (['files'] as const) : []),
     ...(headings.length > 0 ? (['outline'] as const) : []),
+    ...(highlights.length > 0 ? (['highlights'] as const) : []),
     'bookmarks'
   ]
 }
@@ -57,11 +68,14 @@ export function sidebarTabs(folder: string | null, headings: Heading[]): Sidebar
 const TAB_LABEL_KEYS: Record<SidebarTab, string> = {
   files: 'viewer.sidebarFiles',
   outline: 'viewer.sidebarOutline',
+  highlights: 'viewer.sidebarHighlights',
   bookmarks: 'viewer.sidebarBookmarks'
 }
 
 function TabIcon({ tab }: { tab: SidebarTab }): JSX.Element {
-  return tab === 'files' ? <FolderIcon /> : tab === 'outline' ? <OutlineIcon /> : <BookmarkIcon />
+  if (tab === 'files') return <FolderIcon />
+  if (tab === 'outline') return <OutlineIcon />
+  return tab === 'highlights' ? <HighlightIcon /> : <BookmarkIcon />
 }
 
 /**
@@ -110,6 +124,8 @@ export function SidebarRail({
  */
 export default function Sidebar({
   headings,
+  highlights,
+  onHighlight,
   folder,
   currentPath,
   tab,
@@ -125,7 +141,7 @@ export default function Sidebar({
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [refresh, setRefresh] = useState(0)
-  const tabs = sidebarTabs(folder, headings)
+  const tabs = sidebarTabs(folder, headings, highlights)
   const current = tabs.includes(tab) ? tab : tabs[0]
   const guides = outlineGuides(headings.map((h) => h.level))
   const minLevel = Math.min(...headings.map((h) => h.level))
@@ -247,6 +263,8 @@ export default function Sidebar({
         />
       ) : current === 'bookmarks' ? (
         <BookmarkList />
+      ) : current === 'highlights' ? (
+        <HighlightList highlights={highlights} onSelect={onHighlight} />
       ) : (
         <ul ref={listRef} className="sidebar-list">
           {headings.map((h, i) => (

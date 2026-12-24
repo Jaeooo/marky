@@ -5,18 +5,30 @@ export interface TextIndex {
   content: string
 }
 
-export function buildTextIndex(root: Element): TextIndex {
+/** `lineBreaks`: a <br> reads as a line end, as between the lines of a PDF page's text. */
+export function buildTextIndex(root: Element, lineBreaks = false): TextIndex {
   const nodes: Text[] = []
   const starts: number[] = []
   let content = ''
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    // Buttons (copy, expand) are chrome, not document text.
-    acceptNode: (node) =>
-      node.parentElement?.closest('button, script, style')
-        ? NodeFilter.FILTER_REJECT
-        : NodeFilter.FILTER_ACCEPT
-  })
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_TEXT | (lineBreaks ? NodeFilter.SHOW_ELEMENT : 0),
+    {
+      acceptNode: (node) => {
+        if (node.nodeType !== Node.TEXT_NODE)
+          return node.nodeName === 'BR' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+        // Buttons (copy, expand) are chrome, not document text.
+        return node.parentElement?.closest('button, script, style')
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT
+      }
+    }
+  )
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeType !== Node.TEXT_NODE) {
+      content += '\n'
+      continue
+    }
     nodes.push(node as Text)
     starts.push(content.length)
     content += (node as Text).data

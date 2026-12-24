@@ -18,7 +18,7 @@ test('a repeated phrase is found where its surroundings match', () => {
 
 test('highlight input is validated', () => {
   assert.equal(normalizeNewHighlight({ text: '  ', prefix: '', suffix: '' }), null)
-  assert.equal(normalizeNewHighlight({ text: 'x'.repeat(2001), prefix: '', suffix: '' }), null)
+  assert.equal(normalizeNewHighlight({ text: 'x'.repeat(10_001), prefix: '', suffix: '' }), null)
   assert.equal(normalizeNewHighlight({ text: 'ok', prefix: 1, suffix: '' }), null)
   assert.deepEqual(
     plain(normalizeNewHighlight({ text: 'ok', prefix: 'a', suffix: 'b', extra: 1 })),
@@ -27,6 +27,25 @@ test('highlight input is validated', () => {
       prefix: 'a',
       suffix: 'b'
     }
+  )
+})
+
+test('a PDF highlight keeps its page, and the list is in reading order', () => {
+  const { byPlace } = loadTs(resolve('src/shared/highlight.ts'))
+  const fields = { text: 'ok', prefix: '', suffix: '', page: 3, start: 7 }
+  assert.deepEqual(plain(normalizeNewHighlight(fields)), fields)
+  assert.equal(normalizeNewHighlight({ ...fields, page: 0 }).page, undefined)
+  const list = [
+    { id: 'c', page: 2, start: 1, createdAt: 1 },
+    { id: 'b', page: 1, start: 9, createdAt: 2 },
+    { id: 'a', page: 1, start: 3, createdAt: 3 }
+  ]
+  assert.equal(
+    list
+      .sort(byPlace)
+      .map((item) => item.id)
+      .join(''),
+    'abc'
   )
 })
 

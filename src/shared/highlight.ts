@@ -5,17 +5,21 @@ export interface Highlight {
   /** Text just before and after it, to tell apart repeats of the same words. */
   prefix: string
   suffix: string
+  /** The PDF page it is on; its text and surroundings are that page's. */
+  page?: number
+  /** Where it began in the text when it was made, to list highlights in reading order. */
+  start?: number
   createdAt: number
 }
 
 export const HIGHLIGHT_CONTEXT = 32
-export const MAX_HIGHLIGHT_TEXT = 2000
+export const MAX_HIGHLIGHT_TEXT = 10_000
 
-export type NewHighlight = Pick<Highlight, 'text' | 'prefix' | 'suffix'>
+export type NewHighlight = Omit<Highlight, 'id' | 'createdAt'>
 
 export function normalizeNewHighlight(value: unknown): NewHighlight | null {
   if (!value || typeof value !== 'object') return null
-  const { text, prefix, suffix } = value as Partial<NewHighlight>
+  const { text, prefix, suffix, page, start } = value as Partial<NewHighlight>
   if (
     typeof text !== 'string' ||
     !text.trim() ||
@@ -26,7 +30,13 @@ export function normalizeNewHighlight(value: unknown): NewHighlight | null {
     suffix.length > HIGHLIGHT_CONTEXT
   )
     return null
-  return { text, prefix, suffix }
+  return {
+    text,
+    prefix,
+    suffix,
+    ...(Number.isSafeInteger(page) && page! > 0 ? { page } : {}),
+    ...(Number.isSafeInteger(start) && start! >= 0 ? { start } : {})
+  }
 }
 
 export function normalizeHighlight(value: unknown): Highlight | null {
@@ -42,6 +52,10 @@ export function normalizeHighlight(value: unknown): Highlight | null {
     return null
   return { ...fields, id: saved.id, createdAt: saved.createdAt }
 }
+
+/** Reading order. */
+export const byPlace = (a: Highlight, b: Highlight): number =>
+  (a.page ?? 0) - (b.page ?? 0) || (a.start ?? 0) - (b.start ?? 0) || a.createdAt - b.createdAt
 
 /** Where a highlight sits in the document's text: the occurrence whose surroundings match best. */
 export function locateHighlight(content: string, highlight: NewHighlight): number {

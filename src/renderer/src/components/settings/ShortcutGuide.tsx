@@ -32,6 +32,7 @@ const groups = [
       ['viewer.zoomOut', SHORTCUTS.zoomOut],
       ['viewer.zoomReset', SHORTCUTS.zoomReset],
       ['menu.addBookmark', SHORTCUTS.bookmark],
+      ['menu.highlight', SHORTCUTS.highlight],
       ['menu.toggleSidebar', SHORTCUTS.sidebar],
       ['menu.toggleAgent', SHORTCUTS.agent],
       ['menu.toggleTheme', SHORTCUTS.theme],
@@ -82,7 +83,8 @@ export default function ShortcutGuide(): JSX.Element {
               {group.entries.map(([label, accelerator]) => (
                 <div
                   key={`${label} ${accelerator}`}
-                  className="flex min-h-8 items-center justify-between gap-4 py-1">
+                  className="flex min-h-8 items-center justify-between gap-4 py-1"
+                >
                   <dt className="text-ui-body">{t(label)}</dt>
                   <dd className="shrink-0">
                     <Kbd>{formatShortcut(accelerator, isMac)}</Kbd>

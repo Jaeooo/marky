@@ -462,11 +462,21 @@ export default function App(): JSX.Element {
     window.marky.openFiles([...e.dataTransfer.files].map((file) => window.marky.pathForFile(file)))
   }, [])
 
+  const goToHighlightPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
+  const highlights = useHighlights({
+    containerRef: scrollRef,
+    articleRef,
+    path: pdf?.path ?? file?.path ?? null,
+    pdf: pdf !== null,
+    goToPage: goToHighlightPage
+  })
+
   const hasDocument = Boolean(file || pdf || html)
   // Windows keeps the sidebar's tabs in an icon rail; with Bookmarks always there,
   // every document has a sidebar.
   const rail = window.marky.tabbed && hasDocument
-  const hasSidebarContent = headings.length > 0 || folder !== null || rail
+  const hasSidebarContent =
+    headings.length > 0 || folder !== null || highlights.list.length > 0 || rail
   const showSidebar = sidebarOpen && hasSidebarContent
   const showAgent = agentOpen && hasDocument && !settingsOpen
   const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
@@ -521,7 +531,7 @@ export default function App(): JSX.Element {
   const stopPickingRegion = useCallback(() => setPickingRegion(false), [])
   useEffect(() => stopPickingRegion, [pdf?.path, stopPickingRegion])
   const goToPdfPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
-  const railTabs = sidebarTabs(folder, headings)
+  const railTabs = sidebarTabs(folder, headings, highlights.list)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
   const selectRailTab = (tab: SidebarTab): void => {
     if (showSidebar && tab === railTab) setSidebarOpen(false)
@@ -551,11 +561,6 @@ export default function App(): JSX.Element {
     initialAnchor: file?.hash,
     zoom,
     onChange: saveReadingScroll
-  })
-  const highlights = useHighlights({
-    containerRef: scrollRef,
-    articleRef,
-    path: file?.path ?? null
   })
   const activeHeadingId = useActiveHeading({
     articleRef,
@@ -706,7 +711,7 @@ export default function App(): JSX.Element {
       pdfSpread: pdf ? pdfSpread : undefined,
       pdfContinuous: pdf ? pdfContinuous : undefined,
       pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
-      highlight: file ? highlights.menuState(e.clientX, e.clientY) : undefined
+      highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined
     })
   }
 
@@ -766,6 +771,8 @@ export default function App(): JSX.Element {
             <div className="shrink-0" style={{ width: sidebarWidth }}>
               <Sidebar
                 headings={headings}
+                highlights={highlights.list}
+                onHighlight={highlights.jumpTo}
                 folder={folder}
                 currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
                 tab={sidebarTab}

@@ -35,7 +35,8 @@
     "reopenClosed": "닫은 문서 다시 열기",
     "nextTab": "다음 탭",
     "previousTab": "이전 탭",
-    "goToTab": "{{number}}번 탭"
+    "goToTab": "{{number}}번 탭",
+    "highlight": "선택한 글 하이라이트"
   },
   "dialog": {
     "openFailedTitle": "열기 실패",
@@ -135,7 +136,8 @@
       "label": "암호",
       "wrong": "암호가 맞지 않아요. 다시 입력해 주세요.",
       "open": "열기"
-    }
+    },
+    "sidebarHighlights": "하이라이트"
   },
   "navigation": {
     "back": "뒤로 가기",
@@ -339,14 +341,6 @@
       "folder": "폴더 문서 {{detail}}개 준비"
     },
     "removeQuote": "질문 대상 빼기",
-    "quick": {
-      "explain": "설명",
-      "translate": "번역",
-      "summarize": "요약",
-      "explainPrompt": "이 부분을 쉽게 설명해줘.",
-      "translatePrompt": "이 부분을 한국어로 번역해줘. 이미 한국어라면 영어로 번역해줘.",
-      "summarizePrompt": "이 부분을 요약해줘."
-    },
     "searchFolder": "“{{folder}}” 폴더에서도 찾기",
     "folderPlaceholder": "이 문서와 “{{folder}}” 폴더에 대해 질문하기",
     "chats": "대화 목록",
@@ -387,6 +381,7 @@
         "unsaved": "파일을 저장하지 못했어요."
       },
       "broken": "완성되지 않은 수정이 있어서 뺐어요. 다시 요청해 주세요."
-    }
+    },
+    "characters": "{{number}}자"
   }
 }

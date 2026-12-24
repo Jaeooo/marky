@@ -316,7 +316,7 @@ function showDocumentContextMenu(
       else doc.send('document:select-all')
     },
     link: documentLink(doc, path, href, guest),
-    highlight: highlight && !PDF_EXT.test(path) && !HTML_EXT.test(path) ? highlight : undefined,
+    highlight: highlight && !HTML_EXT.test(path) ? highlight : undefined,
     output:
       !PDF_EXT.test(path) && !HTML_EXT.test(path)
         ? (action) => requestDocumentOutput(doc, action)

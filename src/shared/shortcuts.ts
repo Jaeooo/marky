@@ -9,6 +9,7 @@ export const SHORTCUTS = {
   open: 'CmdOrCtrl+O',
   quickOpen: 'CmdOrCtrl+K',
   bookmark: 'CmdOrCtrl+D',
+  highlight: 'CmdOrCtrl+Shift+H',
   print: 'CmdOrCtrl+P',
   close: 'CmdOrCtrl+W',
   find: 'CmdOrCtrl+F',

@@ -158,6 +158,14 @@ export function buildMenu(actions: MenuActions): Menu {
           }
         },
         {
+          label: t('menu.highlight'),
+          accelerator: SHORTCUTS.highlight,
+          click: () => {
+            const doc = focusedDoc()
+            if (doc && isReady(doc)) doc.send('highlight:request', 'add')
+          }
+        },
+        {
           label: t('menu.openFolder'),
           click: () => {
             const doc = focusedDoc()

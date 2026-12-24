@@ -38,10 +38,24 @@ function when(time: number, language: string): string {
   return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${clock}`
 }
 
+/** Picked text on one line: its beginning, its end and its length. */
 function Quote({ text }: { text: string }): JSX.Element {
+  const { t, i18n } = useTranslation()
+  const line = text.replace(/\s+/g, ' ').trim()
+  const characters = [...line]
+  const long = characters.length > 40
   return (
-    <blockquote className="line-clamp-3 min-w-0 flex-1 whitespace-pre-wrap break-words border-l-2 border-control-line pl-2 text-ui-caption text-muted">
-      {text}
+    <blockquote className="flex min-w-0 flex-1 gap-2 border-l-2 border-control-line pl-2 text-ui-caption text-muted">
+      <span className="truncate">
+        {long
+          ? `${characters.slice(0, 20).join('').trim()} … ${characters.slice(-12).join('').trim()}`
+          : line}
+      </span>
+      {long && (
+        <span className="shrink-0 tabular-nums">
+          {t('agent.characters', { number: characters.length.toLocaleString(i18n.language) })}
+        </span>
+      )}
     </blockquote>
   )
 }
@@ -356,28 +370,15 @@ function AgentPanel({
         }}
       >
         {subject && (
-          <div className="flex flex-col gap-2 px-1 pt-1">
-            <div className="flex items-start gap-1 [&_img]:max-h-20">
+          <div className="px-1 pt-1">
+            <div
+              className={`flex gap-1 [&_img]:max-h-20 ${subject.thumb ? 'items-start' : 'items-center'}`}
+            >
               <Subject {...subject} />
               <IconButton size="sm" label={t('agent.removeQuote')} onClick={onSubjectDone}>
                 <CloseIcon />
               </IconButton>
             </div>
-            {!subject.thumb && (
-              <div className="flex gap-1.5">
-                {(['explain', 'translate', 'summarize'] as const).map((action) => (
-                  <button
-                    key={action}
-                    type="button"
-                    disabled={!model || !messages || pending !== null}
-                    onClick={() => send(t(`agent.quick.${action}Prompt`))}
-                    className="rounded-full border border-control-line/60 px-2.5 py-0.5 text-ui-caption text-ink hover:bg-ink/[0.06] disabled:opacity-40"
-                  >
-                    {t(`agent.quick.${action}`)}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         )}
         <textarea
