@@ -1,5 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { EventBus, PDFFindController, SimpleLinkService } from 'pdfjs-dist/web/pdf_viewer.mjs'
+import { matchPlaces, pageText, type PageText } from './match-places'
+import type { PageBox } from './viewport'
 
 export interface PdfSearchSnapshot {
   query: string
@@ -25,6 +27,7 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
   let pending = false
   let revision = 0
   let navigation = 0
+  const texts: PageText[] = []
 
   class SearchLinks extends SimpleLinkService {
     get pagesCount(): number {
@@ -46,7 +49,19 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
     updateMatchesCountOnProgress: false
   })
   finder.onIsPageVisible = (page: number): boolean => page === options.getPage()
-  finder.setDocument(doc)
+  // The finder reads every page once; keep where its text is.
+  finder.setDocument({
+    getPage: async (number: number) => {
+      const page = await doc.getPage(number)
+      return {
+        getTextContent: async (params: Parameters<typeof page.getTextContent>[0]) => {
+          const content = await page.getTextContent(params)
+          texts[number - 1] = pageText(page, content)
+          return content
+        }
+      }
+    }
+  } as PDFDocumentProxy)
 
   const publish = (): void => {
     if (disposed) return
@@ -124,6 +139,11 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
         lengths: finder.pageMatchesLength?.[page - 1] ?? [],
         selected: finder.selected?.pageIdx === page - 1 ? finder.selected.matchIdx : -1
       }
+    },
+    /** How far down their page the matches of this page are, from 0 to 1. */
+    places(page: number, box?: PageBox): number[] {
+      const { starts } = this.matches(page)
+      return starts.length ? matchPlaces(texts[page - 1], starts, box) : []
     },
     dispose(): void {
       disposed = true

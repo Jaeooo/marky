@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { nextMatchIndex } from './find-matches'
 import { DocumentTextIndex } from './document-text-index'
 import type { DocumentSearchController } from './search-controller'
+import { useScrollMarks } from './useScrollMarks'
 
 const ALL_HIGHLIGHTS = 'marky-search-match'
 const ACTIVE_HIGHLIGHT = 'marky-search-active'
@@ -178,6 +179,18 @@ export function useDocumentSearch({
       CSS.highlights.delete(ACTIVE_HIGHLIGHT)
     }
   }, [activeIndex, isOpen, query, ranges, scrollRef, scrollRequest, suspended])
+
+  const topOf = useCallback(
+    (index: number): number => {
+      const scroller = scrollRef.current
+      const range = ranges[index]
+      if (!scroller || !range) return 0
+      const { top, height } = range.getBoundingClientRect()
+      return top + height / 2 - scroller.getBoundingClientRect().top + scroller.scrollTop
+    },
+    [ranges, scrollRef]
+  )
+  useScrollMarks(scrollRef, ranges.length, activeIndex, isOpen && !suspended ? topOf : null)
 
   return {
     isOpen,

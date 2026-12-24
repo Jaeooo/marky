@@ -12,7 +12,8 @@ import {
 import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
-import { pageViewport } from '../pdf/viewport'
+import type { PagePlace } from '../pdf/usePdfSearch'
+import { pageViewport, type PageBox } from '../pdf/viewport'
 import type { BoxOf } from '../pdf/crop'
 import type { ReadingPosition } from '../../../shared/reading-position'
 
@@ -35,6 +36,7 @@ export interface ContinuousLayout {
   /** Scroll offset that puts each row's top at the window's top, by row. */
   tops: number[]
   rowOf: (page: number) => number
+  placeOf: PagePlace
 }
 
 interface Props {
@@ -52,7 +54,7 @@ interface Props {
   onLayout: (layout: ContinuousLayout) => void
 }
 
-type Size = [width: number, height: number]
+type Size = [width: number, height: number, box?: PageBox]
 
 /** One page, drawn only while its row is near the window. */
 function PageSlot({
@@ -87,7 +89,7 @@ function PageSlot({
         const text = textRef.current
         if (cancelled || !canvas || !text) return
         const natural = pageViewport(pdfPage, 1, box)
-        sizeRef.current(page, [natural.width, natural.height])
+        sizeRef.current(page, [natural.width, natural.height, box])
         // A page already drawn redraws off screen and swaps, so it never blanks on a resize.
         const keep = canvas.hasAttribute('data-drawn')
         const surface = keep ? document.createElement('canvas') : canvas
@@ -146,7 +148,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
         const next = { ...prev }
         pages.forEach(([page, box], i) => {
           const v = pageViewport(page, 1, box)
-          next[i + 1] = [v.width, v.height]
+          next[i + 1] = [v.width, v.height, box]
         })
         return next
       })
@@ -216,10 +218,17 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     return () => observer.disconnect()
   }, [scrollRef, contentRef])
 
-  const layout = useMemo<ContinuousLayout>(
-    () => ({ tops, rowOf: (page) => Math.min(rows - 1, Math.floor((page - 1) / perRow)) }),
-    [tops, rows, perRow]
-  )
+  const layout = useMemo<ContinuousLayout>(() => {
+    const rowOf = (page: number): number => Math.min(rows - 1, Math.floor((page - 1) / perRow))
+    return {
+      tops,
+      rowOf,
+      placeOf: (page) => {
+        const [, height, box] = sizeOf(page)
+        return { top: tops[rowOf(page)], height: height * scale, box }
+      }
+    }
+  }, [tops, rows, perRow, sizeOf, scale])
   // Not before the pages' size is known: a saved place means nothing in a guessed layout.
   const measured = sizes[1] !== undefined
   useEffect(() => {
@@ -317,8 +326,12 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
 
   const onSize = useCallback((page: number, size: Size) => {
     setSizes((prev) => {
-      const old = prev[page]
-      return old && Math.abs(old[0] - size[0]) < 0.5 && Math.abs(old[1] - size[1]) < 0.5
+      // Like page 1, as guessed: nothing to lay out again.
+      const old = prev[page] ?? prev[1]
+      return old &&
+        Math.abs(old[0] - size[0]) < 0.5 &&
+        Math.abs(old[1] - size[1]) < 0.5 &&
+        String(old[2]) === String(size[2])
         ? prev
         : { ...prev, [page]: size }
     })

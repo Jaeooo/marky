@@ -286,6 +286,7 @@ export default function PdfView({
     rendered: searchRendered,
     suspended,
     loadFailed: Boolean(error),
+    placeOf: continuous ? layout?.placeOf : undefined,
     navigate,
     pageRef,
     scrollRef
