@@ -113,7 +113,14 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
       timer = setTimeout(paint, pdf ? 16 : 120)
     }
     paint()
-    const observer = new MutationObserver(schedule)
+    const observer = new MutationObserver((records) => {
+      // A drag moves its sheet (pdf/steady-selection.ts) at every step; the text stays.
+      const isSheet = (node: Node): boolean =>
+        node instanceof Element && node.classList.contains('pdf-selection-sheet')
+      const isDrag = ({ type, addedNodes, removedNodes }: MutationRecord): boolean =>
+        type === 'childList' && [...addedNodes, ...removedNodes].every(isSheet)
+      if (!records.every(isDrag)) schedule()
+    })
     if (container && path)
       observer.observe(container, { childList: true, subtree: true, characterData: true })
     return () => {

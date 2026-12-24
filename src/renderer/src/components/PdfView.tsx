@@ -5,6 +5,7 @@ import { restoredPage, type ReadingPosition } from '../../../shared/reading-posi
 import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
+import { keepSelectionSteady } from '../pdf/steady-selection'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
@@ -417,6 +418,8 @@ export default function PdfView({
     navigate(start + delta * (spread ? 2 : 1))
   }
   const onPage = useCallback((page: number) => setPageNum(page), [])
+
+  useEffect(keepSelectionSteady, [])
 
   // Left and right arrows turn the page, unless a field has the keys or a zoomed page
   // scrolls sideways. Alt+arrows stay with back and forward. Page by page, PageUp and

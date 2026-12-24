@@ -56,6 +56,15 @@
   z-index: 1;
 }
 
+/* See pdf/steady-selection.ts. Under the text, over the rest of the page. */
+.pdf-text-layer .pdf-selection-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
 .pdf-text-layer .markedContent {
   top: 0;
   height: 0;
