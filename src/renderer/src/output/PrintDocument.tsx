@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { OutputDocument } from '../../../shared/document-output'
+import type { OutputDocument, OutputPdf, OutputText } from '../../../shared/document-output'
 import MarkdownView from '../components/MarkdownView'
+import { preparePdfSheets } from './pdf-sheets'
 import { prepareOutputDocument } from './prepare-document'
 import './print.css'
 
 export default function PrintDocument(): JSX.Element {
   const [payload, setPayload] = useState<OutputDocument | null>(null)
-  const articleRef = useRef<HTMLElement>(null)
-
   useEffect(() => {
     let cancelled = false
     void window.marky.getOutputDocument().then(
@@ -26,31 +25,49 @@ export default function PrintDocument(): JSX.Element {
     }
   }, [])
 
-  useEffect(() => {
-    if (!payload || !articleRef.current) return
-    const controller = new AbortController()
-    void prepareOutputDocument(articleRef.current, controller.signal).then(
-      () => {
-        if (!controller.signal.aborted) window.marky.outputReady()
-      },
-      (error) => {
-        if (!controller.signal.aborted) window.marky.outputReady(String(error))
-      }
-    )
-    return () => controller.abort()
-  }, [payload])
+  if (!payload) return <></>
+  return 'data' in payload ? <PrintPdf pdf={payload} /> : <PrintText text={payload} />
+}
 
-  return payload ? (
+/** Tells main when the prepared content can be printed, or why it cannot. */
+function prepare(run: (signal: AbortSignal) => Promise<void>): () => void {
+  const controller = new AbortController()
+  void run(controller.signal).then(
+    () => {
+      if (!controller.signal.aborted) window.marky.outputReady()
+    },
+    (error) => {
+      if (!controller.signal.aborted)
+        window.marky.outputReady(error instanceof Error ? error.message : String(error))
+    }
+  )
+  return () => controller.abort()
+}
+
+function PrintPdf({ pdf }: { pdf: OutputPdf }): JSX.Element {
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(
+    () =>
+      prepare((signal) =>
+        preparePdfSheets(rootRef.current!, pdf, signal, window.marky.reportOutputProgress)
+      ),
+    [pdf]
+  )
+  return <div ref={rootRef} />
+}
+
+function PrintText({ text }: { text: OutputText }): JSX.Element {
+  const articleRef = useRef<HTMLElement>(null)
+  useEffect(() => prepare((signal) => prepareOutputDocument(articleRef.current!, signal)), [text])
+  return (
     <MarkdownView
-      source={payload.source}
+      source={text.source}
       articleRef={articleRef}
       zoom={1}
       readingWidth="standard"
-      lineSpacing={payload.lineSpacing}
-      baseUrl={payload.baseUrl}
+      lineSpacing={text.lineSpacing}
+      baseUrl={text.baseUrl}
       codeTools={false}
     />
-  ) : (
-    <></>
   )
 }

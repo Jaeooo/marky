@@ -172,7 +172,11 @@
     "exportPdf": "PDF로 내보내기…",
     "failedTitle": "문서를 출력하지 못했어요",
     "prepareFailed": "인쇄할 문서를 준비하지 못했어요.",
-    "prepareTimedOut": "준비가 너무 오래 걸려요. 다시 시도해 주세요."
+    "prepareTimedOut": "준비가 너무 오래 걸려요. 다시 시도해 주세요.",
+    "printForbidden": "이 PDF는 인쇄를 허용하지 않도록 보호되어 있어요.",
+    "pdfLocked": "암호를 입력해 문서를 연 뒤에 인쇄해 주세요.",
+    "preparing": "인쇄 준비 중",
+    "cancel": "취소"
   },
   "context": {
     "copy": "복사",
@@ -223,7 +227,7 @@
     },
     "shortcuts": {
       "title": "키보드 단축키",
-      "hint": "인쇄는 마크다운·텍스트 문서에서만 돼요.",
+      "hint": "인쇄는 마크다운·텍스트·PDF 문서에서만 돼요.",
       "files": "파일과 설정",
       "document": "문서와 화면",
       "search": "검색 중",

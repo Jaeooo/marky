@@ -9,7 +9,7 @@ import type {
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
-import type { OutputDocument } from '../shared/document-output'
+import type { OutputDocument, OutputProgress } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
 import type { Highlight, NewHighlight } from '../shared/highlight'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
@@ -140,6 +140,15 @@ const api = {
   showTabMenu: (x: number, y: number): void => ipcRenderer.send('tabs:menu', x, y),
   getOutputDocument: (): Promise<OutputDocument> => ipcRenderer.invoke('output:document'),
   outputReady: (error?: string): void => ipcRenderer.send('output:ready', error),
+  reportOutputProgress: (done: number, total: number): void =>
+    ipcRenderer.send('output:progress', done, total),
+  /** This document is being prepared for printing. */
+  onOutputProgress: (cb: (progress: OutputProgress) => void): Unsubscribe => {
+    const listener = (_e: unknown, progress: OutputProgress): void => cb(progress)
+    ipcRenderer.on('output:progress', listener)
+    return () => ipcRenderer.removeListener('output:progress', listener)
+  },
+  cancelOutput: (): void => ipcRenderer.send('output:cancel'),
 
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),

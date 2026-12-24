@@ -198,13 +198,13 @@ function canFindDocument(doc: WebContents | undefined): boolean {
   return Boolean(path && !documentViews.get(doc.id)?.settingsOpen)
 }
 
-function canOutputDocument(doc: WebContents | undefined): boolean {
+function canOutputDocument(doc: WebContents | undefined, action: DocumentOutputAction): boolean {
   const win = doc && docWindows.get(doc)
   return Boolean(
     doc &&
     win &&
     canFindDocument(doc) &&
-    !PDF_EXT.test(openDocs.get(doc.id) ?? '') &&
+    !(action === 'pdf' && PDF_EXT.test(openDocs.get(doc.id) ?? '')) &&
     !HTML_EXT.test(openDocs.get(doc.id) ?? '') &&
     !isDocumentOutputBusy(win)
   )
@@ -213,9 +213,10 @@ function canOutputDocument(doc: WebContents | undefined): boolean {
 function requestDocumentOutput(doc: WebContents, action: DocumentOutputAction): void {
   const path = openDocs.get(doc.id)
   const owner = docWindows.get(doc)
-  if (!path || !owner || !canOutputDocument(doc)) return
+  if (!path || !owner || !canOutputDocument(doc, action)) return
   void outputDocument({
     owner,
+    contents: doc,
     path,
     action,
     lineSpacing: settings.lineSpacing,
@@ -235,10 +236,10 @@ function syncDocumentMenu(): void {
   const doc = focusedDoc()
   const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
   if (item) item.enabled = canFindDocument(doc)
-  for (const id of ['print-document', 'export-document-pdf']) {
-    const outputItem = Menu.getApplicationMenu()?.getMenuItemById(id)
-    if (outputItem) outputItem.enabled = canOutputDocument(doc)
-  }
+  const print = Menu.getApplicationMenu()?.getMenuItemById('print-document')
+  const exportPdf = Menu.getApplicationMenu()?.getMenuItemById('export-document-pdf')
+  if (print) print.enabled = canOutputDocument(doc, 'print')
+  if (exportPdf) exportPdf.enabled = canOutputDocument(doc, 'pdf')
   const state = navigationState(doc)
   const back = Menu.getApplicationMenu()?.getMenuItemById('navigate-back')
   const forward = Menu.getApplicationMenu()?.getMenuItemById('navigate-forward')
@@ -338,11 +339,8 @@ function showDocumentContextMenu(
     },
     link: documentLink(doc, path, href, guest),
     highlight: highlight && !HTML_EXT.test(path) ? highlight : undefined,
-    output:
-      !PDF_EXT.test(path) && !HTML_EXT.test(path)
-        ? (action) => requestDocumentOutput(doc, action)
-        : undefined,
-    outputEnabled: canOutputDocument(doc),
+    output: HTML_EXT.test(path) ? undefined : (action) => requestDocumentOutput(doc, action),
+    outputEnabled: canOutputDocument(doc, 'print'),
     // Images and media keep no reading position, so they take no bookmark.
     bookmark:
       HTML_EXT.test(path) && !PAGE_EXT.test(path)

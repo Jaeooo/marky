@@ -175,7 +175,11 @@
     "exportPdf": "Export as PDF…",
     "failedTitle": "Could not output the document",
     "prepareFailed": "Could not prepare the document for printing.",
-    "prepareTimedOut": "The document took too long to prepare. Please try again."
+    "prepareTimedOut": "The document took too long to prepare. Please try again.",
+    "printForbidden": "This PDF is protected and does not allow printing.",
+    "pdfLocked": "Enter the password to open this document, then print it.",
+    "preparing": "Preparing to print",
+    "cancel": "Cancel"
   },
   "context": {
     "copy": "Copy",
@@ -226,7 +230,7 @@
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
-      "hint": "Print works for Markdown and text only.",
+      "hint": "Print works for Markdown, text and PDF only.",
       "files": "Files and settings",
       "document": "Document and appearance",
       "search": "While searching",
