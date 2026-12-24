@@ -12,6 +12,7 @@ import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
+import { rehypeSourceLines } from '../markdown/source-lines'
 import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
 import type { OpenMediaPreview } from '../media/media-preview'
 import type { Heading } from './Sidebar'
@@ -28,7 +29,8 @@ const rehypePlugins = [
   rehypeCodeBlocks,
   rehypeMediaImages,
   rehypeSlug,
-  [rehypeAutolinkHeadings, { behavior: 'wrap' }]
+  [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+  rehypeSourceLines
 ] as const
 
 function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): Components {
@@ -53,7 +55,13 @@ function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): C
     pre({ node, children, ...props }) {
       const block = node?.data?.markyCodeBlock
       if (block?.language === 'mermaid')
-        return <Mermaid chart={block.text.trim()} onPreview={onPreview} />
+        return (
+          <Mermaid
+            chart={block.text.trim()}
+            sourceLines={node?.properties.dataSourceLines}
+            onPreview={onPreview}
+          />
+        )
       if (!codeTools || !block) return <pre {...props}>{children}</pre>
       return (
         <CodeBlock {...props} {...block}>

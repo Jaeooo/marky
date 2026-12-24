@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
 import { existsSync } from 'fs'
-import { readFile } from 'fs/promises'
+import { readFile, stat } from 'fs/promises'
 import { watch } from 'chokidar'
 import { asMarkdown } from './document-links'
 import { openDocs, PAGE_EXT, PDF_EXT, watchers } from './docs'
@@ -10,6 +10,23 @@ import { readText } from './text-file'
 
 /** How long a deleted file may stay gone before the reader is told (save-by-rename comes back). */
 const MISSING_GRACE_MS = 1500
+
+/** Longer than chokidar drops a second event for, so the end of a save is not missed. */
+const SETTLE_MS = 60
+
+/**
+ * Programs empty a file and then write it. Read in between, all its text would be gone, so
+ * the size has to hold for a moment; a log written to all the time is read after five.
+ */
+async function settled(filePath: string): Promise<void> {
+  let size = -1
+  for (let i = 0; i < 5; i++) {
+    const now = (await stat(filePath)).size
+    if (now === size) return
+    size = now
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+  }
+}
 
 export function watchFile(doc: WebContents, filePath: string): void {
   void watchers.get(doc.id)?.close()
@@ -40,6 +57,7 @@ export function watchFile(doc: WebContents, filePath: string): void {
           doc.send('file:changed-pdf', { path: filePath, data })
         return
       }
+      await settled(filePath)
       const content = await readText(filePath)
       if (!doc.isDestroyed())
         doc.send('file:changed', { path: filePath, content: asMarkdown(filePath, content) })

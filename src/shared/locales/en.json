@@ -164,6 +164,19 @@
     "close": "Close search",
     "closeHint": "Close search (Esc)"
   },
+  "changes": {
+    "count_one": "{{count}} change",
+    "count_other": "{{count}} changes",
+    "added": "New",
+    "changed": "Changed",
+    "removed_one": "{{count}} line removed",
+    "removed_other": "{{count}} lines removed",
+    "previous": "Previous change",
+    "previousHint": "Previous change (Shift+F7)",
+    "next": "Next change",
+    "nextHint": "Next change (F7)",
+    "close": "Clear the marks"
+  },
   "code": {
     "copy": "Copy code",
     "copied": "Code copied",
