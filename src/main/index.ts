@@ -24,7 +24,7 @@ import { normalizeReadingPosition } from '../shared/reading-position'
 import { OpenTabs } from './open-tabs'
 import { pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
-import { OPEN_EXT, resolveDocumentLink } from './document-links'
+import { isCodeFile, OPEN_EXT, resolveDocumentLink } from './document-links'
 import { registerSettingsResetHandler } from './settings-reset'
 import { notePainted, prepareThemeSweep } from './theme-sweep'
 import { clearConverted } from './convert'
@@ -198,6 +198,10 @@ function canFindDocument(doc: WebContents | undefined): boolean {
   return Boolean(path && !documentViews.get(doc.id)?.settingsOpen)
 }
 
+function canGoToLine(doc: WebContents | undefined): boolean {
+  return Boolean(doc && canFindDocument(doc) && isCodeFile(openDocs.get(doc.id) ?? ''))
+}
+
 function canOutputDocument(doc: WebContents | undefined): boolean {
   const win = doc && docWindows.get(doc)
   return Boolean(
@@ -235,6 +239,8 @@ function syncDocumentMenu(): void {
   const doc = focusedDoc()
   const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
   if (item) item.enabled = canFindDocument(doc)
+  const goToLine = Menu.getApplicationMenu()?.getMenuItemById('go-to-line')
+  if (goToLine) goToLine.enabled = canGoToLine(doc)
   for (const id of ['print-document', 'export-document-pdf']) {
     const outputItem = Menu.getApplicationMenu()?.getMenuItemById(id)
     if (outputItem) outputItem.enabled = canOutputDocument(doc)
@@ -755,6 +761,7 @@ function rebuildMenu(): void {
       focusedDoc,
       focusedOrNewDoc,
       canFindDocument,
+      canGoToLine,
       canOutputDocument,
       requestDocumentOutput,
       navigateDocument,

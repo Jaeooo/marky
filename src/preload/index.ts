@@ -30,6 +30,8 @@ export type { RecentEntry } from '../shared/recent-files'
 export interface FilePayload {
   path: string
   content: string
+  /** A code file: `content` is one fenced block. */
+  code?: boolean
   baseUrl?: string
   position?: ReadingPosition
   hash?: string
@@ -241,6 +243,11 @@ const api = {
     const listener = (): void => cb()
     ipcRenderer.on('document:find-close', listener)
     return () => ipcRenderer.removeListener('document:find-close', listener)
+  },
+  onGoToLine: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('document:go-to-line', listener)
+    return () => ipcRenderer.removeListener('document:go-to-line', listener)
   },
   onDocumentOpenAnchor: (cb: (hash: string) => void): Unsubscribe => {
     const listener = (_e: unknown, hash: string): void => cb(hash)

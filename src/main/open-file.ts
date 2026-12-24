@@ -9,6 +9,7 @@ import { CONVERT_EXTENSIONS } from './convert'
 import { convertedPage } from './convert-cache'
 import {
   asMarkdown,
+  isCodeFile,
   CODE_EXTENSIONS,
   CONVERT_EXT,
   IMAGE_EXT,
@@ -132,6 +133,7 @@ export async function loadFile(
     doc.send('file:opened', {
       path: filePath,
       content,
+      code: isCodeFile(filePath),
       baseUrl: pathToFileURL(filePath).href,
       position,
       // A new link targets its fragment; back/forward restores that visit's position.

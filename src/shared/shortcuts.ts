@@ -15,6 +15,7 @@ export const SHORTCUTS = {
   find: 'CmdOrCtrl+F',
   findNext: 'F3',
   findPrevious: 'Shift+F3',
+  goToLine: 'CmdOrCtrl+G',
   back: 'CmdOrCtrl+[',
   forward: 'CmdOrCtrl+]',
   sidebar: 'CmdOrCtrl+B',

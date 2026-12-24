@@ -201,6 +201,12 @@ function notebook(content: string): string {
     .join('\n\n')
 }
 
+/** Source code, data and logs, shown with line numbers. Plain text is prose: it has none. */
+export function isCodeFile(path: string): boolean {
+  const ext = extension(path)
+  return Object.hasOwn(CODE_EXTENSIONS, ext) && CODE_EXTENSIONS[ext] !== 'text'
+}
+
 /** Wraps a non-Markdown text file as a fenced code block; Markdown passes through. */
 export function asMarkdown(path: string, content: string): string {
   const ext = extension(path)

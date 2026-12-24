@@ -27,6 +27,7 @@ export interface MenuActions {
   focusedDoc: () => WebContents | undefined
   focusedOrNewDoc: () => WebContents
   canFindDocument: (doc: WebContents | undefined) => boolean
+  canGoToLine: (doc: WebContents | undefined) => boolean
   canOutputDocument: (doc: WebContents | undefined) => boolean
   requestDocumentOutput: (doc: WebContents, action: DocumentOutputAction) => void
   navigateDocument: (doc: WebContents, direction: NavigationDirection) => void
@@ -56,6 +57,7 @@ export function buildMenu(actions: MenuActions): Menu {
     focusedDoc,
     focusedOrNewDoc,
     canFindDocument,
+    canGoToLine,
     canOutputDocument,
     requestDocumentOutput,
     navigateDocument,
@@ -260,6 +262,16 @@ export function buildMenu(actions: MenuActions): Menu {
           click: () => {
             const doc = focusedDoc()
             if (doc) navigateDocument(doc, 'forward')
+          }
+        },
+        {
+          id: 'go-to-line',
+          label: t('goToLine.menu'),
+          accelerator: SHORTCUTS.goToLine,
+          enabled: canGoToLine(focusedDoc()),
+          click: () => {
+            const doc = focusedDoc()
+            if (doc && canGoToLine(doc)) doc.send('document:go-to-line')
           }
         },
         { type: 'separator' },

@@ -5,6 +5,7 @@ import { pathToFileURL } from 'url'
 import type { DocumentOutputAction, OutputDocument } from '../shared/document-output'
 import type { LineSpacing } from '../shared/settings'
 import { errorText } from './error-text'
+import { asMarkdown } from './document-links'
 import { readText } from './text-file'
 
 interface OutputJob {
@@ -76,7 +77,7 @@ export async function outputDocument({
       destination = /\.pdf$/i.test(result.filePath) ? result.filePath : `${result.filePath}.pdf`
     }
 
-    const source = await readText(path)
+    const source = asMarkdown(path, await readText(path))
     if (owner.isDestroyed()) return
     output = new BrowserWindow({
       parent: owner,

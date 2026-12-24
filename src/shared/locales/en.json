@@ -168,7 +168,15 @@
     "copy": "Copy code",
     "copied": "Code copied",
     "failed": "Could not copy. Try again.",
-    "plainText": "Text"
+    "plainText": "Text",
+    "wrap": "Wrap long lines"
+  },
+  "goToLine": {
+    "menu": "Go to Line…",
+    "title": "Go to line",
+    "placeholder": "Line, such as 120 or 120:8",
+    "close": "Close",
+    "closeHint": "Close (Esc)"
   },
   "output": {
     "print": "Print…",

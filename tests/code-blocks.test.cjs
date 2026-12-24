@@ -12,8 +12,7 @@ const { codeLanguage, highlightCode } = loadTs(
   { MessageChannel }
 )
 const { default: HighlightedCode, codeTokenElements } = loadTs(
-  join(__dirname, '../src/renderer/src/components/HighlightedCode.tsx'),
-  { './HighlightedCode.css': {} }
+  join(__dirname, '../src/renderer/src/components/HighlightedCode.tsx')
 )
 
 async function parse(source) {

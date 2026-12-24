@@ -8,6 +8,7 @@ import rehypeSlug from 'rehype-slug'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import Mermaid from './Mermaid'
 import CodeBlock from './CodeBlock'
+import CodeFile from './CodeFile'
 import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
@@ -72,6 +73,8 @@ interface Props {
   readingWidth: ReadingWidth
   lineSpacing: LineSpacing
   baseUrl?: string
+  /** The source is a code file in one fence. */
+  codeFile?: boolean
   codeTools?: boolean
   onPreview?: OpenMediaPreview
 }
@@ -84,6 +87,7 @@ export default function MarkdownView({
   readingWidth,
   lineSpacing,
   baseUrl,
+  codeFile = false,
   codeTools = true,
   onPreview
 }: Props): JSX.Element {
@@ -142,7 +146,7 @@ export default function MarkdownView({
       }}
       className="prose prose-neutral mx-auto px-8 py-10 outline-none dark:prose-invert prose-h1:text-[2rem] prose-h1:font-bold prose-h1:leading-[1.3] prose-pre:bg-panel"
     >
-      {tree}
+      {codeFile ? <CodeFile source={source} /> : tree}
     </article>
   )
 }
