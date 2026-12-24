@@ -46,7 +46,6 @@ const ROUND_BUTTON =
 function Subject({ text, page, lastPage, thumb }: AgentSubject): JSX.Element | null {
   const { t } = useTranslation()
   const pages = lastPage ? `${page}–${lastPage}` : page
-  const label = page && t('agent.page', { page: pages })
   if (thumb)
     return (
       <figure className="min-w-0 flex-1">
@@ -55,10 +54,9 @@ function Subject({ text, page, lastPage, thumb }: AgentSubject): JSX.Element | n
           alt={t('agent.regionOf', { page: pages })}
           className="max-h-32 max-w-full rounded-field border border-control-line/50"
         />
-        <figcaption className="pt-1 text-ui-caption text-muted">{label}</figcaption>
       </figure>
     )
-  const quote = text ?? label
+  const quote = text ?? (page && t('agent.page', { page }))
   return quote ? <Quote text={quote} /> : null
 }
 
@@ -330,25 +328,27 @@ function AgentPanel({
       >
         {subject && (
           <div className="flex flex-col gap-2 px-1 pt-1">
-            <div className="flex items-start gap-1">
+            <div className="flex items-start gap-1 [&_img]:max-h-20">
               <Subject {...subject} />
               <IconButton size="sm" label={t('agent.removeQuote')} onClick={onSubjectDone}>
                 <CloseIcon />
               </IconButton>
             </div>
-            <div className="flex gap-1.5">
-              {(['explain', 'translate', 'summarize'] as const).map((action) => (
-                <button
-                  key={action}
-                  type="button"
-                  disabled={!model || !messages || pending !== null}
-                  onClick={() => send(t(`agent.quick.${action}Prompt`))}
-                  className="rounded-full border border-control-line/60 px-2.5 py-0.5 text-ui-caption text-ink hover:bg-ink/[0.06] disabled:opacity-40"
-                >
-                  {t(`agent.quick.${action}`)}
-                </button>
-              ))}
-            </div>
+            {!subject.thumb && (
+              <div className="flex gap-1.5">
+                {(['explain', 'translate', 'summarize'] as const).map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    disabled={!model || !messages || pending !== null}
+                    onClick={() => send(t(`agent.quick.${action}Prompt`))}
+                    className="rounded-full border border-control-line/60 px-2.5 py-0.5 text-ui-caption text-ink hover:bg-ink/[0.06] disabled:opacity-40"
+                  >
+                    {t(`agent.quick.${action}`)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <textarea
