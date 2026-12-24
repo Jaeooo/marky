@@ -23,6 +23,8 @@ export interface Heading {
   id: string
   text: string
   level: number
+  /** Told from the look of a PDF's text, so it may be wrong. */
+  guessed?: boolean
 }
 
 export type SidebarTab = 'files' | 'outline' | 'pages' | 'highlights' | 'bookmarks'
@@ -69,6 +71,15 @@ export function sidebarTabs(
     ...(highlights.length > 0 ? (['highlights'] as const) : []),
     'bookmarks'
   ]
+}
+
+/**
+ * The chosen tab, or the first one while that has nothing to show. A guessed outline comes
+ * late, so it is not the first one: the open panel would change under the reader.
+ */
+export function shownTab(tabs: SidebarTab[], chosen: SidebarTab, headings: Heading[]): SidebarTab {
+  if (tabs.includes(chosen)) return chosen
+  return tabs.find((tab) => tab !== 'outline' || !headings[0].guessed) ?? tabs[0]
 }
 
 const TAB_LABEL_KEYS: Record<SidebarTab, string> = {
@@ -152,7 +163,7 @@ export default function Sidebar({
   const { t } = useTranslation()
   const [refresh, setRefresh] = useState(0)
   const tabs = sidebarTabs(folder, headings, highlights, pdf)
-  const current = tabs.includes(tab) ? tab : tabs[0]
+  const current = shownTab(tabs, tab, headings)
   const guides = outlineGuides(headings.map((h) => h.level))
   const minLevel = Math.min(...headings.map((h) => h.level))
   const navRef = useRef<HTMLElement>(null)
@@ -242,6 +253,14 @@ export default function Sidebar({
           ))
         )}
         <span className="flex-1" />
+        {current === 'outline' && headings[0].guessed && (
+          <span
+            className="truncate px-1 text-ui-caption text-muted"
+            title={t('viewer.guessedOutlineHint')}
+          >
+            {t('viewer.guessedOutline')}
+          </span>
+        )}
         {current === 'files' && folder !== null && (
           <>
             <IconButton

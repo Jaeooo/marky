@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
+import type { PagePoint } from './heading-guess'
 
 export interface PdfOutlineItem {
   id: string
@@ -6,6 +7,10 @@ export interface PdfOutlineItem {
   level: number
   /** 1-based page the entry points at. */
   page: number
+  /** Where on the page the heading is, when that is known. */
+  at?: PagePoint
+  /** Made from the PDF's text (guess-outline.ts), not from its bookmarks. */
+  guessed?: boolean
 }
 
 const MAX_ITEMS = 2000
