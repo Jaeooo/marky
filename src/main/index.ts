@@ -10,6 +10,7 @@ import { copyPicture } from './copy-picture'
 import type {
   ContextMenuRequest,
   DocumentViewState,
+  FoldMenuState,
   HighlightMenuState,
   PaneSide,
   PanelEdges
@@ -347,7 +348,8 @@ function showDocumentContextMenu(
   pdf?: { spread: boolean; continuous: boolean; zoomed: boolean },
   highlight?: HighlightMenuState,
   pdfPage?: number,
-  cleanText?: string
+  cleanText?: string,
+  folds?: FoldMenuState
 ): void {
   const path = openDocs.get(doc.id)
   const win = docWindows.get(doc)
@@ -377,6 +379,7 @@ function showDocumentContextMenu(
     },
     link: documentLink(doc, path, href, guest),
     highlight: highlight && !HTML_EXT.test(path) ? highlight : undefined,
+    folds,
     output: HTML_EXT.test(path) ? undefined : (action) => requestDocumentOutput(doc, action),
     outputEnabled: canOutputDocument(doc, 'print'),
     // Images and media keep no reading position, so they take no bookmark.
@@ -996,7 +999,10 @@ app.whenReady().then(() => {
       (request.pdfPage === undefined || Number.isSafeInteger(request.pdfPage)) &&
       (request.highlight === undefined ||
         (typeof request.highlight.canAdd === 'boolean' &&
-          typeof request.highlight.canRemove === 'boolean'))
+          typeof request.highlight.canRemove === 'boolean')) &&
+      (request.folds === undefined ||
+        (typeof request.folds.canFold === 'boolean' &&
+          typeof request.folds.canUnfold === 'boolean'))
     ) {
       showDocumentContextMenu(
         doc,
@@ -1012,7 +1018,8 @@ app.whenReady().then(() => {
             },
         request.highlight,
         request.pdfPage,
-        request.cleanText
+        request.cleanText,
+        request.folds
       )
     } else if (request.type === 'recent') {
       const path = request.path

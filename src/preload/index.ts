@@ -286,6 +286,12 @@ const api = {
     ipcRenderer.on('document:select-all', listener)
     return () => ipcRenderer.removeListener('document:select-all', listener)
   },
+  /** The heading's context menu: fold (true) or unfold every section. */
+  onFoldAll: (cb: (fold: boolean) => void): Unsubscribe => {
+    const listener = (_e: unknown, fold: boolean): void => cb(fold)
+    ipcRenderer.on('sections:fold-all', listener)
+    return () => ipcRenderer.removeListener('sections:fold-all', listener)
+  },
   onDocumentFind: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('document:find', listener)

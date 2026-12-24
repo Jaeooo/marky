@@ -32,6 +32,7 @@ export function useActiveHeading({
 
     const ids = new Set(headings.map((heading) => heading.id))
     let elements: HTMLElement[] = []
+    let shown: HTMLElement[] = []
     // Each heading's top in scroll coordinates, measured when the layout changes, so a
     // scroll frame does arithmetic instead of measuring every heading.
     let offsets: number[] | null = null
@@ -45,12 +46,14 @@ export function useActiveHeading({
     }
     const update = (): void => {
       frame = 0
-      offsets ??= elements.map(
-        (heading) => heading.getBoundingClientRect().top + scroller.scrollTop
-      )
+      if (!offsets) {
+        // A heading in a folded section has no place.
+        shown = elements.filter((heading) => heading.getClientRects().length)
+        offsets = shown.map((heading) => heading.getBoundingClientRect().top + scroller.scrollTop)
+      }
       const measured = offsets
       const id = findActiveHeading(
-        elements.map((heading, i) => ({ id: heading.id, top: measured[i] - scroller.scrollTop })),
+        shown.map((heading, i) => ({ id: heading.id, top: measured[i] - scroller.scrollTop })),
         {
           top: scroller.getBoundingClientRect().top + scroller.clientTop,
           height: scroller.clientHeight,

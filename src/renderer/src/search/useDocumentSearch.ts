@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { nextMatchIndex } from './find-matches'
 import { documentMatches } from './document-matches'
 import { DocumentTextIndex } from './document-text-index'
+import { foldedAt, openFolds } from '../folding/fold-view'
 import type { DocumentSearchController } from './search-controller'
 import { useSearchOptions } from './search-options'
 import { useScrollMarks } from './useScrollMarks'
@@ -185,6 +186,7 @@ export function useDocumentSearch({
       foundFor.current === query
     ) {
       scrolledFor.current = scrollRequest
+      openFolds(range.startContainer)
       const rect = range.getBoundingClientRect()
       const viewport = scroller.getBoundingClientRect()
       scroller.scrollTo({
@@ -208,7 +210,8 @@ export function useDocumentSearch({
       const scroller = scrollRef.current
       const range = ranges[index]
       if (!scroller || !range) return 0
-      const { top, height } = range.getBoundingClientRect()
+      // A match in a folded section is marked where its heading is.
+      const { top, height } = (foldedAt(range.startContainer) ?? range).getBoundingClientRect()
       return top + height / 2 - scroller.getBoundingClientRect().top + scroller.scrollTop
     },
     [ranges, scrollRef]

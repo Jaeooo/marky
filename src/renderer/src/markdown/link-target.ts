@@ -60,11 +60,12 @@ export function copyTarget(
     svg.replaceWith(picture)
   }
   for (const el of copy.querySelectorAll(
-    '[data-footnote-backref], [data-document-ui], style, video, audio'
+    '[data-footnote-backref], [data-document-ui], .fold-toggle, style, video, audio'
   ))
     el.remove()
   for (const el of [copy, ...copy.querySelectorAll('*')]) {
-    for (const name of ['id', 'tabindex', 'role', 'title', 'aria-label']) el.removeAttribute(name)
+    for (const name of ['id', 'data-fold-hidden', 'tabindex', 'role', 'title', 'aria-label'])
+      el.removeAttribute(name)
     el.classList.remove('media-preview-trigger')
     if (el.tagName === 'A') el.setAttribute('tabindex', '-1')
   }

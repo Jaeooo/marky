@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type RefObject } from 'react'
 import type { Root } from 'hast'
+import { useTranslation } from 'react-i18next'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import type { Element } from 'hast'
 import remarkGfm from 'remark-gfm'
@@ -15,6 +16,8 @@ import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
 import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
+import { rehypeFoldButtons } from '../folding/fold-buttons'
+import { useSectionFolds } from '../folding/useSectionFolds'
 import type { OpenMediaPreview } from '../media/media-preview'
 import type { Heading } from './Sidebar'
 import { useReadingFont } from '../reading/reading-font'
@@ -101,6 +104,8 @@ interface Props {
   onPreview?: OpenMediaPreview
   /** Runs after the others, on the finished tree. */
   lastPlugin?: () => (tree: Root) => void
+  /** Whose sections can be folded; none when printing. */
+  foldPath?: string
 }
 
 export default function MarkdownView({
@@ -115,15 +120,24 @@ export default function MarkdownView({
   baseUrl,
   codeTools = true,
   onPreview,
-  lastPlugin
+  lastPlugin,
+  foldPath
 }: Props): JSX.Element {
+  const { t } = useTranslation()
+  const foldLabel = foldPath && t('viewer.foldSection')
   const components = useMemo(() => markdownComponents(codeTools, onPreview), [codeTools, onPreview])
   const tree = useMemo(
     () => (
       <Markdown
         remarkPlugins={remarkPlugins}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        rehypePlugins={[...rehypePlugins, ...(lastPlugin ? [lastPlugin] : [])] as any}
+        rehypePlugins={
+          [
+            ...rehypePlugins,
+            ...(foldLabel ? [[rehypeFoldButtons, { label: foldLabel }]] : []),
+            ...(lastPlugin ? [lastPlugin] : [])
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          ] as any
+        }
         components={components}
         urlTransform={(url, key) => {
           // File links are handled by the document API, never by browser navigation.
@@ -141,8 +155,9 @@ export default function MarkdownView({
         {source}
       </Markdown>
     ),
-    [source, baseUrl, components, lastPlugin]
+    [source, baseUrl, components, lastPlugin, foldLabel]
   )
+  useSectionFolds(articleRef, foldPath, tree)
 
   const font = useReadingFont(readingFont, source)
 

@@ -18,6 +18,7 @@ import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { installHandPan } from './reading/hand-pan'
 import { useReadingScroll } from './reading/useReadingScroll'
+import { foldMenuState, openFolds, unfoldedTop } from './folding/fold-view'
 import { useHighlights } from './highlights/useHighlights'
 import { cleanSelection, copyClean } from './pdf/copy'
 import { linkAt } from './pdf/links'
@@ -515,7 +516,9 @@ export default function App(): JSX.Element {
       pdfNavRef.current?.go(item.page, item.at)
       return
     }
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const target = document.getElementById(id)
+    openFolds(target)
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -818,7 +821,8 @@ export default function App(): JSX.Element {
       pdfContinuous: pdf ? pdfContinuous : undefined,
       pdfZoomed: pdf ? pdfAreaZoom !== null : undefined,
       pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
-      highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined
+      highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined,
+      folds: foldMenuState(articleRef.current, e.target)
     })
   }
 
@@ -833,7 +837,7 @@ export default function App(): JSX.Element {
     if (scroller)
       window.marky.saveReadingPosition(file.path, {
         zoom,
-        scrollTop: scroller.scrollTop,
+        scrollTop: unfoldedTop(articleRef.current, scroller.scrollTop),
         scrollLeft: scroller.scrollLeft
       })
     void window.marky.openDocumentLink(anchor.getAttribute('href') ?? '')
@@ -1046,6 +1050,7 @@ export default function App(): JSX.Element {
                   textAlignment={settings.textAlignment}
                   baseUrl={file.baseUrl}
                   onPreview={openMediaPreview}
+                  foldPath={file.path}
                 />
               ) : (
                 <EmptyState />

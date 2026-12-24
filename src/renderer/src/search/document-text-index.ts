@@ -53,8 +53,11 @@ function collectDocumentText(article: HTMLElement): TextSegment[] {
       return
     }
     const style = getComputedStyle(node)
+    // A folded part (folding/) can be found: going to a match opens it.
+    const folded =
+      node.hasAttribute('data-fold-hidden') && (node as HTMLElement).style.display !== 'none'
     if (
-      style.display === 'none' ||
+      (style.display === 'none' && !folded) ||
       style.visibility === 'hidden' ||
       style.visibility === 'collapse'
     ) {
