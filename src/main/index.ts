@@ -317,7 +317,8 @@ function showDocumentContextMenu(
   guest?: WebContents,
   pdf?: { spread: boolean; continuous: boolean },
   highlight?: HighlightMenuState,
-  pdfPage?: number
+  pdfPage?: number,
+  cleanText?: string
 ): void {
   const path = openDocs.get(doc.id)
   const win = docWindows.get(doc)
@@ -340,6 +341,7 @@ function showDocumentContextMenu(
     view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
     selectionText,
     pdf: pdf && PDF_EXT.test(path) ? { ...pdf, labels: pdfPageLabels.get(path) } : undefined,
+    cleanCopy: cleanText ? { text: cleanText, first: settings.pdfCleanCopy } : undefined,
     selectAll: () => {
       if (guest) guest.selectAll()
       else doc.send('document:select-all')
@@ -951,6 +953,7 @@ app.whenReady().then(() => {
     if (
       request.type === 'document' &&
       typeof request.selectionText === 'string' &&
+      (request.cleanText === undefined || typeof request.cleanText === 'string') &&
       (request.href === undefined || typeof request.href === 'string') &&
       (request.pdfSpread === undefined || typeof request.pdfSpread === 'boolean') &&
       (request.pdfContinuous === undefined || typeof request.pdfContinuous === 'boolean') &&
@@ -968,7 +971,8 @@ app.whenReady().then(() => {
           ? undefined
           : { spread: request.pdfSpread, continuous: request.pdfContinuous !== false },
         request.highlight,
-        request.pdfPage
+        request.pdfPage,
+        request.cleanText
       )
     } else if (request.type === 'recent') {
       const path = request.path

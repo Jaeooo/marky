@@ -22,6 +22,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
   /** The zoom from settings, which Ctrl+0 returns to. */
   defaultZoom: number
   selectionText: string
+  /** A PDF's selection in whole paragraphs; `first`: what Copy gives. */
+  cleanCopy?: { text: string; first: boolean }
   selectAll?: () => void
   /** Set for a PDF: how it is laid out, and its own names for its pages if it has any. */
   pdf?: { spread: boolean; continuous: boolean; labels?: string[] }
@@ -55,6 +57,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     view,
     defaultZoom,
     selectionText,
+    cleanCopy,
     selectAll,
     pdf,
     link,
@@ -70,8 +73,20 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       label: t('context.copy'),
       accelerator: 'CmdOrCtrl+C',
       registerAccelerator: false,
-      click: () => clipboard.writeText(selectionText)
+      click: () => clipboard.writeText(cleanCopy?.first ? cleanCopy.text : selectionText)
     })
+    if (cleanCopy && cleanCopy.text !== selectionText.trim())
+      items.push(
+        cleanCopy.first
+          ? {
+              label: t('context.copyLines'),
+              click: () => clipboard.writeText(selectionText)
+            }
+          : {
+              label: t('context.copyParagraphs'),
+              click: () => clipboard.writeText(cleanCopy.text)
+            }
+      )
     items.push({
       label: t('context.ask'),
       click: () =>

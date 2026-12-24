@@ -30,6 +30,8 @@ export type ContextMenuRequest =
   | {
       type: 'document'
       selectionText: string
+      /** The same text of a PDF in whole paragraphs. */
+      cleanText?: string
       href?: string
       pdfSpread?: boolean
       pdfContinuous?: boolean

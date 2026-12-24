@@ -195,6 +195,8 @@
   },
   "context": {
     "copy": "Copy",
+    "copyLines": "Copy with Line Breaks",
+    "copyParagraphs": "Copy as Paragraphs",
     "selectAll": "Select All",
     "openLink": "Open Link",
     "copyLink": "Copy Link Address",
@@ -283,6 +285,8 @@
     },
     "defaultZoom": "Default zoom",
     "zoomHint": "Used when opening a document.",
+    "pdfCleanCopy": "Join lines copied from PDFs",
+    "pdfCleanCopyHint": "Copies whole paragraphs, not the lines of the page.",
     "sidebar": "Show table of contents",
     "sidebarHint": "For Markdown documents with headings.",
     "autoSave": "Changes are saved automatically.",

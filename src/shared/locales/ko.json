@@ -192,6 +192,8 @@
   },
   "context": {
     "copy": "복사",
+    "copyLines": "줄바꿈 그대로 복사",
+    "copyParagraphs": "줄바꿈 정리해서 복사",
     "selectAll": "모두 선택",
     "openLink": "링크 열기",
     "copyLink": "링크 주소 복사",
@@ -280,6 +282,8 @@
     },
     "defaultZoom": "기본 확대 배율",
     "zoomHint": "새로 여는 문서에 적용돼요.",
+    "pdfCleanCopy": "PDF 줄바꿈 정리",
+    "pdfCleanCopyHint": "PDF에서 복사할 때 끊어진 줄을 문단으로 이어요.",
     "sidebar": "목차 표시",
     "sidebarHint": "제목이 있는 문서에서 보여요.",
     "autoSave": "자동으로 저장돼요.",

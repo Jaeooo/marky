@@ -89,6 +89,22 @@ export default function ReadingSettings({
         </SettingsRow>
       </div>
 
+      <div className="mt-6">
+        <SettingsRow
+          label={t('settings.pdfCleanCopy')}
+          description={t('settings.pdfCleanCopyHint')}
+          controlId="pdf-clean-copy"
+        >
+          <Switch
+            id="pdf-clean-copy"
+            checked={settings.pdfCleanCopy}
+            onCheckedChange={(pdfCleanCopy) => update({ pdfCleanCopy })}
+            aria-labelledby="pdf-clean-copy-label"
+            aria-describedby="pdf-clean-copy-hint"
+          />
+        </SettingsRow>
+      </div>
+
       <div className="mt-8 border-t border-line pt-6">
         <SettingsRow
           label={t('settings.sidebar')}
