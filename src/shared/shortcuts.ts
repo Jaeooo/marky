@@ -18,6 +18,7 @@ export const SHORTCUTS = {
   // In the page, while the search bar is open.
   matchCase: 'Alt+C',
   wholeWord: 'Alt+W',
+  goToLine: 'CmdOrCtrl+G',
   back: 'CmdOrCtrl+[',
   forward: 'CmdOrCtrl+]',
   sidebar: 'CmdOrCtrl+B',

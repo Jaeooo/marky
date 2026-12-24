@@ -23,24 +23,74 @@
   color: rgb(var(--color-ink));
 }
 
-/* Prose-like text (plain text files, logs) wraps instead of scrolling sideways. */
-.prose .code-block:is([data-language='text'], [data-language='log']) pre {
+.prose .code-block[data-wrap] pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.code-block-copy {
+.code-block-tool {
   opacity: 0;
 }
 
-.code-block:hover .code-block-copy,
-.code-block:focus-within .code-block-copy,
-.code-block-copy--visible {
+.code-file .code-block-tool,
+.code-block:hover .code-block-tool,
+.code-block:focus-within .code-block-tool,
+.code-block-tool--visible {
   opacity: 1;
 }
 
 @media (hover: none) {
-  .code-block-copy {
+  .code-block-tool {
     opacity: 1;
   }
+}
+
+.code-block-tool[aria-pressed='true'] {
+  background: rgb(var(--color-ink) / 0.08);
+  color: rgb(var(--color-ink));
+}
+
+/* A code file: its header stays in view above the lines, and the line numbers beside them. */
+.code-file {
+  --code-file-background: color-mix(in srgb, rgb(var(--color-panel)) 60%, rgb(var(--color-canvas)));
+  position: relative;
+  margin: 0;
+  background: var(--code-file-background);
+}
+
+.code-file .code-block-toolbar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  border-bottom: 1px solid rgb(var(--color-line));
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  background: inherit;
+}
+
+.prose .code-file pre {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.code-line-mark {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  background: rgb(var(--color-search-active) / 0.45);
+  /* Tints the row and leaves its text as dark, or in the dark theme as light, as it was. */
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dark .code-line-mark {
+  background: rgb(var(--color-search-active) / 0.25);
+  mix-blend-mode: screen;
+}
+
+.code-line-mark i {
+  position: absolute;
+  width: 2px;
+  background: rgb(var(--color-ink));
 }

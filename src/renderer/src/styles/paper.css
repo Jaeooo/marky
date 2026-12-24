@@ -39,8 +39,8 @@
 }
 
 /* Colors made for white, a little darker, so that they read as well as there. */
-[data-paper] .shiki-code span {
-  color: color-mix(in srgb, var(--shiki-light, currentcolor), black 15%);
+[data-paper] {
+  --code-darken: 15%;
 }
 
 /* A PDF page is drawn once, on white. Multiplied with the paper below it, white takes the

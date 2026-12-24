@@ -45,7 +45,7 @@ for (const name of ['warm', 'gray']) {
 
   test(`code on ${name} paper keeps WCAG AA, or reads better than on white where that has less`, async () => {
     const { default: theme } = await import('@shikijs/themes/light-plus')
-    const darker = Number(/--shiki-light, currentcolor\), black (\d+)%/.exec(css)[1]) / 100
+    const darker = Number(/--code-darken: (\d+)%/.exec(css)[1]) / 100
     const c = tone(name)
     const ground = (paper) => mix(paper.canvas, paper.panel, 0.6) // .code-block
     const used = theme.tokenColors.flatMap(({ settings }) => settings.foreground ?? [])

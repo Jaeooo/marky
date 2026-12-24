@@ -11,6 +11,7 @@ import { TooltipHost } from './components/ui'
 import EmptyState from './components/EmptyState'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import DocumentSearchBar from './components/DocumentSearchBar'
+import GoToLine from './components/GoToLine'
 import { useDocumentSearch } from './search/useDocumentSearch'
 import type { PdfOutlineItem } from './pdf/outline'
 import type { PagePoint } from './pdf/heading-guess'
@@ -70,6 +71,7 @@ const MIN_DOCUMENT_WIDTH = 320
 interface OpenFile {
   path: string
   content: string
+  code?: boolean
   baseUrl?: string
   position?: ReadingPosition
   hash?: string
@@ -983,6 +985,16 @@ export default function App(): JSX.Element {
             </div>
           )}
 
+          {file?.code && (
+            <GoToLine
+              key={file.path}
+              articleRef={articleRef}
+              suspended={settingsOpen || mediaPreview !== null || quickOpen !== null}
+              searchOpen={search.isOpen}
+              closeSearch={closeSearch}
+            />
+          )}
+
           <div
             ref={scrollRef}
             tabIndex={-1}
@@ -1049,6 +1061,7 @@ export default function App(): JSX.Element {
                   readingFont={settings.readingFont}
                   textAlignment={settings.textAlignment}
                   baseUrl={file.baseUrl}
+                  codeFile={file.code}
                   onPreview={openMediaPreview}
                   foldPath={file.path}
                 />

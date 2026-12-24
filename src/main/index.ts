@@ -26,7 +26,7 @@ import { normalizeReadingPosition } from '../shared/reading-position'
 import { OpenTabs } from './open-tabs'
 import { pdfPageLabels, pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
-import { OPEN_EXT, resolveDocumentLink } from './document-links'
+import { isCodeFile, OPEN_EXT, resolveDocumentLink } from './document-links'
 import { linkPreview } from './link-preview'
 import { registerSettingsResetHandler } from './settings-reset'
 import { notePainted, prepareThemeSweep } from './theme-sweep'
@@ -213,6 +213,10 @@ function canFindDocument(doc: WebContents | undefined): boolean {
   return Boolean(path && !documentViews.get(doc.id)?.settingsOpen)
 }
 
+function canGoToLine(doc: WebContents | undefined): boolean {
+  return Boolean(doc && canFindDocument(doc) && isCodeFile(openDocs.get(doc.id) ?? ''))
+}
+
 function canOutputDocument(doc: WebContents | undefined, action: DocumentOutputAction): boolean {
   const win = doc && docWindows.get(doc)
   return Boolean(
@@ -276,6 +280,8 @@ function syncDocumentMenu(): void {
   if (rotate) rotate.enabled = canRotatePdf(doc)
   const region = Menu.getApplicationMenu()?.getMenuItemById('copy-region')
   if (region) region.enabled = canCopyRegion(doc)
+  const goToLine = Menu.getApplicationMenu()?.getMenuItemById('go-to-line')
+  if (goToLine) goToLine.enabled = canGoToLine(doc)
   const state = navigationState(doc)
   const back = Menu.getApplicationMenu()?.getMenuItemById('navigate-back')
   const forward = Menu.getApplicationMenu()?.getMenuItemById('navigate-forward')
@@ -797,6 +803,7 @@ function rebuildMenu(): void {
       focusedOrNewDoc,
       canFindDocument,
       canRotatePdf,
+      canGoToLine,
       canOutputDocument,
       canCopyRegion,
       requestDocumentOutput,

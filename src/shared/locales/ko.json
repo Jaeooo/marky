@@ -185,7 +185,15 @@
     "copy": "코드 복사",
     "copied": "코드를 복사했어요",
     "failed": "복사하지 못했어요.",
-    "plainText": "텍스트"
+    "plainText": "텍스트",
+    "wrap": "긴 줄 줄바꿈"
+  },
+  "goToLine": {
+    "menu": "줄로 이동…",
+    "title": "줄로 이동",
+    "placeholder": "줄 번호 (예: 120, 120:8)",
+    "close": "닫기",
+    "closeHint": "닫기 (Esc)"
   },
   "output": {
     "print": "인쇄…",

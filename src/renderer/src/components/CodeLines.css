@@ -1,0 +1,55 @@
+.code-lines {
+  --numbers: calc(max(var(--digits), 3) * 1ch + 2.5em);
+  display: block;
+  /* As wide as the longest line, so that no block cuts its lines off. */
+  width: max-content;
+  min-width: 100%;
+}
+
+.code-chunk {
+  display: block;
+  position: relative;
+  /* The height is exact with or without a layout: the scroll bar and every place hold still. */
+  height: calc(var(--lines) * 1lh);
+  padding-left: var(--numbers);
+  padding-right: 1em;
+  content-visibility: auto;
+  contain-intrinsic-width: calc(var(--columns) * 1ch);
+}
+
+.code-chunk::before {
+  content: attr(data-numbers) / '';
+  display: block;
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--numbers);
+  height: calc(var(--lines) * 1lh);
+  margin: 0 0 calc(var(--lines) * -1lh) calc(-1 * var(--numbers));
+  padding-right: 1.25em;
+  background: var(--code-file-background);
+  color: rgb(var(--color-subtle));
+  text-align: right;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.code-block[data-wrap] .code-lines {
+  width: auto;
+}
+
+/* Wrapped rows are only known from a layout, so all of it is laid out: places are saved as
+   heights, and a guessed height would lose them. */
+.code-block[data-wrap] .code-chunk {
+  height: auto;
+  content-visibility: visible;
+}
+
+.code-block[data-wrap] .code-chunk::before {
+  content: attr(data-rows) / '';
+  position: absolute;
+  top: 0;
+  margin: 0;
+}

@@ -12,6 +12,7 @@ import {
 import { PDF_EXT } from './docs'
 import { errorText } from './error-text'
 import { pdfPasswords } from './pdf-file'
+import { asMarkdown } from './document-links'
 import { readText } from './text-file'
 
 interface OutputJob {
@@ -109,7 +110,12 @@ export async function outputDocument({
     const title = basename(path)
     const document: OutputDocument = PDF_EXT.test(path)
       ? { title, data: await readFile(path), password: pdfPasswords.get(path) }
-      : { title, source: await readText(path), baseUrl: pathToFileURL(path).href, ...style }
+      : {
+          title,
+          source: asMarkdown(path, await readText(path)),
+          baseUrl: pathToFileURL(path).href,
+          ...style
+        }
     if (owner.isDestroyed()) return
     output = new BrowserWindow({
       parent: owner,

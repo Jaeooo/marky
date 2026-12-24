@@ -30,6 +30,7 @@ export interface MenuActions {
   canRotatePdf: (doc: WebContents | undefined) => boolean
   canOutputDocument: (doc: WebContents | undefined, action: DocumentOutputAction) => boolean
   canCopyRegion: (doc: WebContents | undefined) => boolean
+  canGoToLine: (doc: WebContents | undefined) => boolean
   requestDocumentOutput: (doc: WebContents, action: DocumentOutputAction) => void
   navigateDocument: (doc: WebContents, direction: NavigationDirection) => void
   openFileDialog: (doc: WebContents) => Promise<void>
@@ -60,6 +61,7 @@ export function buildMenu(actions: MenuActions): Menu {
     focusedOrNewDoc,
     canFindDocument,
     canRotatePdf,
+    canGoToLine,
     canOutputDocument,
     canCopyRegion,
     requestDocumentOutput,
@@ -278,6 +280,16 @@ export function buildMenu(actions: MenuActions): Menu {
           click: () => {
             const doc = focusedDoc()
             if (doc) navigateDocument(doc, 'forward')
+          }
+        },
+        {
+          id: 'go-to-line',
+          label: t('goToLine.menu'),
+          accelerator: SHORTCUTS.goToLine,
+          enabled: canGoToLine(focusedDoc()),
+          click: () => {
+            const doc = focusedDoc()
+            if (doc && canGoToLine(doc)) doc.send('document:go-to-line')
           }
         },
         { type: 'separator' },
