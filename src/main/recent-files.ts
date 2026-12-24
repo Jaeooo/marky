@@ -45,6 +45,11 @@ export class RecentFiles {
     return this.entries.filter((entry) => existsSync(entry.path)).map((entry) => ({ ...entry }))
   }
 
+  /** Every remembered file, pinned ones first, also those not there now. */
+  paths(): string[] {
+    return this.entries.map((entry) => entry.path)
+  }
+
   add(path: string): void {
     const pinned = this.entries.find((entry) => entry.path === path)?.pinned ?? false
     this.entries = [

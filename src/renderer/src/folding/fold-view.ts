@@ -117,6 +117,11 @@ export class FoldView {
     return unfolded
   }
 
+  /** How far down the document can scroll, as if nothing were folded. */
+  unfoldedEnd(end: number): number {
+    return this.runs.length ? toUnfolded(this.edges(), end) : end
+  }
+
   /** The scroll position for a saved one; opens the section that hides it. */
   topFor(unfolded: number): number {
     const { place } = this.memory
@@ -279,7 +284,8 @@ export class FoldView {
 
 /** What still shows just above a place that is folded away; null when the place shows. */
 export function foldedAt(node: Node): Element | null {
-  let at = node.parentElement?.closest(`[${HIDDEN}]`) ?? null
+  const own = node instanceof Element ? node : node.parentElement
+  let at = own?.closest(`[${HIDDEN}]`) ?? null
   while (at?.hasAttribute(HIDDEN)) at = at.previousElementSibling ?? at.parentElement
   return at
 }
@@ -292,6 +298,9 @@ export function openFolds(node: Node | null | undefined): void {
 
 export const unfoldedTop = (article: Element | null, top: number): number =>
   (article && views.get(article)?.unfoldedTop(top)) ?? top
+
+export const unfoldedEnd = (article: Element | null, end: number): number =>
+  (article && views.get(article)?.unfoldedEnd(end)) ?? end
 
 export const topFor = (article: Element, unfolded: number): number =>
   views.get(article)?.topFor(unfolded) ?? unfolded

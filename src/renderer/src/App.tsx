@@ -19,7 +19,8 @@ import type { PagePoint } from './pdf/heading-guess'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { installHandPan } from './reading/hand-pan'
-import { useReadingScroll } from './reading/useReadingScroll'
+import { scrollEnd, useReadingScroll } from './reading/useReadingScroll'
+import { useTextCover } from './covers/useCover'
 import { foldMenuState, openFolds, unfoldedTop } from './folding/fold-view'
 import { useHighlights } from './highlights/useHighlights'
 import { cleanSelection, copyClean } from './pdf/copy'
@@ -679,6 +680,7 @@ export default function App(): JSX.Element {
     zoom,
     suspended: settingsOpen
   })
+  useTextCover(articleRef, file)
   const bookmarkLabelRef = useRef('')
   bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
   const currentSection = useCallback(() => bookmarkLabelRef.current, [])
@@ -844,7 +846,8 @@ export default function App(): JSX.Element {
       window.marky.saveReadingPosition(file.path, {
         zoom,
         scrollTop: unfoldedTop(articleRef.current, scroller.scrollTop),
-        scrollLeft: scroller.scrollLeft
+        scrollLeft: scroller.scrollLeft,
+        end: scrollEnd(scroller, articleRef.current)
       })
     void window.marky.openDocumentLink(anchor.getAttribute('href') ?? '')
   }
@@ -1073,7 +1076,7 @@ export default function App(): JSX.Element {
                   foldPath={file.path}
                 />
               ) : (
-                <EmptyState />
+                <EmptyState invert={pdfInvert} />
               )}
             </Suspense>
             {file && !settingsOpen && (

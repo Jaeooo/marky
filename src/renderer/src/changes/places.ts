@@ -1,3 +1,4 @@
+import { foldedAt } from '../folding/fold-view'
 import { buildTextIndex, rangeAt, type TextIndex } from '../highlights/text-index'
 import { changedPart, kindOf, type Change, type ChangeKind } from './diff-lines'
 import type { Source } from './source'
@@ -109,11 +110,11 @@ function blocksOf(article: HTMLElement): Block[] {
   return blocks
 }
 
-/** A block in a closed <details> shows as that. */
+/** A block in a closed <details> shows as that, one in a folded section as its heading. */
 function boxOf(element: Element): DOMRect {
   const closed =
     element.tagName !== 'SUMMARY' && element.parentElement?.closest('details:not([open])')
-  return (closed || element).getBoundingClientRect()
+  return (closed || foldedAt(element) || element).getBoundingClientRect()
 }
 
 export class Places {

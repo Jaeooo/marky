@@ -31,10 +31,14 @@ test('saved positions require a supported zoom and safe non-negative coordinates
     { ...position, scrollTop: -1 },
     { ...position, scrollLeft: Infinity },
     { ...position, page: 0 },
-    { ...position, page: 1.5 }
+    { ...position, page: 1.5 },
+    { ...position, end: 0 },
+    { ...position, end: Infinity },
+    { ...position, end: '9' }
   ])
     assert.equal(normalizeReadingPosition(bad), null)
   assert.equal(normalizeReadingPosition({ ...position, scrollTop: 1e12 }).scrollTop, 1e9)
+  assert.equal(normalizeReadingPosition({ ...position, page: 3, end: 9 }).end, 9)
 })
 
 test('restored PDF pages are clamped to the available pages', () => {

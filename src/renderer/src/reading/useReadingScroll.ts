@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { ReadingPosition } from '../../../shared/reading-position'
-import { openFolds, topFor, unfoldedTop } from '../folding/fold-view'
+import { openFolds, topFor, unfoldedEnd, unfoldedTop } from '../folding/fold-view'
 
 /** Scrolling saves at most this often; each save goes to main and the bookmark check. */
 const SAVE_INTERVAL_MS = 150
@@ -14,6 +14,11 @@ interface Options {
   zoom: number
   ready?: boolean
   onChange: (position: ReadingPosition) => void
+}
+
+/** How far down the document can scroll, as if nothing were folded; nothing when it all fits. */
+export function scrollEnd(scroller: HTMLElement, content: HTMLElement | null): number | undefined {
+  return unfoldedEnd(content, scroller.scrollHeight - scroller.clientHeight) || undefined
 }
 
 /** Restore after layout, then follow only this document's actual scroll position. */
@@ -45,7 +50,8 @@ export function useReadingScroll({
       changeRef.current({
         zoom: zoomRef.current,
         scrollTop: unfoldedTop(content, scroller.scrollTop),
-        scrollLeft: scroller.scrollLeft
+        scrollLeft: scroller.scrollLeft,
+        end: scrollEnd(scroller, content)
       })
     const restore = (): void => {
       if (zoomRef.current !== (initialPosition?.zoom ?? openingZoom)) restoring = false
@@ -122,7 +128,8 @@ export function useReadingScroll({
       changeRef.current({
         zoom,
         scrollTop: unfoldedTop(contentRef.current, scroller.scrollTop),
-        scrollLeft: scroller.scrollLeft
+        scrollLeft: scroller.scrollLeft,
+        end: scrollEnd(scroller, contentRef.current)
       })
   }, [zoom, documentKey, ready, initialPosition, scrollRef, contentRef])
 }

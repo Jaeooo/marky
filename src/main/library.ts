@@ -2,10 +2,12 @@ import { app, dialog, ipcMain } from 'electron'
 import type { WebContents } from 'electron'
 import { join, resolve } from 'path'
 import type { Bookmark } from '../shared/bookmark'
+import { normalizeCover, type Cover } from '../shared/cover'
 import { normalizeNewHighlight, type Highlight } from '../shared/highlight'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import { Bookmarks } from './bookmarks'
+import { Covers } from './covers'
 import {
   broadcast,
   docWindows,
@@ -20,7 +22,7 @@ import {
 import { listFolder } from './folder-listing'
 import { searchFolder } from './folder-search'
 import { Highlights } from './highlights'
-import { pdfPageLabels } from './pdf-file'
+import { pdfPageLabels, pdfPasswords } from './pdf-file'
 import { ReadingPositions } from './reading-positions'
 import { RecentFiles } from './recent-files'
 
@@ -29,6 +31,7 @@ import { RecentFiles } from './recent-files'
 
 export let readingPositions: ReadingPositions
 let recentFiles: RecentFiles
+let covers: Covers
 export let bookmarks: Bookmarks
 /** Latest folder search per document; each keystroke stops the walk before it. */
 const folderSearches = new Map<number, number>()
@@ -66,6 +69,7 @@ export function bookmarkHere(doc: WebContents, page?: number): boolean {
 /** Open the saved lists; called once, when the app is ready. */
 export function openLibrary(userData: string): void {
   recentFiles = new RecentFiles(join(userData, 'recent.json'))
+  covers = new Covers(join(userData, 'covers'), () => recentFiles.paths())
   highlights = new Highlights(join(userData, 'highlights.json'))
   bookmarks = new Bookmarks(join(userData, 'bookmarks.json'))
   readingPositions = new ReadingPositions(join(userData, 'reading-positions.json'))
@@ -92,22 +96,36 @@ function bookmarksChanged(): void {
 }
 
 export function listRecent(): RecentEntry[] {
-  return recentFiles.list()
+  return recentFiles.list().map((entry) => {
+    const position = readingPositions.get(entry.path)
+    return position?.end
+      ? { ...entry, place: { at: position.page ?? position.scrollTop, end: position.end } }
+      : entry
+  })
+}
+
+/** Keep what the home screen shows of a file, unless the file is protected by a password. */
+export async function saveCover(path: string, cover: Cover): Promise<void> {
+  if (pdfPasswords.has(path)) return
+  if (await covers.save(path, cover)) broadcast('recent:updated', listRecent())
 }
 
 export function addRecent(filePath: string): void {
   recentFiles.add(filePath)
+  void covers.tidy()
   app.addRecentDocument(filePath)
   broadcast('recent:updated', listRecent())
 }
 
 export function removeRecent(filePath: string): void {
   recentFiles.remove(filePath)
+  void covers.tidy()
   broadcast('recent:updated', listRecent())
 }
 
 export function setRecentPinned(filePath: string, pinned: boolean): void {
   recentFiles.setPinned(filePath, pinned)
+  void covers.tidy()
   broadcast('recent:updated', listRecent())
 }
 
@@ -248,6 +266,22 @@ export function registerLibraryIpc(): void {
   })
   ipcMain.handle('recent:clear', () => {
     recentFiles.clear()
+    void covers.tidy()
     broadcast('recent:updated', listRecent())
+  })
+  ipcMain.handle('covers:list', () => covers.read(listRecent().map((entry) => entry.path)))
+  ipcMain.handle('covers:wanted', async (e, path: unknown) => {
+    const doc = senderDoc(e)
+    if (!doc || typeof path !== 'string' || openDocs.get(doc.id) !== path) return false
+    if (!pdfPasswords.has(path)) return !(await covers.has(path))
+    // It may have had no password when its cover was made.
+    void covers.remove(path)
+    return false
+  })
+  ipcMain.on('covers:save', (e, path: unknown, value: unknown) => {
+    const doc = senderDoc(e)
+    const cover = normalizeCover(value)
+    if (doc && cover && typeof path === 'string' && openDocs.get(doc.id) === path)
+      void saveCover(path, cover)
   })
 }

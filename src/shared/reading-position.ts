@@ -10,6 +10,8 @@ export interface ReadingPosition {
   page?: number
   /** How the PDF's pages were turned then; a scroll offset means something only that way. */
   rotation?: PdfRotation
+  /** The document's last page, or for text the largest scrollTop; unknown when it all fits. */
+  end?: number
 }
 
 export function normalizeReadingPosition(value: unknown): ReadingPosition | null {
@@ -23,7 +25,8 @@ export function normalizeReadingPosition(value: unknown): ReadingPosition | null
     typeof saved.scrollLeft !== 'number' ||
     !Number.isFinite(saved.scrollLeft) ||
     saved.scrollLeft < 0 ||
-    (saved.page !== undefined && (!Number.isSafeInteger(saved.page) || saved.page < 1))
+    (saved.page !== undefined && (!Number.isSafeInteger(saved.page) || saved.page < 1)) ||
+    (saved.end !== undefined && !(Number.isFinite(saved.end) && saved.end > 0))
   )
     return null
   return {
@@ -31,7 +34,8 @@ export function normalizeReadingPosition(value: unknown): ReadingPosition | null
     scrollTop: Math.min(saved.scrollTop, 1e9),
     scrollLeft: Math.min(saved.scrollLeft, 1e9),
     ...(saved.page === undefined ? {} : { page: saved.page }),
-    ...([90, 180, 270].includes(saved.rotation!) ? { rotation: saved.rotation } : {})
+    ...([90, 180, 270].includes(saved.rotation!) ? { rotation: saved.rotation } : {}),
+    ...(saved.end === undefined ? {} : { end: saved.end })
   }
 }
 

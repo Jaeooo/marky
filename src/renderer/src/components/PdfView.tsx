@@ -21,6 +21,7 @@ import { keepSelectionSteady } from '../pdf/steady-selection'
 import { placeIn, rotatedBoxes, viewAbove } from '../pdf/rotation'
 import { usePdfRotation } from '../pdf/usePdfRotation'
 import { useFocusBar } from '../focus/focus-mode'
+import { usePdfCover } from '../covers/draw-cover'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { useZoomArea } from '../pdf/useZoomArea'
 import { pageViewport } from '../pdf/viewport'
@@ -197,10 +198,10 @@ export default function PdfView({
   const zoomAreaRef = useRef<ReturnType<typeof useZoomArea>>()
   const savePosition = useCallback(
     (position: ReadingPosition) => {
-      const place = { ...position, page: pageNum, rotation }
+      const place = { ...position, page: pageNum, rotation, end: doc?.numPages }
       window.marky.saveReadingPosition(path, zoomAreaRef.current?.toSaved(place) ?? place)
     },
-    [path, pageNum, rotation]
+    [path, pageNum, rotation, doc]
   )
 
   // In a spread the left page is the odd one; pageNum may be either (search lands on the right).
@@ -642,6 +643,7 @@ export default function PdfView({
   const onPage = useCallback((page: number) => setPageNum(page), [])
 
   useEffect(keepSelectionSteady, [])
+  usePdfCover(doc, path, scrollRef)
 
   // Left and right arrows turn the page, unless a field has the keys or a zoomed page
   // scrolls sideways. Alt+arrows stay with back and forward. Page by page, PageUp and

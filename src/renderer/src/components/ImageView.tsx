@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFocusBar } from '../focus/focus-mode'
+import { saveImageCover } from '../covers/draw-cover'
 import { ChevronLeftIcon, IconButton } from './ui'
 
 interface Props {
@@ -127,9 +128,10 @@ export default function ImageView({ path, data, siblings, zoom }: Props): JSX.El
               src={url}
               alt={path}
               draggable={false}
-              onLoad={(e) =>
+              onLoad={(e) => {
                 setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })
-              }
+                void saveImageCover(path, e.currentTarget)
+              }}
               style={{
                 width,
                 height,
