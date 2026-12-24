@@ -149,6 +149,9 @@ const api = {
   /** Remembers what opened a protected PDF, until Muni closes. */
   reportPdfPassword: (path: string, password: string): void =>
     ipcRenderer.send('pdf:password', path, password),
+  /** The open PDF's own names for its pages; null when it has none. */
+  reportPageLabels: (path: string, labels: string[] | null): void =>
+    ipcRenderer.send('pdf:page-labels', path, labels),
   pathForFile: (file: File): string => webUtils.getPathForFile(file),
   openDocumentLink: (href: string): Promise<void> => ipcRenderer.invoke('document:open-link', href),
   navigateDocument: (direction: NavigationDirection): Promise<void> =>

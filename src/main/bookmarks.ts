@@ -35,13 +35,14 @@ export class Bookmarks {
       .map((entry) => ({ ...entry, position: { ...entry.position } }))
   }
 
-  add(path: string, position: ReadingPosition, label: string): void {
+  add(path: string, position: ReadingPosition, label: string, pageLabel?: string): void {
     this.entries = [
       {
         id: randomUUID(),
         path,
         label: label.slice(0, 200),
         position: { ...position },
+        ...(pageLabel ? { pageLabel } : {}),
         createdAt: Date.now()
       },
       ...this.entries
@@ -61,6 +62,20 @@ export class Bookmarks {
   remove(id: string): void {
     this.entries = this.entries.filter((entry) => entry.id !== id)
     this.save()
+  }
+
+  /** Take over the page names this PDF has now. True when a bookmark changed. */
+  setPageLabels(path: string, labels: string[]): boolean {
+    let changed = false
+    for (const entry of this.entries) {
+      if (entry.path !== path || !entry.position.page) continue
+      const label = labels[entry.position.page - 1] || undefined
+      if (entry.pageLabel === label) continue
+      entry.pageLabel = label
+      changed = true
+    }
+    if (changed) this.save()
+    return changed
   }
 
   private save(): void {

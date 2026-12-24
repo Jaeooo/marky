@@ -22,7 +22,7 @@ import {
 } from '../shared/navigation'
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { OpenTabs } from './open-tabs'
-import { pdfPasswords } from './pdf-file'
+import { pdfPageLabels, pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
 import { OPEN_EXT, resolveDocumentLink } from './document-links'
 import { registerSettingsResetHandler } from './settings-reset'
@@ -331,7 +331,7 @@ function showDocumentContextMenu(
     defaultZoom: settings.defaultZoom,
     view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
     selectionText,
-    pdf: PDF_EXT.test(path) ? pdf : undefined,
+    pdf: pdf && PDF_EXT.test(path) ? { ...pdf, labels: pdfPageLabels.get(path) } : undefined,
     selectAll: () => {
       if (guest) guest.selectAll()
       else doc.send('document:select-all')

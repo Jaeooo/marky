@@ -6,6 +6,8 @@ export interface Bookmark {
   /** Section or page the reader marked; empty when there was nothing to name. */
   label: string
   position: ReadingPosition
+  /** The PDF's own name for the page, if it has one. */
+  pageLabel?: string
   createdAt: number
 }
 
@@ -37,6 +39,9 @@ export function normalizeBookmark(value: unknown): Bookmark | null {
     path: saved.path,
     label: typeof saved.label === 'string' ? saved.label.slice(0, 200) : '',
     position,
+    ...(typeof saved.pageLabel === 'string' && saved.pageLabel
+      ? { pageLabel: saved.pageLabel.slice(0, 200) }
+      : {}),
     createdAt: saved.createdAt
   }
 }

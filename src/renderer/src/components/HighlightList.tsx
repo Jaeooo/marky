@@ -24,7 +24,9 @@ export default function HighlightList({
               {highlight.text.replace(/\s+/g, ' ')}
             </span>
             {highlight.page && (
-              <span className="block text-ui-caption text-muted">p. {highlight.page}</span>
+              <span className="block text-ui-caption text-muted">
+                p. {highlight.pageLabel ?? highlight.page}
+              </span>
             )}
           </Button>
           <Button

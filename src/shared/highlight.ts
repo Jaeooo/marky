@@ -7,6 +7,8 @@ export interface Highlight {
   suffix: string
   /** The PDF page it is on; its text and surroundings are that page's. */
   page?: number
+  /** The PDF's own name for that page. Main adds it to the list; it is not saved. */
+  pageLabel?: string
   /** Where it began in the text when it was made, to list highlights in reading order. */
   start?: number
   createdAt: number
@@ -15,7 +17,7 @@ export interface Highlight {
 export const HIGHLIGHT_CONTEXT = 32
 export const MAX_HIGHLIGHT_TEXT = 10_000
 
-export type NewHighlight = Omit<Highlight, 'id' | 'createdAt'>
+export type NewHighlight = Omit<Highlight, 'id' | 'createdAt' | 'pageLabel'>
 
 export function normalizeNewHighlight(value: unknown): NewHighlight | null {
   if (!value || typeof value !== 'object') return null
