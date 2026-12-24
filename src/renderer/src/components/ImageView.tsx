@@ -25,7 +25,8 @@ function mimeType(path: string): string {
 export default function ImageView({ path, data, siblings, zoom }: Props): JSX.Element {
   const { t } = useTranslation()
   const url = useMemo(
-    () => URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeType(path) })),
+    () =>
+      URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeType(path) })),
     [data, path]
   )
   useEffect(() => () => URL.revokeObjectURL(url), [url])
@@ -115,7 +116,7 @@ export default function ImageView({ path, data, siblings, zoom }: Props): JSX.El
           </svg>
         </IconButton>
       </div>
-      <div ref={boxRef} className="min-h-0 flex-1 overflow-auto">
+      <div ref={boxRef} data-pan className="min-h-0 flex-1 select-none overflow-auto">
         <div className="flex min-h-full min-w-fit items-center justify-center p-6">
           <div style={{ width: frameW, height: frameH }} className="relative shrink-0">
             <img

@@ -14,6 +14,7 @@ import { useDocumentSearch } from './search/useDocumentSearch'
 import type { PdfOutlineItem } from './pdf/outline'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
+import { installHandPan } from './reading/hand-pan'
 import { useReadingScroll } from './reading/useReadingScroll'
 import { useHighlights } from './highlights/useHighlights'
 import { linkAt } from './pdf/links'
@@ -495,6 +496,8 @@ export default function App(): JSX.Element {
     setDragging(false)
     window.marky.openFiles([...e.dataTransfer.files].map((file) => window.marky.pathForFile(file)))
   }, [])
+
+  useEffect(installHandPan, [])
 
   // Keys scroll what has the focus, and a document just opened has none until it is clicked.
   const canScroll = Boolean(file || pdf) && !settingsOpen && !mediaPreview && !quickOpen
