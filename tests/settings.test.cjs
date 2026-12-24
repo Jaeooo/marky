@@ -26,6 +26,7 @@ test('existing settings gain reading defaults without losing theme, opacity or z
     language: 'system',
     readingWidth: 'standard',
     lineSpacing: 'standard',
+    pdfCleanCopy: true,
     windowSize: 'remember'
   })
 })
@@ -67,6 +68,13 @@ test('shared resources update UI and menu strings synchronously when the languag
   await changed
   await instance.changeLanguage('en')
   assert.equal(instance.t('menu.file'), 'File')
+})
+
+test('joining the lines copied from a PDF is on until switched off', () => {
+  assert.equal(normalizeSettings({ pdfCleanCopy: false }).pdfCleanCopy, false)
+  assert.equal(normalizeSettings({ pdfCleanCopy: 0 }).pdfCleanCopy, true)
+  assert.equal(isSettingsPatch({ pdfCleanCopy: false }), true)
+  assert.equal(isSettingsPatch({ pdfCleanCopy: '1' }), false)
 })
 
 test('damaged reading preferences fall back independently while valid values survive JSON storage', () => {

@@ -27,6 +27,8 @@ export interface AppSettings {
   clearAppearance: ClearAppearance
   readingWidth: ReadingWidth
   lineSpacing: LineSpacing
+  /** Copy text from a PDF in whole paragraphs, not in the lines of its pages. */
+  pdfCleanCopy: boolean
   windowSize: WindowSize
 }
 
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   clearAppearance: 'system',
   readingWidth: 'standard',
   lineSpacing: 'standard',
+  pdfCleanCopy: true,
   windowSize: 'remember'
 }
 
@@ -67,6 +70,8 @@ export function normalizeSettings(value: unknown): AppSettings {
     lineSpacing: LINE_SPACINGS.includes(saved.lineSpacing!)
       ? saved.lineSpacing!
       : DEFAULT_SETTINGS.lineSpacing,
+    pdfCleanCopy:
+      typeof saved.pdfCleanCopy === 'boolean' ? saved.pdfCleanCopy : DEFAULT_SETTINGS.pdfCleanCopy,
     windowSize: WINDOW_SIZES.includes(saved.windowSize!)
       ? saved.windowSize!
       : DEFAULT_SETTINGS.windowSize
@@ -83,6 +88,7 @@ export function isSettingsPatch(value: unknown): value is Partial<AppSettings> {
     if (key === 'clearAppearance') return CLEAR_APPEARANCES.includes(setting)
     if (key === 'readingWidth') return READING_WIDTHS.includes(setting)
     if (key === 'lineSpacing') return LINE_SPACINGS.includes(setting)
+    if (key === 'pdfCleanCopy') return typeof setting === 'boolean'
     if (key === 'windowSize') return WINDOW_SIZES.includes(setting)
     return false
   })

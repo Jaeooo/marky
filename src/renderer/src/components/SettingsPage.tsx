@@ -30,6 +30,7 @@ const SEARCHABLE: { page: Page; label: string; id?: string }[] = [
   { page: 'reading', label: 'settings.readingWidth', id: 'reading-width' },
   { page: 'reading', label: 'settings.lineSpacing', id: 'line-spacing' },
   { page: 'reading', label: 'settings.defaultZoom', id: 'default-zoom' },
+  { page: 'reading', label: 'settings.pdfCleanCopy', id: 'pdf-clean-copy' },
   { page: 'reading', label: 'settings.sidebar', id: 'sidebar-visible' },
   ...[...new Set(SHORTCUT_LABELS)].map((label) => ({ page: 'shortcuts' as const, label }))
 ]

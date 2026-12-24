@@ -1,5 +1,6 @@
 import type { PDFPageProxy, TextLayer } from 'pdfjs-dist'
 import { inReadingOrder } from '../../../shared/reading-order'
+import { rememberText } from './copy'
 import { addPdfLinks } from './links'
 import { pageViewport, type PageBox } from './viewport'
 
@@ -75,13 +76,16 @@ export function renderPdfPage(
       page.getTextContent({ disableNormalization: true })
     ])
     if (cancelled) return
+    const ordered = { ...content, items: inReadingOrder(content.items) }
     textLayer = new pdfjs.TextLayer({
-      textContentSource: { ...content, items: inReadingOrder(content.items) },
+      textContentSource: ordered,
       container: textRoot,
       viewport
     })
     await textLayer.render()
-    if (!cancelled) groupLines(textRoot)
+    if (cancelled) return
+    groupLines(textRoot)
+    rememberText(textRoot, page, textLayer, ordered)
   })()
   // Not waited for: a page without its links is still a page.
   void addPdfLinks(page, viewport, container, () => !cancelled).catch(() => undefined)

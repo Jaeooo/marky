@@ -16,6 +16,7 @@ import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
 import { useHighlights } from './highlights/useHighlights'
+import { cleanSelection, copyClean } from './pdf/copy'
 import { linkAt } from './pdf/links'
 import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
@@ -165,6 +166,7 @@ export default function App(): JSX.Element {
   )
   const [pdfCrop, changeCrop] = useStoredFlag('pdfCrop', false)
   const [pdfInvert, changeInvert] = useStoredFlag('pdfInvert', false)
+  useEffect(() => (settings.pdfCleanCopy ? copyClean() : undefined), [settings.pdfCleanCopy])
   // The agent panel on the right, kept open or closed across launches.
   const [agentStored, storeAgentOpen] = useStoredFlag('agentOpen', false)
   // With two documents side by side each has half the room: both start without the Ask
@@ -764,6 +766,7 @@ export default function App(): JSX.Element {
     window.marky.showContextMenu({
       type: 'document',
       selectionText,
+      cleanText: pdf && selectionText ? cleanSelection() : undefined,
       href: anchor?.getAttribute('href') ?? (link && 'url' in link ? link.url : undefined),
       pdfSpread: pdf ? pdfSpread : undefined,
       pdfContinuous: pdf ? pdfContinuous : undefined,
