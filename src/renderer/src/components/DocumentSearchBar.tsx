@@ -1,6 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeftIcon, CloseIcon, IconButton, SearchIcon, TextInput } from './ui'
+import { formatShortcut, SHORTCUTS } from '../../../shared/shortcuts'
+import { toggleSearchOption, useSearchOptions } from '../search/search-options'
+import {
+  ChevronLeftIcon,
+  CloseIcon,
+  IconButton,
+  MatchCaseIcon,
+  SearchIcon,
+  TextInput,
+  WholeWordIcon
+} from './ui'
 import './DocumentSearchBar.css'
 
 export interface DocumentSearchBarProps {
@@ -10,6 +20,8 @@ export interface DocumentSearchBarProps {
   focusRequest: number
   pending?: boolean
   failed?: boolean
+  /** False where the document's search cannot tell words apart (HTML). */
+  wholeWord: boolean
   onQueryChange: (query: string) => void
   onMove: (direction: 1 | -1) => void
   onClose: () => void
@@ -22,6 +34,7 @@ export default function DocumentSearchBar({
   focusRequest,
   pending = false,
   failed = false,
+  wholeWord,
   onQueryChange,
   onMove,
   onClose
@@ -33,6 +46,28 @@ export default function DocumentSearchBar({
     inputRef.current?.focus()
     inputRef.current?.select()
   }, [focusRequest])
+
+  const options = useSearchOptions()
+  const isMac = navigator.platform.toLowerCase().includes('mac')
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      // The key's place, not its character: Alt types another one on a Mac, and a Korean
+      // syllable is still being composed here most of the time.
+      const option =
+        event.code === 'KeyC'
+          ? 'matchCase'
+          : event.code === 'KeyW' && wholeWord
+            ? 'wholeWord'
+            : null
+      if (!option) return
+      event.preventDefault()
+      if (!event.repeat) toggleSearchOption(option)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [wholeWord])
 
   const status = query.trim()
     ? failed
@@ -47,7 +82,7 @@ export default function DocumentSearchBar({
   return (
     <section
       aria-label={t('search.title')}
-      className="document-search flex h-8 w-full min-w-0 items-center gap-1 rounded-field border border-control-line/40 bg-canvas px-1 text-muted shadow-sm transition-colors focus-within:border-focus/25"
+      className="document-search flex min-h-8 w-full min-w-0 flex-wrap items-center gap-x-1 rounded-field border border-control-line/40 bg-canvas px-1 text-muted shadow-sm transition-colors focus-within:border-focus/25"
       onKeyDown={(event) => {
         if (event.isDefaultPrevented() || event.nativeEvent.isComposing) return
         if (event.key === 'Escape') {
@@ -69,9 +104,31 @@ export default function DocumentSearchBar({
         onChange={(event) => onQueryChange(event.target.value)}
         autoComplete="off"
         spellCheck={false}
-        className="document-search-input flex-1"
+        className="document-search-input"
       />
-      <div className="flex shrink-0 items-center">
+      <div className="document-search-options flex shrink-0 items-center gap-0.5">
+        <IconButton
+          size="sm"
+          onClick={() => toggleSearchOption('matchCase')}
+          aria-pressed={options.matchCase}
+          label={t('search.matchCase')}
+          title={`${t('search.matchCase')} (${formatShortcut(SHORTCUTS.matchCase, isMac)})`}
+        >
+          <MatchCaseIcon />
+        </IconButton>
+        {wholeWord && (
+          <IconButton
+            size="sm"
+            onClick={() => toggleSearchOption('wholeWord')}
+            aria-pressed={options.wholeWord}
+            label={t('search.wholeWord')}
+            title={`${t('search.wholeWord')} (${formatShortcut(SHORTCUTS.wholeWord, isMac)})`}
+          >
+            <WholeWordIcon />
+          </IconButton>
+        )}
+      </div>
+      <div className="ml-auto flex shrink-0 items-center">
         <span
           role="status"
           aria-live="polite"

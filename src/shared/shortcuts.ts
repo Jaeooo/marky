@@ -15,6 +15,9 @@ export const SHORTCUTS = {
   find: 'CmdOrCtrl+F',
   findNext: 'F3',
   findPrevious: 'Shift+F3',
+  // In the page, while the search bar is open.
+  matchCase: 'Alt+C',
+  wholeWord: 'Alt+W',
   back: 'CmdOrCtrl+[',
   forward: 'CmdOrCtrl+]',
   sidebar: 'CmdOrCtrl+B',

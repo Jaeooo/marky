@@ -1,4 +1,4 @@
-import { findTextMatches } from './find-matches'
+import { findTextMatches, type MatchOptions } from './find-matches'
 
 const SKIPPED_ELEMENTS =
   'script, style, noscript, template, input, textarea, select, title, desc, .katex-mathml, [data-document-ui]'
@@ -67,14 +67,14 @@ export class DocumentTextIndex {
     this.segments = null
   }
 
-  find(query: string): Range[] {
+  find(query: string, options?: MatchOptions): Range[] {
     if (!query.trim()) return []
     this.segments ??= collectDocumentText(this.article)
     const ranges: Range[] = []
     for (const { text, parts } of this.segments) {
       let startPart = 0
       let endPart = 0
-      for (const match of findTextMatches(text, query)) {
+      for (const match of findTextMatches(text, query, options)) {
         while (parts[startPart].end <= match.start) startPart++
         while (parts[endPart].end < match.end) endPart++
         const range = this.article.ownerDocument.createRange()

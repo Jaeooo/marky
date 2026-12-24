@@ -53,6 +53,8 @@ const groups = [
       ['search.previous', 'Shift+Enter'],
       ['search.next', SHORTCUTS.findNext],
       ['search.previous', SHORTCUTS.findPrevious],
+      ['search.matchCase', SHORTCUTS.matchCase],
+      ['search.wholeWord', SHORTCUTS.wholeWord],
       ['search.close', 'Esc']
     ]
   },

@@ -6,8 +6,10 @@ export { TooltipHost, tooltipProps } from './Tooltip'
 export { default as WindowControls } from './WindowControls'
 export {
   FileSearchIcon,
+  MatchCaseIcon,
   MoonIcon,
   SunIcon,
+  WholeWordIcon,
   BookmarkIcon,
   BookmarkPlusIcon,
   FolderIcon,

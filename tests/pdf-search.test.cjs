@@ -109,6 +109,23 @@ test('PDF normalization maps ligatures, Korean and wrapped words back to origina
   assert.deepEqual(Array.from(h.engine.matches(1).lengths), [2])
 })
 
+test('match case and whole word search again at once, also behind Korean particles', async (t) => {
+  const h = setup([content('Wave wave waves', '간격은 간격표 줄간격'), content('간격', '으로')])
+  t.after(() => h.engine.dispose())
+  const total = async (query, matchCase, wholeWord) => {
+    h.engine.search(query, { matchCase, wholeWord })
+    return (await h.wait((s) => !s.pending)).total
+  }
+  assert.equal(await total('wave', false, false), 3)
+  assert.equal(await total('wave', true, false), 2)
+  assert.equal(await total('wave', true, true), 1)
+  assert.deepEqual(Array.from(h.engine.matches(1).starts), [5])
+  assert.equal(await total('wave', false, true), 2)
+  assert.equal(await total('간격', false, false), 4)
+  assert.equal(await total('간격', false, true), 2)
+  assert.deepEqual(Array.from(h.engine.matches(1).starts), [15])
+})
+
 test('close clears highlights and reopen preserves the query and selected result', async (t) => {
   const h = setup([content('find'), content('find find')])
   t.after(() => h.engine.dispose())

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { nextMatchIndex } from './find-matches'
 import { DocumentTextIndex } from './document-text-index'
 import type { DocumentSearchController } from './search-controller'
+import { useSearchOptions } from './search-options'
 
 const ALL_HIGHLIGHTS = 'marky-search-match'
 const ACTIVE_HIGHLIGHT = 'marky-search-active'
@@ -35,6 +36,10 @@ export function useDocumentSearch({
   const scrolledFor = useRef(0)
   /** The query `ranges` were found for; typing shows stale ranges until the search runs. */
   const foundFor = useRef('')
+  const options = useSearchOptions()
+  const foundWith = useRef(options)
+  const activeRange = useRef<Range>()
+  activeRange.current = ranges[activeIndex]
 
   useEffect(() => {
     setSearchKey(null)
@@ -118,18 +123,28 @@ export function useDocumentSearch({
   }, [articleRef, documentKey, isOpen, suspended])
 
   useEffect(() => {
+    const switched = foundWith.current !== options
     // Typing waits a moment, so a long document is not searched on every keystroke.
     const timer = setTimeout(
       () => {
-        const matches = indexRef.current?.find(query) ?? []
+        const matches = indexRef.current?.find(query, options) ?? []
         foundFor.current = query
+        foundWith.current = options
         setRanges((previous) => (matches.length || previous.length ? matches : previous))
-        setActiveIndex((index) => Math.min(index, Math.max(0, matches.length - 1)))
+        // With another option the reader stays at the same match, or goes to the next one.
+        const near = switched ? activeRange.current : undefined
+        const next = near
+          ? matches.findIndex((range) => range.compareBoundaryPoints(0, near) >= 0)
+          : -1
+        if (near) setScrollRequest((request) => request + 1)
+        setActiveIndex((index) =>
+          Math.min(next < 0 ? index : next, Math.max(0, matches.length - 1))
+        )
       },
-      query ? FIND_DELAY_MS : 0
+      query && !switched ? FIND_DELAY_MS : 0
     )
     return () => clearTimeout(timer)
-  }, [articleRef, documentKey, isOpen, query, revision, suspended])
+  }, [articleRef, documentKey, isOpen, options, query, revision, suspended])
 
   useLayoutEffect(() => {
     CSS.highlights.delete(ALL_HIGHLIGHTS)

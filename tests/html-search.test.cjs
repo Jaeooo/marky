@@ -180,3 +180,18 @@ test('a detached native finder reports failure and disposal detaches every liste
   h.engine.search('ignored')
   assert.equal(h.updates.length, count)
 })
+
+test('match case starts a new native search', (t) => {
+  const h = setup()
+  t.after(() => h.engine.dispose())
+  h.emit('dom-ready')
+  h.engine.search('needle', false)
+  h.result(1, 3, 2)
+  h.engine.search('needle', true)
+  assert.equal(h.requests[1].matchCase, true)
+  assert.equal(h.requests[1].findNext, true)
+  assert.equal(h.latest().pending, true)
+  h.result(2, 1, 1)
+  h.engine.move(1)
+  assert.equal(h.requests[2].matchCase, true)
+})

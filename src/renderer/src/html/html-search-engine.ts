@@ -15,6 +15,7 @@ export function createHtmlSearchEngine(
   let active = false
   let disposed = false
   let requestId: number | undefined
+  let matchCase = false
   let snapshot: HtmlSearchSnapshot = {
     query: '',
     total: 0,
@@ -43,7 +44,7 @@ export function createHtmlSearchEngine(
       requestId = view.findInPage(snapshot.query, {
         forward,
         findNext: newSession,
-        matchCase: false
+        matchCase
       })
     } catch {
       publish({ pending: false, failed: true, total: 0, activeIndex: 0 })
@@ -80,10 +81,11 @@ export function createHtmlSearchEngine(
   view.addEventListener('did-fail-load', onFailure)
 
   return {
-    search(value: string): void {
+    search(value: string, caseSensitive = false): void {
       if (disposed) return
       const query = value.trim() ? value : ''
-      if (active && query === snapshot.query) return
+      if (active && query === snapshot.query && caseSensitive === matchCase) return
+      matchCase = caseSensitive
       active = true
       clear()
       publish({ query, total: 0, activeIndex: 0, pending: Boolean(query) && !snapshot.failed })

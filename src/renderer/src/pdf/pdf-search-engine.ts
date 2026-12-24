@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { EventBus, PDFFindController, SimpleLinkService } from 'pdfjs-dist/web/pdf_viewer.mjs'
+import { isWholeWord, type MatchOptions } from '../search/find-matches'
 
 export interface PdfSearchSnapshot {
   query: string
@@ -22,6 +23,7 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
   let disposed = false
   let open = false
   let query: string | undefined
+  let { matchCase, wholeWord }: MatchOptions = { matchCase: false, wholeWord: false }
   let pending = false
   let revision = 0
   let navigation = 0
@@ -40,7 +42,17 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
     }
   }
 
-  const finder = new PDFFindController({
+  // PDF.js's own whole-word search would miss a noun with a Korean particle.
+  class WordFinder extends PDFFindController {
+    match(...args: Parameters<PDFFindController['match']>): ReturnType<PDFFindController['match']> {
+      const found = super.match(...args)
+      return wholeWord
+        ? found?.filter(({ index, length }) => isWholeWord(args[1], index, index + length))
+        : found
+    }
+  }
+
+  const finder = new WordFinder({
     linkService: new SearchLinks(),
     eventBus: bus,
     updateMatchesCountOnProgress: false
@@ -80,7 +92,7 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
     bus.dispatch('find', {
       type,
       query: query ?? '',
-      caseSensitive: false,
+      caseSensitive: matchCase,
       entireWord: false,
       highlightAll: true,
       findPrevious: previous,
@@ -89,12 +101,15 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
   }
 
   return {
-    search(value: string): void {
+    search(value: string, how?: MatchOptions): void {
       if (disposed) return
       const reopening = !open
       open = true
       const next = value.trim() ? value : ''
-      const changed = next !== query
+      const changed =
+        next !== query ||
+        (how !== undefined && (how.matchCase !== matchCase || how.wholeWord !== wholeWord))
+      if (how) ({ matchCase, wholeWord } = how)
       query = next
       if (changed) pending = Boolean(next)
       publish()
