@@ -16,6 +16,8 @@ import type { DocumentSearchController } from '../search/search-controller'
 import PdfLinks from './PdfLinks'
 import PdfPassword from './PdfPassword'
 import PdfThumbnails from './PdfThumbnails'
+import PdfProgress from '../progress/PdfProgress'
+import type { ReadingProgress } from '../../../shared/settings'
 import PdfContinuous, {
   PAGE_MARGIN,
   type ContinuousLayout,
@@ -80,6 +82,9 @@ interface Props {
   goTo: ReadingPosition | null
   /** Where the sidebar wants the list of pages; none while it shows something else. */
   pagesSlot: HTMLElement | null
+  /** Where the reader's progress is written, and how. */
+  progressSlot: HTMLElement | null
+  progress: ReadingProgress
   /** What opened this protected file earlier. */
   savedPassword?: string
   suspended: boolean
@@ -108,6 +113,8 @@ export default function PdfView({
   initialPosition,
   goTo,
   pagesSlot,
+  progressSlot,
+  progress,
   savedPassword,
   suspended,
   onSearchChange,
@@ -571,6 +578,17 @@ export default function PdfView({
           />,
           pagesSlot
         )}
+      {doc && progressSlot && progress !== 'off' && scrollRef.current && (
+        <PdfProgress
+          doc={doc}
+          scroller={scrollRef.current}
+          slot={progressSlot}
+          mode={progress}
+          layout={continuous ? layout : null}
+          first={start}
+          shown={hasRight ? 2 : 1}
+        />
+      )}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
         <IconButton

@@ -46,6 +46,8 @@ interface Props {
   agentOpen?: boolean
   navigation?: NavigationState
   onNavigate?: (direction: NavigationDirection) => void
+  /** Takes the element where the document's view writes how far the reader is. */
+  onProgressSlot?: (slot: HTMLElement | null) => void
 }
 
 /**
@@ -75,6 +77,7 @@ export default function Toolbar({
   findOpen = false,
   navigation,
   onNavigate,
+  onProgressSlot,
   showDivider = true
 }: Props): JSX.Element {
   const { t } = useTranslation()
@@ -148,6 +151,11 @@ export default function Toolbar({
             <SidebarIcon active={false} />
           </IconButton>
         )}
+      </div>
+
+      {/* The title is centered on its own, so whatever is written here moves nothing. */}
+      <div className="document-toolbar-progress pl-2 text-ui-caption tabular-nums text-subtle">
+        <span ref={onProgressSlot} />
       </div>
 
       <div

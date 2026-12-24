@@ -1,6 +1,7 @@
 import { findTextMatches } from './find-matches'
 
-const SKIPPED_ELEMENTS =
+/** Elements whose text is not part of what the document says. */
+export const SKIPPED_ELEMENTS =
   'script, style, noscript, template, input, textarea, select, title, desc, .katex-mathml, [data-document-ui]'
 
 interface TextPart {

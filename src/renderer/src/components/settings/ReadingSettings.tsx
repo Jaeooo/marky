@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import {
   LINE_SPACINGS,
+  READING_PROGRESSES,
   READING_WIDTHS,
   type AppSettings,
   type LineSpacing,
+  type ReadingProgress,
   type ReadingWidth
 } from '../../../../shared/settings'
 import { DOCUMENT_ZOOM_STEPS } from '../../../../shared/zoom'
@@ -103,6 +105,27 @@ export default function ReadingSettings({
             aria-describedby="sidebar-visible-hint"
           />
         </SettingsRow>
+        <div className="mt-6">
+          <SettingsRow
+            label={t('settings.readingProgress')}
+            description={t('settings.readingProgressHint')}
+            controlId="reading-progress"
+          >
+            <Select
+              id="reading-progress"
+              className="w-28"
+              value={settings.readingProgress}
+              aria-describedby="reading-progress-hint"
+              onChange={(e) => update({ readingProgress: e.target.value as ReadingProgress })}
+            >
+              {READING_PROGRESSES.map((progress) => (
+                <option key={progress} value={progress}>
+                  {t(`settings.readingProgresses.${progress}`)}
+                </option>
+              ))}
+            </Select>
+          </SettingsRow>
+        </div>
       </div>
     </>
   )
