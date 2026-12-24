@@ -36,6 +36,11 @@ export interface FoldMenuState {
   canUnfold: boolean
 }
 
+export interface CopiedTable {
+  html: string
+  text: string
+}
+
 export type ContextMenuRequest =
   | {
       type: 'document'
@@ -51,5 +56,7 @@ export type ContextMenuRequest =
       pdfPage?: number
       highlight?: HighlightMenuState
       folds?: FoldMenuState
+      /** The table right-clicked, ready to copy. */
+      table?: CopiedTable
     }
   | { type: 'recent'; path: string }

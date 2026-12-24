@@ -14,6 +14,7 @@ import CodeBlock from './CodeBlock'
 import CodeFile from './CodeFile'
 import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
+import MarkdownTable from '../table/MarkdownTable'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
 import { rehypeSourceLines } from '../markdown/source-lines'
@@ -95,7 +96,9 @@ function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): C
           {children}
         </CodeBlock>
       )
-    }
+    },
+    // Print shows the table as it is written.
+    ...(codeTools && { table: MarkdownTable })
   }
 }
 

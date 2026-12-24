@@ -24,6 +24,7 @@ import { useTextCover } from './covers/useCover'
 import { foldMenuState, openFolds, unfoldedTop } from './folding/fold-view'
 import { useHighlights } from './highlights/useHighlights'
 import { cleanSelection, copyClean } from './pdf/copy'
+import { clickedTable } from './table/table-copy'
 import { linkAt } from './pdf/links'
 import FocusHint from './focus/FocusHint'
 import { inFocusMode, leaveFocusMode, useFocusMode } from './focus/focus-mode'
@@ -830,7 +831,8 @@ export default function App(): JSX.Element {
       pdfZoomed: pdf ? pdfAreaZoom !== null : undefined,
       pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
       highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined,
-      folds: foldMenuState(articleRef.current, e.target)
+      folds: foldMenuState(articleRef.current, e.target),
+      table: file ? clickedTable(e.target) : undefined
     })
   }
 

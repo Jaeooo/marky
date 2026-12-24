@@ -1,0 +1,185 @@
+/*
+ * The header of a tall table follows with position: sticky. A box that scrolls sideways
+ * catches that, so in a wide table the document's scroll position moves the header, as a
+ * scroll-driven animation. No script runs while scrolling.
+ */
+.table-scroll {
+  --edge: 14px;
+  /* The room for the last header's arrow, outside the column of text. */
+  margin-inline: calc(-1 * var(--edge));
+  padding: 0 var(--edge);
+  overflow: auto hidden;
+  font-size: 0.875em;
+}
+
+/* As the table's own margins were: weak, so that rules for lists still win. */
+:where(.table-scroll) {
+  margin-block: 2em;
+}
+
+.table-scroll[data-tall] {
+  --head-gap: 6px;
+  view-timeline: --table block;
+}
+
+.prose .table-scroll > table {
+  margin: 0;
+  font-size: 1em;
+}
+
+.table-scroll > table > thead > tr > th {
+  position: relative;
+}
+
+/* Columns keep their width only when all of them together do not fit. */
+.table-scroll[data-columns] {
+  container-type: inline-size;
+}
+
+.table-scroll[data-columns] > table > thead > tr > th {
+  min-width: clamp(0px, (var(--columns) - 100cqw) * 999, var(--column));
+}
+
+.table-scroll[data-tall]:not([data-wide]) {
+  overflow: visible;
+}
+
+.table-scroll[data-tall] > table > thead {
+  position: sticky;
+  z-index: 1;
+  top: var(--head-gap);
+}
+
+@property --head-shift {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/*
+ * By way of a property of our own: Chromium runs an animation of transform itself apart from
+ * the scrolling, and the header then trembles by a frame.
+ */
+.table-scroll[data-tall][data-wide] > table > thead {
+  position: relative;
+  top: 0;
+  transform: translateY(var(--head-shift));
+  animation: table-head linear both;
+  animation-timeline: --table;
+  animation-range: exit-crossing calc(-1 * var(--head-gap)) exit-crossing
+    calc(var(--head-travel) - var(--head-gap));
+}
+
+@keyframes table-head {
+  to {
+    --head-shift: var(--head-travel);
+  }
+}
+
+/* Behind the names while they follow: the rows, and the lines between them, pass below. */
+.table-scroll[data-tall] > table > thead th::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--head-gap)) 0 0;
+  border-bottom: 1px solid rgb(var(--color-control-line));
+  background: rgb(var(--color-canvas));
+  opacity: 0;
+  animation: table-head-cover step-start forwards;
+  animation-timeline: --table;
+  animation-range: exit-crossing calc(-1 * var(--head-gap)) exit-crossing
+    calc(var(--head-travel) - var(--head-gap));
+}
+
+@keyframes table-head-cover {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The side with more to see fades out. */
+.table-scroll[data-wide] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+  animation: table-fade linear both;
+  animation-timeline: scroll(self inline);
+}
+
+@keyframes table-fade {
+  from {
+    --fade-start: 0px;
+    --fade-end: 48px;
+  }
+  10% {
+    --fade-start: 48px;
+  }
+  90% {
+    --fade-end: 48px;
+  }
+  to {
+    --fade-start: 48px;
+    --fade-end: 0px;
+  }
+}
+
+.table-scroll th[aria-sort] {
+  cursor: pointer;
+}
+
+/* Takes no width, so the columns are as wide as without it. */
+.table-sort {
+  position: relative;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: -12px;
+  vertical-align: -1px;
+  border-radius: 3px;
+  color: rgb(var(--color-muted));
+  opacity: 0;
+  transition: opacity var(--duration-ui) var(--ease-ui);
+}
+
+.table-sort::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0 3px 4px;
+  background: currentcolor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+[aria-sort='descending'] > .table-sort::before {
+  transform: scaleY(-1);
+}
+
+th:hover > .table-sort,
+.table-sort:focus-visible {
+  opacity: 0.6;
+}
+
+[aria-sort='ascending'] > .table-sort,
+[aria-sort='descending'] > .table-sort {
+  opacity: 1;
+}
+
+.table-sort:focus-visible {
+  outline: 2px solid rgb(var(--color-focus));
+}
