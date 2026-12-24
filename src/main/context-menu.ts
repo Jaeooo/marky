@@ -1,6 +1,6 @@
 import { clipboard, Menu, shell } from 'electron'
 import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'electron'
-import type { DocumentViewState, HighlightMenuState } from '../shared/context-menu'
+import type { DocumentViewState, FoldMenuState, HighlightMenuState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
 import { AGENT_QUOTE_LIMIT } from '../shared/agent'
@@ -25,6 +25,7 @@ interface DocumentMenuOptions extends FileMenuOptions {
   pdf?: { spread: boolean; continuous: boolean }
   link?: { url: string; open?: () => void }
   highlight?: HighlightMenuState
+  folds?: FoldMenuState
   /**
    * Set when the document can be bookmarked. `page`: the PDF page right-clicked, which
    * the item marks; `here`: that spot (or the reader's) already has a bookmark.
@@ -57,6 +58,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     pdf,
     link,
     highlight,
+    folds,
     bookmark,
     close,
     output,
@@ -128,6 +130,21 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
         label: t('context.twoPages'),
         checked: pdf.spread,
         click: () => contents.send('pdf:spread', !pdf.spread)
+      },
+      { type: 'separator' }
+    )
+  }
+  if (folds) {
+    items.push(
+      {
+        label: t('context.foldAll'),
+        enabled: folds.canFold,
+        click: () => contents.send('sections:fold-all', true)
+      },
+      {
+        label: t('context.unfoldAll'),
+        enabled: folds.canUnfold,
+        click: () => contents.send('sections:fold-all', false)
       },
       { type: 'separator' }
     )

@@ -15,6 +15,7 @@ import type { PdfOutlineItem } from './pdf/outline'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
+import { foldMenuState, openFolds, unfoldedTop } from './folding/fold-view'
 import { useHighlights } from './highlights/useHighlights'
 import { linkAt } from './pdf/links'
 import type { ReadingPosition } from '../../shared/reading-position'
@@ -487,7 +488,9 @@ export default function App(): JSX.Element {
       pdfNavRef.current?.go(page)
       return
     }
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const target = document.getElementById(id)
+    openFolds(target)
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -768,7 +771,8 @@ export default function App(): JSX.Element {
       pdfSpread: pdf ? pdfSpread : undefined,
       pdfContinuous: pdf ? pdfContinuous : undefined,
       pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
-      highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined
+      highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined,
+      folds: foldMenuState(articleRef.current, e.target)
     })
   }
 
@@ -782,7 +786,7 @@ export default function App(): JSX.Element {
     if (scroller)
       window.marky.saveReadingPosition(file.path, {
         zoom,
-        scrollTop: scroller.scrollTop,
+        scrollTop: unfoldedTop(articleRef.current, scroller.scrollTop),
         scrollLeft: scroller.scrollLeft
       })
     void window.marky.openDocumentLink(anchor.getAttribute('href') ?? '')
@@ -976,6 +980,7 @@ export default function App(): JSX.Element {
                   lineSpacing={settings.lineSpacing}
                   baseUrl={file.baseUrl}
                   onPreview={openMediaPreview}
+                  foldPath={file.path}
                 />
               ) : (
                 <EmptyState />

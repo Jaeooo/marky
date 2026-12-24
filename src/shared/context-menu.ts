@@ -26,6 +26,12 @@ export interface HighlightMenuState {
   canRemove: boolean
 }
 
+/** What the fold items can do, where the reader clicked a Markdown heading. */
+export interface FoldMenuState {
+  canFold: boolean
+  canUnfold: boolean
+}
+
 export type ContextMenuRequest =
   | {
       type: 'document'
@@ -36,5 +42,6 @@ export type ContextMenuRequest =
       /** The PDF page right-clicked. */
       pdfPage?: number
       highlight?: HighlightMenuState
+      folds?: FoldMenuState
     }
   | { type: 'recent'; path: string }

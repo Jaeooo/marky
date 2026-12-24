@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { nextMatchIndex } from './find-matches'
 import { DocumentTextIndex } from './document-text-index'
+import { openFolds } from '../folding/fold-view'
 import type { DocumentSearchController } from './search-controller'
 
 const ALL_HIGHLIGHTS = 'marky-search-match'
@@ -161,6 +162,7 @@ export function useDocumentSearch({
       foundFor.current === query
     ) {
       scrolledFor.current = scrollRequest
+      openFolds(range.startContainer)
       const rect = range.getBoundingClientRect()
       const viewport = scroller.getBoundingClientRect()
       scroller.scrollTo({

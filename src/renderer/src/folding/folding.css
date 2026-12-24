@@ -1,0 +1,77 @@
+[data-fold-hidden] {
+  display: none !important;
+}
+
+.prose [data-fold] {
+  position: relative;
+}
+
+/* In the margin, as high as the heading's first line. */
+.fold-toggle {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: 28px;
+  height: 1lh;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  color: rgb(var(--color-muted));
+  opacity: 0;
+  transition: opacity var(--duration-ui) var(--ease-ui);
+}
+
+[data-fold] > .fold-toggle {
+  display: flex;
+}
+
+.fold-toggle::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--duration-ui) var(--ease-ui);
+}
+
+[data-fold='closed'] > .fold-toggle::before {
+  transform: translateX(-2px) rotate(-45deg);
+}
+
+[data-fold]:hover > .fold-toggle,
+[data-fold]:has(:focus-visible) > .fold-toggle,
+[data-fold='closed'] > .fold-toggle {
+  opacity: 1;
+}
+
+.fold-toggle:focus-visible {
+  outline: 2px solid rgb(var(--color-focus));
+  outline-offset: -4px;
+}
+
+.fold-toggle:hover {
+  color: rgb(var(--color-ink));
+}
+
+/* Part of the heading's link, so a press on it opens the section too. */
+[data-fold='closed'] > a::after {
+  content: '…' / '';
+  margin-left: 0.4em;
+  color: rgb(var(--color-subtle));
+  font-weight: 400;
+}
+
+@media (hover: none) {
+  .fold-toggle {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold-toggle,
+  .fold-toggle::before {
+    transition: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { ReadingPosition } from '../../../shared/reading-position'
+import { openFolds, topFor, unfoldedTop } from '../folding/fold-view'
 
 /** Scrolling saves at most this often; each save goes to main and the bookmark check. */
 const SAVE_INTERVAL_MS = 150
@@ -43,7 +44,7 @@ export function useReadingScroll({
     const save = (): void =>
       changeRef.current({
         zoom: zoomRef.current,
-        scrollTop: scroller.scrollTop,
+        scrollTop: unfoldedTop(content, scroller.scrollTop),
         scrollLeft: scroller.scrollLeft
       })
     const restore = (): void => {
@@ -60,6 +61,7 @@ export function useReadingScroll({
         }
       }
       if (anchor && content.contains(anchor)) {
+        openFolds(anchor)
         anchor.scrollIntoView({ block: 'start' })
         anchorRestored = true
       } else if (id === '' || (id?.toLowerCase() === 'top' && !anchor)) {
@@ -67,7 +69,7 @@ export function useReadingScroll({
         scroller.scrollLeft = 0
         anchorRestored = true
       } else {
-        scroller.scrollTop = initialPosition?.scrollTop ?? 0
+        scroller.scrollTop = topFor(content, initialPosition?.scrollTop ?? 0)
         scroller.scrollLeft = initialPosition?.scrollLeft ?? 0
       }
       appliedTop = scroller.scrollTop
@@ -119,8 +121,8 @@ export function useReadingScroll({
     if (documentKey && ready && scroller)
       changeRef.current({
         zoom,
-        scrollTop: scroller.scrollTop,
+        scrollTop: unfoldedTop(contentRef.current, scroller.scrollTop),
         scrollLeft: scroller.scrollLeft
       })
-  }, [zoom, documentKey, ready, initialPosition, scrollRef])
+  }, [zoom, documentKey, ready, initialPosition, scrollRef, contentRef])
 }

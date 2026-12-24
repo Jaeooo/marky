@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -13,6 +14,8 @@ import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
 import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
+import { rehypeFoldButtons } from '../folding/fold-buttons'
+import { useSectionFolds } from '../folding/useSectionFolds'
 import type { OpenMediaPreview } from '../media/media-preview'
 import type { Heading } from './Sidebar'
 import type { LineSpacing, ReadingWidth } from '../../../shared/settings'
@@ -74,6 +77,8 @@ interface Props {
   baseUrl?: string
   codeTools?: boolean
   onPreview?: OpenMediaPreview
+  /** Whose sections can be folded; none when printing. */
+  foldPath?: string
 }
 
 export default function MarkdownView({
@@ -85,15 +90,23 @@ export default function MarkdownView({
   lineSpacing,
   baseUrl,
   codeTools = true,
-  onPreview
+  onPreview,
+  foldPath
 }: Props): JSX.Element {
+  const { t } = useTranslation()
+  const foldLabel = foldPath && t('viewer.foldSection')
   const components = useMemo(() => markdownComponents(codeTools, onPreview), [codeTools, onPreview])
   const tree = useMemo(
     () => (
       <Markdown
         remarkPlugins={remarkPlugins}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        rehypePlugins={rehypePlugins as any}
+        rehypePlugins={
+          [
+            ...rehypePlugins,
+            ...(foldLabel ? [[rehypeFoldButtons, { label: foldLabel }]] : [])
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          ] as any
+        }
         components={components}
         urlTransform={(url, key) => {
           // File links are handled by the document API, never by browser navigation.
@@ -111,8 +124,9 @@ export default function MarkdownView({
         {source}
       </Markdown>
     ),
-    [source, baseUrl, components]
+    [source, baseUrl, components, foldLabel]
   )
+  useSectionFolds(articleRef, foldPath, tree)
 
   // rehype-slug assigns ids to h1–h6 as they render; read them back off the
   // DOM after paint rather than re-deriving slugs ourselves, so the sidebar

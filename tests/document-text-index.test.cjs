@@ -10,12 +10,13 @@ class Element {
     this.tagName = tagName.toUpperCase()
     this.childNodes = children
     this.options = options
+    this.style = { display: options.inlineDisplay ?? '' }
   }
   matches() {
     return Boolean(this.options.skipped)
   }
   hasAttribute(name) {
-    return name === 'hidden' && Boolean(this.options.hidden)
+    return Boolean(this.options[{ hidden: 'hidden', 'data-fold-hidden': 'folded' }[name]])
   }
 }
 const text = (textContent) => ({ nodeType: 3, textContent })
@@ -90,6 +91,15 @@ test('paragraphs, cells, line breaks and hidden UI cannot join a match', () => {
   ])
     assert.equal(index.find(query).length, 0, query)
   assert.equal(index.find('after').length, 1)
+})
+
+test('text in a folded section is found, unless the author hid it', () => {
+  const { index } = fixture([
+    element('p', [text('folded')], { folded: true, display: 'none' }),
+    element('p', [text('secret')], { folded: true, display: 'none', inlineDisplay: 'none' })
+  ])
+  assert.equal(index.find('folded').length, 1)
+  assert.equal(index.find('secret').length, 0)
 })
 
 test('typing reuses indexed DOM; empty queries do not scan and invalidation reads fresh nodes', () => {

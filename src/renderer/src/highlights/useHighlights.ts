@@ -8,6 +8,7 @@ import {
 } from '../../../shared/highlight'
 import type { HighlightMenuState } from '../../../shared/context-menu'
 import { buildTextIndex, offsetIn, rangeAt } from './text-index'
+import { openFolds } from '../folding/fold-view'
 
 const NAME = 'muni-highlight'
 
@@ -74,6 +75,7 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY))
       scroller = scroller.parentElement
     if (!range || !scroller) return false
+    openFolds(range.startContainer)
     const at = range.getBoundingClientRect()
     const view = scroller.getBoundingClientRect()
     // A long one shows from its start.

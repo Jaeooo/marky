@@ -110,6 +110,7 @@ test('async DOM bursts share one heading refresh; scrolling updates from measure
     timers = new Map()
   const element = {
     id: 'title',
+    getClientRects: () => [{}],
     getBoundingClientRect: () => {
       measurements++
       return { top: 80 }
