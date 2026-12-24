@@ -132,7 +132,13 @@
     "invertPdf": "Dark pages (dark theme)",
     "continuous": "Continuous scroll",
     "goToPage": "Go to page",
-    "fileMissing": "This file was deleted or moved. Showing the last copy."
+    "fileMissing": "This file was deleted or moved. Showing the last copy.",
+    "password": {
+      "title": "This PDF is protected",
+      "label": "Password",
+      "wrong": "That password is not right. Try again.",
+      "open": "Open"
+    }
   },
   "navigation": {
     "back": "Go back",

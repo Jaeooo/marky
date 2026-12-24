@@ -36,9 +36,12 @@ function harness() {
   const owners = new Map()
   let focused
   let activations = 0
+  const loaded = []
   tabs.initTabs({
     webPreferences: () => ({}),
     startDoc: (doc, win) => owners.set(doc, win),
+    load: (doc) => loaded.push(doc.id),
+    changed: () => {},
     windowOf: (doc) => owners.get(doc),
     focusedDoc: () => focused,
     tabInfo: (doc) => ({ path: `/doc-${doc.id}.md`, settings: false }),
@@ -75,7 +78,7 @@ function harness() {
     focused = doc
     tabs.activateTab(doc)
   }
-  return { tabs, win, active, focus, activations: () => activations }
+  return { tabs, win, active, focus, loaded, activations: () => activations }
 }
 
 test('a new tab becomes the active one, alone on screen, below the tab bar', () => {
@@ -101,6 +104,24 @@ test('a new tab becomes the active one, alone on screen, below the tab bar', () 
     { id: a.id, path: `/doc-${a.id}.md`, settings: false },
     { id: b.id, path: `/doc-${b.id}.md`, settings: false }
   ])
+})
+
+test('a sleeping tab keeps its place and loads the app only when it is opened', () => {
+  const { tabs, win, active, focus, loaded } = harness()
+  const front = tabs.addTab(win, '/front.md')
+  tabs.addSleepingTab(win, '/before.md', 0)
+  tabs.addSleepingTab(win, '/after.md')
+  const [before, middle, after] = tabs.tabsOf(win)
+  assert.equal(middle, front)
+  assert.equal(active(), front)
+  assert.deepEqual(loaded, [front.id])
+  focus(after)
+  focus(front)
+  focus(after)
+  assert.deepEqual(loaded, [front.id, after.id])
+  tabs.closeTab(before)
+  assert.equal(before.closed, true)
+  assert.equal(active(), after)
 })
 
 test('Ctrl+Tab wraps both ways; Ctrl+1-8 pick a tab and Ctrl+9 the last', () => {

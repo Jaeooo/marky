@@ -8,6 +8,7 @@ import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
+import PdfPassword from './PdfPassword'
 import PdfContinuous, {
   PAGE_MARGIN,
   type ContinuousLayout,
@@ -64,6 +65,8 @@ interface Props {
   invert: boolean
   onInvertChange: (invert: boolean) => void
   initialPosition?: ReadingPosition
+  /** What opened this protected file earlier. */
+  savedPassword?: string
   suspended: boolean
   onSearchChange: (path: string, search: DocumentSearchController) => void
   /** The PDF's bookmarks, with the function that jumps to a page. */
@@ -86,6 +89,7 @@ export default function PdfView({
   invert,
   onInvertChange,
   initialPosition,
+  savedPassword,
   suspended,
   onSearchChange,
   onOutline
@@ -106,6 +110,9 @@ export default function PdfView({
   const [contPosition, setContPosition] = useState<ReadingPosition | undefined | null>(null)
   const continuousRef = useRef<PdfContinuousHandle>(null)
   const [error, setError] = useState<string | null>(null)
+  // Set while a protected file waits for its password.
+  const [locked, setLocked] = useState<{ wrong: boolean; unlock: (password: string) => void }>()
+  const passwordRef = useRef(savedPassword)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const canvas2Ref = useRef<HTMLCanvasElement>(null)
@@ -238,6 +245,7 @@ export default function PdfView({
         : initialPosition
     setDoc(null)
     setError(null)
+    setLocked(undefined)
     setDrawn(null)
     setLayers({})
     setContPosition(null)
@@ -252,9 +260,25 @@ export default function PdfView({
         // pdf.js moves these bytes to its worker (this array is left empty), so the
         // page never holds a big PDF twice. Each `data` is loaded once: main sends
         // new bytes with every open and every change on disk.
-        loadingTask = pdfjs.getDocument({ data })
+        loadingTask = pdfjs.getDocument({ data, password: passwordRef.current })
+        let typed: string | undefined
+        loadingTask.onPassword = (answer: (password: string) => void, reason: number) => {
+          if (cancelled) return
+          setLocked({
+            wrong: typed !== undefined && reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD,
+            unlock: (password) => {
+              typed = password
+              setLocked(undefined)
+              answer(password)
+            }
+          })
+        }
         const loaded = await loadingTask.promise
         if (cancelled) return
+        if (typed !== undefined) {
+          passwordRef.current = typed
+          window.marky.reportPdfPassword(path, typed)
+        }
         setPageNum(restoredPage(position?.page, loaded.numPages))
         setDoc(loaded)
       } catch (err) {
@@ -265,7 +289,7 @@ export default function PdfView({
       cancelled = true
       void loadingTask?.destroy().catch(() => {})
     }
-  }, [data, initialPosition])
+  }, [data, initialPosition, path])
 
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -437,7 +461,8 @@ export default function PdfView({
     )
 
   return (
-    <div className={`flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
+    <div className={`relative flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
+      {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
         <IconButton
           size="sm"

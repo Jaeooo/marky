@@ -1,7 +1,8 @@
-import { readdir, readFile, stat } from 'fs/promises'
+import { readdir, stat } from 'fs/promises'
 import { join, relative } from 'path'
 import type { FolderMatch } from '../shared/folder'
 import { CODE_EXTENSIONS, MARKDOWN_EXTENSIONS } from './document-links'
+import { readText } from './text-file'
 
 const MAX_RESULTS = 200
 const MAX_FILES = 3000
@@ -47,7 +48,7 @@ export async function searchFolder(
       let hit: { line: number; snippet: string } | null = null
       try {
         if ((await stat(path)).size <= MAX_FILE_BYTES) {
-          const lines = (await readFile(path, 'utf8')).split(/\r?\n/)
+          const lines = (await readText(path)).split(/\r?\n/)
           const index = lines.findIndex((line) => line.toLowerCase().includes(needle))
           if (index >= 0) hit = { line: index + 1, snippet: lines[index].trim().slice(0, 160) }
         }

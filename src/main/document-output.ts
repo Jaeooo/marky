@@ -1,10 +1,11 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron'
-import { readFile, writeFile } from 'fs/promises'
+import { writeFile } from 'fs/promises'
 import { basename, dirname, extname, join } from 'path'
 import { pathToFileURL } from 'url'
 import type { DocumentOutputAction, OutputDocument } from '../shared/document-output'
 import type { LineSpacing } from '../shared/settings'
 import { errorText } from './error-text'
+import { readText } from './text-file'
 
 interface OutputJob {
   document: OutputDocument
@@ -75,7 +76,7 @@ export async function outputDocument({
       destination = /\.pdf$/i.test(result.filePath) ? result.filePath : `${result.filePath}.pdf`
     }
 
-    const source = await readFile(path, 'utf-8')
+    const source = await readText(path)
     if (owner.isDestroyed()) return
     output = new BrowserWindow({
       parent: owner,

@@ -19,6 +19,8 @@ import {
   type NavigationDirection,
   type NavigationState
 } from '../shared/navigation'
+import { OpenTabs } from './open-tabs'
+import { pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
 import { OPEN_EXT, resolveDocumentLink } from './document-links'
 import { registerSettingsResetHandler } from './settings-reset'
@@ -79,6 +81,8 @@ import { loadFile, openFileDialog, openInDoc } from './open-file'
 import { growHome, growWindow, homeSized, saveWindow, settingBounds } from './window-frame'
 import {
   activateTab,
+  activeTab,
+  addSleepingTab,
   addTab,
   closeTab,
   closeTabs,
@@ -90,6 +94,7 @@ import {
   switchTab,
   syncTabs,
   tabById,
+  tabbedWindows,
   tabsOf
 } from './tabs'
 import { homeBounds } from './window-size'
@@ -132,8 +137,9 @@ function closeOrHome(doc: WebContents): void {
     return
   }
   const path = openDocs.get(doc.id)
-  if (path) {
-    closedFiles.push(path)
+  const closed = path ?? pendingFiles.get(doc.id)
+  if (closed) {
+    closedFiles.push(closed)
     if (closedFiles.length > 20) closedFiles.shift()
   }
   const win = docWindows.get(doc)
@@ -526,14 +532,12 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
 // The tab strips themselves live in tabs.ts; this is what they need from here.
 initTabs({
   webPreferences: (settingsTab) => webPreferences('document', settingsTab),
-  startDoc: (doc, win, filePath) => {
-    setupDoc(doc, win, filePath)
-    loadRenderer(doc)
-  },
+  startDoc: setupDoc,
+  load: loadRenderer,
   windowOf: (doc) => docWindows.get(doc),
   focusedDoc,
   tabInfo: (doc) => ({
-    path: openDocs.get(doc.id) ?? null,
+    path: docPath(doc) ?? null,
     settings: Boolean(documentViews.get(doc.id)?.settingsOpen)
   }),
   activeInfo: (doc) => ({
@@ -541,8 +545,25 @@ initTabs({
     edges: panelEdges.get(doc.id) ?? NO_EDGES,
     chatTitle: chatTitles.get(doc.id) ?? ''
   }),
-  activated: syncDocumentMenu
+  activated: syncDocumentMenu,
+  changed: () => {
+    const docs = tabbedWindows().flatMap((win) =>
+      tabsOf(win).map((doc) => ({ path: docPath(doc), active: activeTab(win) === doc }))
+    )
+    const withFiles = docs.filter((doc): doc is typeof doc & { path: string } => Boolean(doc.path))
+    openTabs?.save(
+      withFiles.map((doc) => doc.path),
+      withFiles.findIndex((doc) => doc.active)
+    )
+  }
 })
+
+/** The tabs to open again at the next start; set once this start has read them. */
+let openTabs: OpenTabs | undefined
+
+/** The document a tab shows, or will once it is opened. */
+const docPath = (doc: WebContents): string | undefined =>
+  openDocs.get(doc.id) ?? pendingFiles.get(doc.id)
 
 /** Files closed most recently last; Ctrl+Shift+T opens them again. */
 const closedFiles: string[] = []
@@ -572,6 +593,19 @@ function emptyDoc(): WebContents | undefined {
   // On a cold start nothing is focused yet, so also take the window that
   // whenReady() just created — otherwise it stays behind on the home screen.
   return [...docWindows.keys()].find(isEmpty)
+}
+
+/** Open files picked or dropped together: the first here, the others in tabs, or windows off Windows. */
+function openFiles(doc: WebContents, paths: string[]): void {
+  // Among several, only what Muni can open: a folder's worth may hold anything.
+  const known = paths.filter((path) => OPEN_EXT.test(path))
+  const [first, ...rest] = known.length ? known : paths.slice(0, 1)
+  if (!first) return
+  void navigation.get(doc.id)?.open(resolve(first))
+  const win = docWindows.get(doc)
+  for (const path of rest)
+    if (TABBED && win) addSleepingTab(win, resolve(path))
+    else createWindow(resolve(path))
 }
 
 /** Open a file coming from the OS (Finder / Explorer / CLI): a window per document on macOS, a tab on Windows. */
@@ -607,18 +641,16 @@ app.on('open-file', (event, path) => {
 })
 
 // Windows / Linux: file passed as launch argument
-const argvPath = process.argv.slice(1).find((a) => OPEN_EXT.test(a))
-if (argvPath) pendingOpenPaths.push(argvPath)
+pendingOpenPaths.push(...process.argv.slice(1).filter((a) => OPEN_EXT.test(a)))
 
 // single instance — route a 2nd launch's file into this process
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', (_e, argv) => {
-    const p = argv.slice(1).find((a) => OPEN_EXT.test(a))
-    if (p) {
-      openExternalFile(p)
-    } else {
+    const files = argv.slice(1).filter((a) => OPEN_EXT.test(a))
+    files.forEach(openExternalFile)
+    if (!files.length) {
       const win = BrowserWindow.getAllWindows().find((win) => !isDocumentOutputWindow(win))
       if (win) {
         if (win.isMinimized()) win.restore()
@@ -647,7 +679,7 @@ function rebuildMenu(): void {
       canOutputDocument,
       requestDocumentOutput,
       navigateDocument,
-      openFileDialog,
+      openFileDialog: (doc) => openFileDialog(doc, openFiles),
       openSettings,
       closeOrHome,
       createWindow,
@@ -697,9 +729,22 @@ app.whenReady().then(() => {
     callback({ cancel: !/^(file|data|blob|about):/i.test(details.url) })
   })
 
-  const [firstPath, ...restPaths] = pendingOpenPaths.splice(0)
-  createWindow(firstPath)
-  restPaths.forEach(openExternalFile)
+  const launched = pendingOpenPaths.splice(0)
+  if (TABBED) {
+    const store = new OpenTabs(join(app.getPath('userData'), 'open-tabs.json'))
+    const last = store.read()
+    const files = [...new Set([...last.paths, ...launched.map((path) => resolve(path))])]
+    const active = launched.length ? files.indexOf(resolve(launched.at(-1)!)) : last.active
+    const win = docWindows.get(createWindow(files[active]))
+    if (win)
+      files.forEach((path, index) => {
+        if (index !== active) addSleepingTab(win, path, index)
+      })
+    openTabs = store
+  } else {
+    createWindow(launched[0])
+    launched.slice(1).forEach(openExternalFile)
+  }
 
   // The renderer calls this once its IPC listeners are attached; anything
   // queued for that window (Finder / CLI launch) goes out now.
@@ -723,6 +768,20 @@ app.whenReady().then(() => {
     if (doc && typeof p === 'string') await navigation.get(doc.id)?.open(resolve(p))
   })
 
+  ipcMain.on('files:open', (e, paths: unknown) => {
+    const doc = senderDoc(e)
+    if (doc && Array.isArray(paths))
+      openFiles(
+        doc,
+        paths.filter((path) => typeof path === 'string' && path)
+      )
+  })
+  ipcMain.on('pdf:password', (e, path: unknown, password: unknown) => {
+    const doc = senderDoc(e)
+    if (doc && typeof path === 'string' && openDocs.get(doc.id) === path)
+      if (typeof password === 'string') pdfPasswords.set(path, password)
+  })
+
   ipcMain.handle('document:open-link', (e, href: unknown) => {
     const doc = senderDoc(e)
     if (!doc || typeof href !== 'string') return
@@ -736,7 +795,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('dialog:open', async (e) => {
     const doc = senderDoc(e)
-    if (doc) await openFileDialog(doc)
+    if (doc) await openFileDialog(doc, openFiles)
   })
 
   ipcMain.on('window:grow', (e) => {

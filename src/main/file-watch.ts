@@ -6,6 +6,7 @@ import { asMarkdown } from './document-links'
 import { openDocs, PAGE_EXT, PDF_EXT, watchers } from './docs'
 import { reloadPage } from './html-pages'
 import { isCompletePdf } from './pdf-file'
+import { readText } from './text-file'
 
 /** How long a deleted file may stay gone before the reader is told (save-by-rename comes back). */
 const MISSING_GRACE_MS = 1500
@@ -39,7 +40,7 @@ export function watchFile(doc: WebContents, filePath: string): void {
           doc.send('file:changed-pdf', { path: filePath, data })
         return
       }
-      const content = await readFile(filePath, 'utf-8')
+      const content = await readText(filePath)
       if (!doc.isDestroyed())
         doc.send('file:changed', { path: filePath, content: asMarkdown(filePath, content) })
     } catch {

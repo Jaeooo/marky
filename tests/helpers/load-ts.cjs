@@ -19,6 +19,7 @@ module.exports = function loadTs(path, overrides = {}, globals = {}) {
       console,
       setTimeout,
       clearTimeout,
+      TextDecoder,
       ...globals,
       require: (name) =>
         overrides[name] ??

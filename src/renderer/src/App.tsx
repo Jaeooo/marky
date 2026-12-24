@@ -68,6 +68,7 @@ interface OpenPdf {
   path: string
   data: Uint8Array
   position?: ReadingPosition
+  password?: string
 }
 
 interface OpenHtml {
@@ -458,9 +459,7 @@ export default function App(): JSX.Element {
   const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setDragging(false)
-    const dropped = e.dataTransfer.files[0]
-    const path = dropped && window.marky.pathForFile(dropped)
-    if (path) void window.marky.openPath(path)
+    window.marky.openFiles([...e.dataTransfer.files].map((file) => window.marky.pathForFile(file)))
   }, [])
 
   const hasDocument = Boolean(file || pdf || html)
@@ -864,6 +863,7 @@ export default function App(): JSX.Element {
                   data={pdf.data}
                   path={pdf.path}
                   initialPosition={pdf.position}
+                  savedPassword={pdf.password}
                   zoom={zoom}
                   spread={pdfSpread}
                   onSpreadChange={changeSpread}

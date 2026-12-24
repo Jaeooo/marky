@@ -32,6 +32,8 @@ import { errorText } from './error-text'
 import { watchFile } from './file-watch'
 import { guestRestores } from './html-pages'
 import { addRecent, readingPositions } from './library'
+import { pdfPasswords } from './pdf-file'
+import { readText } from './text-file'
 import { growWindow } from './window-frame'
 
 // Reading a file and handing it to its document renderer.
@@ -72,7 +74,8 @@ export async function loadFile(
       doc.send('file:opened-pdf', {
         path: filePath,
         data,
-        position
+        position,
+        password: pdfPasswords.get(filePath)
       })
       watchFile(doc, filePath)
       addRecent(filePath)
@@ -112,7 +115,7 @@ export async function loadFile(
       return { position }
     }
 
-    const content = asMarkdown(filePath, await readFile(filePath, 'utf-8'))
+    const content = asMarkdown(filePath, await readText(filePath))
     if (!isCurrent() || doc.isDestroyed()) return null
     const position = target.position ??
       readingPositions.get(filePath) ?? {
@@ -148,11 +151,14 @@ function openErrorText(err: unknown, path: string): string {
   return `${reason}\n\n${path}`
 }
 
-export async function openFileDialog(doc: WebContents): Promise<void> {
+export async function openFileDialog(
+  doc: WebContents,
+  open: (doc: WebContents, paths: string[]) => void
+): Promise<void> {
   const win = docWindows.get(doc)
   if (!win) return
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    properties: ['openFile'],
+    properties: ['openFile', 'multiSelections'],
     // The first filter is the one the dialog starts with: show every openable document.
     filters: [
       { name: t('dialog.filters.documents'), extensions: OPEN_EXTENSIONS },
@@ -165,5 +171,5 @@ export async function openFileDialog(doc: WebContents): Promise<void> {
       { name: t('dialog.filters.all'), extensions: ['*'] }
     ]
   })
-  if (!canceled && filePaths[0]) await navigation.get(doc.id)?.open(resolve(filePaths[0]))
+  if (!canceled) open(doc, filePaths)
 }

@@ -70,7 +70,7 @@ function setup({ save, printReason = '', writeError } = {}) {
       'fs/promises': {
         readFile: async (path) => {
           calls.reads.push(path)
-          return '# Output snapshot'
+          return Buffer.from('# Output snapshot')
         },
         writeFile: async (path, data) => {
           if (writeError) throw new Error(writeError)

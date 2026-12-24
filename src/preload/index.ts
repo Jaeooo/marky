@@ -34,6 +34,8 @@ export interface PdfPayload {
   path: string
   data: Uint8Array
   position?: ReadingPosition
+  /** The one that opened this file earlier. */
+  password?: string
 }
 
 export interface HtmlPayload {
@@ -126,6 +128,11 @@ const api = {
   /** Ask main to open a path (any supported type) into this window. */
   openPath: (path: string): Promise<void> => ipcRenderer.invoke('file:open', path),
   /** Disk path of a dropped file; Electron 32 removed `File.path`. Empty when not on disk. */
+  /** Opens files dropped together: the first here, the others in tabs. */
+  openFiles: (paths: string[]): void => ipcRenderer.send('files:open', paths),
+  /** Remembers what opened a protected PDF, until Muni closes. */
+  reportPdfPassword: (path: string, password: string): void =>
+    ipcRenderer.send('pdf:password', path, password),
   pathForFile: (file: File): string => webUtils.getPathForFile(file),
   openDocumentLink: (href: string): Promise<void> => ipcRenderer.invoke('document:open-link', href),
   navigateDocument: (direction: NavigationDirection): Promise<void> =>

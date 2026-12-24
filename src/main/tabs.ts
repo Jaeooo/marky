@@ -19,8 +19,10 @@ interface TabStrip {
 /** What this module needs from the rest of the main process. */
 export interface TabHost {
   webPreferences: (settingsTab: boolean) => WebPreferences
-  /** Wire a new tab's renderer up as a document and load the app into it. */
+  /** Wire a new tab's renderer up as a document. */
   startDoc: (doc: WebContents, win: BrowserWindow, filePath?: string) => void
+  /** Load the app into a tab's renderer. */
+  load: (doc: WebContents) => void
   windowOf: (doc: WebContents) => BrowserWindow | undefined
   focusedDoc: () => WebContents | undefined
   /** What the tab bar shows for one tab. */
@@ -33,6 +35,8 @@ export interface TabHost {
   }
   /** The active tab changed: menus that follow the document need a refresh. */
   activated: () => void
+  /** Tabs were opened, closed or given another document. */
+  changed: () => void
 }
 
 let host: TabHost
@@ -63,6 +67,21 @@ export function activeTab(win: BrowserWindow): WebContents | undefined {
   return strips.get(win.id)?.active.webContents
 }
 
+/** Tabs not opened yet since they were added: their app loads when they first show. */
+const asleep = new WeakSet<WebContents>()
+
+/** Add a tab behind the active one. It costs next to nothing until it is opened. */
+export function addSleepingTab(win: BrowserWindow, filePath: string, index?: number): void {
+  const strip = strips.get(win.id)
+  if (!strip) return
+  const view = new WebContentsView({ webPreferences: host.webPreferences(false) })
+  view.setBackgroundColor('#00000000')
+  strip.views.splice(index ?? strip.views.length, 0, view)
+  asleep.add(view.webContents)
+  host.startDoc(view.webContents, win, filePath)
+  syncTabs(win)
+}
+
 export function addTab(win: BrowserWindow, filePath?: string, settingsTab = false): WebContents {
   const view = new WebContentsView({ webPreferences: host.webPreferences(settingsTab) })
   view.setBackgroundColor('#00000000')
@@ -71,6 +90,7 @@ export function addTab(win: BrowserWindow, filePath?: string, settingsTab = fals
   else strips.set(win.id, { views: [view], active: view })
   win.contentView.addChildView(view)
   host.startDoc(view.webContents, win, filePath)
+  host.load(view.webContents)
   activateTab(view.webContents)
   return view.webContents
 }
@@ -87,6 +107,7 @@ function tabOf(
 export function activateTab(doc: WebContents): void {
   const tab = tabOf(doc)
   if (!tab) return
+  if (asleep.delete(doc)) host.load(doc)
   tab.strip.active = tab.strip.views[tab.index]
   // Only the active tab stays attached to the window.
   for (const view of tab.strip.views)
@@ -164,6 +185,7 @@ export function syncTabs(win: BrowserWindow | undefined): void {
     maximized: win.isMaximized(),
     ...host.activeInfo(active)
   })
+  host.changed()
 }
 
 /** The window whose tab bar sent an IPC message. */
