@@ -1,8 +1,9 @@
 import type { WebContents } from 'electron'
+import { firstLines, normalizeCover } from '../shared/cover'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import { CONVERT_EXT } from './document-links'
 import { documentViews, navigation, openDocs, PAGE_EXT } from './docs'
-import { readingPositions, syncBookmarkHere } from './library'
+import { readingPositions, saveCover, syncBookmarkHere } from './library'
 
 /**
  * Pages in the webview run no script of their own, so main keeps their reading position:
@@ -40,7 +41,7 @@ export function followGuestScroll(doc: WebContents, guest: WebContents): void {
     const path = openDocs.get(id)
     if (!path || !PAGE_EXT.test(path) || guest.isDestroyed() || doc.isDestroyed()) return
     const value = await run(
-      '[document.scrollingElement?.scrollTop ?? 0, document.scrollingElement?.scrollLeft ?? 0]'
+      '(({ scrollTop = 0, scrollLeft = 0, scrollHeight = 0, clientHeight = 0 }) => [scrollTop, scrollLeft, scrollHeight - clientHeight])(document.scrollingElement ?? {})'
     ).catch(() => null)
     if (!Array.isArray(value) || openDocs.get(id) !== path) return
     const key = value.join(',')
@@ -49,14 +50,22 @@ export function followGuestScroll(doc: WebContents, guest: WebContents): void {
     const position = normalizeReadingPosition({
       zoom: documentViews.get(id)?.zoom ?? 1,
       scrollTop: value[0],
-      scrollLeft: value[1]
+      scrollLeft: value[1],
+      end: value[2] > 0 ? value[2] : undefined
     })
     if (!position) return
     readingPositions.set(path, position)
     navigation.get(id)?.updatePosition(path, position)
     syncBookmarkHere(doc)
   }
+  const cover = async (): Promise<void> => {
+    const path = openDocs.get(id)
+    if (!path || !PAGE_EXT.test(path)) return
+    const lines = normalizeCover(await run(`(${firstLines})(document)`).catch(() => null))
+    if (lines && openDocs.get(id) === path) void saveCover(path, lines)
+  }
   guest.on('did-finish-load', () => {
+    void cover()
     const position = guestRestores.get(id)
     guestRestores.delete(id)
     const restored = position

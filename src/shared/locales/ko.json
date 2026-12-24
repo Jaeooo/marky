@@ -84,6 +84,8 @@
     "pinEntry": "{{name}} 고정",
     "unpinEntry": "{{name}} 고정 해제",
     "removeEntry": "{{name}} 목록에서 제거",
+    "pageOf": "{{page}} / {{pages}}쪽",
+    "percentRead": "{{percent}}% 읽음",
     "justNow": "방금",
     "minutesAgo_other": "{{count}}분 전",
     "hoursAgo_other": "{{count}}시간 전",

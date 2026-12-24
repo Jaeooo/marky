@@ -7,6 +7,7 @@ import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { keepSelectionSteady } from '../pdf/steady-selection'
+import { usePdfCover } from '../covers/draw-cover'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { pageViewport } from '../pdf/viewport'
 import { cropper } from '../pdf/crop'
@@ -147,9 +148,9 @@ export default function PdfView({
   shownRef.current = { doc, pageNum, zoom }
   const savePosition = useCallback(
     (position: ReadingPosition) => {
-      window.marky.saveReadingPosition(path, { ...position, page: pageNum })
+      window.marky.saveReadingPosition(path, { ...position, page: pageNum, end: doc?.numPages })
     },
-    [path, pageNum]
+    [path, pageNum, doc]
   )
 
   // In a spread the left page is the odd one; pageNum may be either (search lands on the right).
@@ -488,6 +489,7 @@ export default function PdfView({
   const onPage = useCallback((page: number) => setPageNum(page), [])
 
   useEffect(keepSelectionSteady, [])
+  usePdfCover(doc, path, scrollRef)
 
   // Left and right arrows turn the page, unless a field has the keys or a zoomed page
   // scrolls sideways. Alt+arrows stay with back and forward. Page by page, PageUp and

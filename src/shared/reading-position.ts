@@ -5,6 +5,8 @@ export interface ReadingPosition {
   scrollTop: number
   scrollLeft: number
   page?: number
+  /** The document's last page, or for text the largest scrollTop; unknown when it all fits. */
+  end?: number
 }
 
 export function normalizeReadingPosition(value: unknown): ReadingPosition | null {
@@ -18,14 +20,16 @@ export function normalizeReadingPosition(value: unknown): ReadingPosition | null
     typeof saved.scrollLeft !== 'number' ||
     !Number.isFinite(saved.scrollLeft) ||
     saved.scrollLeft < 0 ||
-    (saved.page !== undefined && (!Number.isSafeInteger(saved.page) || saved.page < 1))
+    (saved.page !== undefined && (!Number.isSafeInteger(saved.page) || saved.page < 1)) ||
+    (saved.end !== undefined && !(Number.isFinite(saved.end) && saved.end > 0))
   )
     return null
   return {
     zoom: saved.zoom!,
     scrollTop: Math.min(saved.scrollTop, 1e9),
     scrollLeft: Math.min(saved.scrollLeft, 1e9),
-    ...(saved.page === undefined ? {} : { page: saved.page })
+    ...(saved.page === undefined ? {} : { page: saved.page }),
+    ...(saved.end === undefined ? {} : { end: saved.end })
   }
 }
 
