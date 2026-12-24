@@ -190,3 +190,21 @@ test('a prompt carries the place, the selection and only the messages the model 
       '[On screen now: page 3]\n\n<selection>\n한계편익\n</selection>\n설명해줘'
   )
 })
+
+test("a question about what is on screen carries those pages' text", () => {
+  const { screenText } = loadTs(
+    resolve('src/main/agent.ts'),
+    { ...stubs, './document-text': { documentText: async () => '' } },
+    { process }
+  )
+  const text = '\n[Page 1]\n하나\n[Page 2]\n둘\n[Page 3]\n셋'
+  assert.equal(screenText({ text: '이 쪽 요약해줘' }, text, [2]), '[Page 2]\n둘')
+  assert.equal(
+    screenText({ text: 'What does this page say?' }, text, [1, 2]),
+    '[Page 1]\n하나\n\n[Page 2]\n둘'
+  )
+  assert.equal(screenText({ text: '전체를 요약해줘' }, text, [2]), '')
+  // The selection is what "here" means then.
+  assert.equal(screenText({ text: '이 부분 설명', quote: '둘' }, text, [2]), '')
+  assert.equal(screenText({ text: '이 쪽 요약해줘' }, text, []), '')
+})

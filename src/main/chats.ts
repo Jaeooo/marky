@@ -8,6 +8,8 @@ export interface Chat extends AgentChat {
   /** Claude Code's session, when `started`: it remembers the messages so far by itself. */
   sessionId: string
   started: boolean
+  /** Codex's session that knows the messages so far, and a hash of the document text it was sent. */
+  codex?: { id: string; document: string }
 }
 
 const newChat = (): Chat => ({
