@@ -263,20 +263,10 @@ export default function TabBar(): JSX.Element {
           >
             <SettingsIcon />
           </IconButton>
-          {/* Last, beside the panel it opens, as the sidebar's button is on the left. */}
-          {!home && (
-            <IconButton
-              label={t('menu.toggleAgent')}
-              title={`${t('menu.toggleAgent')} (${formatShortcut(SHORTCUTS.agent, false)})`}
-              onClick={() => window.marky.tabCommand('agent')}
-            >
-              <SidebarIcon className="-scale-x-100" />
-            </IconButton>
-          )}
         </div>
       </div>
 
-      {/* Window controls, over the agent panel when it is open. */}
+      {/* The agent panel's button and the window controls, over the panel when it is open. */}
       <div ref={rightRef} className="flex shrink-0 items-stretch justify-end" data-titlebar>
         {/* The agent panel's conversation title, in the top row above the panel. Out of the
             column's sizing (zero width, it takes only the room left of the window controls
@@ -288,6 +278,19 @@ export default function TabBar(): JSX.Element {
         >
           <ChatTitle title={state?.chatTitle ?? ''} style={noDrag} />
         </div>
+        {/* In the panel's row when it is open; the same spot either way, so one place opens
+            and closes it. */}
+        {!home && (
+          <div className="flex shrink-0 items-center pr-1" style={noDrag}>
+            <IconButton
+              label={t('menu.toggleAgent')}
+              title={`${t('menu.toggleAgent')} (${formatShortcut(SHORTCUTS.agent, false)})`}
+              onClick={() => window.marky.tabCommand('agent')}
+            >
+              <SidebarIcon className="-scale-x-100" />
+            </IconButton>
+          </div>
+        )}
         <div className="flex shrink-0 items-stretch" style={noDrag}>
           <WindowControls
             maximized={Boolean(state?.maximized)}
