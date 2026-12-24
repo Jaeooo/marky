@@ -51,8 +51,12 @@
   transform-origin: 0 0;
 }
 
-.pdf-text-layer > :not(.markedContent),
-.pdf-text-layer .markedContent span:not(.markedContent) {
+/* A line has no box of its own: see groupLines in pdf/render-page.ts. */
+.pdf-text-line {
+  display: contents;
+}
+
+.pdf-text-layer span:not(.markedContent) {
   z-index: 1;
 }
 

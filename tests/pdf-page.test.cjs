@@ -40,6 +40,8 @@ function setup({ ratio = 2, rotation = 0, contentPromise } = {}) {
             element.style[key] = value
           }
         },
+        children: [],
+        replaceChildren: () => {},
         remove: () => {
           container.children = container.children.filter((child) => child !== element)
         }

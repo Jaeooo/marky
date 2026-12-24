@@ -4,6 +4,26 @@ import { inReadingOrder } from '../../../shared/reading-order'
 /** pdf.js's own viewer caps a page canvas at 2^25 pixels; so does Muni. */
 const MAX_CANVAS_PIXELS = 2 ** 25
 
+/**
+ * One element for each line. The document styles have rules for "what follows", so a change
+ * among a page's pieces restyles all pieces after it, 50ms on a dense page; this keeps it to
+ * a line. steady-selection.ts makes such a change at every step of a drag.
+ */
+function groupLines(root: HTMLElement): void {
+  const lines: HTMLElement[] = []
+  let line: HTMLElement | undefined
+  for (const piece of [...root.children]) {
+    if (!line) {
+      line = document.createElement('div')
+      line.className = 'pdf-text-line'
+      lines.push(line)
+    }
+    line.append(piece)
+    if (piece.nodeName === 'BR') line = undefined
+  }
+  root.replaceChildren(...lines)
+}
+
 /** Canvas pixels and selectable text share one CSS viewport, including rotation. */
 export function renderPdfPage(
   page: PDFPageProxy,
@@ -58,6 +78,7 @@ export function renderPdfPage(
       viewport
     })
     await textLayer.render()
+    if (!cancelled) groupLines(textRoot)
   })()
   return {
     promise: Promise.all([canvasTask.promise, textPromise]).then(() =>

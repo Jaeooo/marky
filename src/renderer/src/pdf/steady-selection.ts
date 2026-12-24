@@ -6,24 +6,60 @@ interface Place {
   side?: 'before' | 'after'
 }
 
-/** The text a blank point of a page stands for: that of the closest line. */
-function nearestText(layer: Element, x: number, y: number): Place | undefined {
-  let best: { piece: Element; rect: DOMRect; dx: number; dy: number } | undefined
+interface Box {
+  piece: Element
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+/** Where each piece of a page's text is on the page. */
+function measure(layer: Element): Box[] {
+  const origin = layer.getBoundingClientRect()
+  const boxes: Box[] = []
   for (const piece of layer.querySelectorAll('span')) {
     if (!piece.textContent?.trim()) continue
-    const rect = piece.getBoundingClientRect()
-    const dx = Math.max(rect.left - x, x - rect.right, 0)
-    const dy = Math.max(rect.top - y, y - rect.bottom, 0)
+    const { left, right, top, bottom } = piece.getBoundingClientRect()
+    boxes.push({
+      piece,
+      left: left - origin.left,
+      right: right - origin.left,
+      top: top - origin.top,
+      bottom: bottom - origin.top
+    })
+  }
+  return boxes
+}
+
+/** Measured once in a drag; a page drawn again has a new layer. */
+let measured = new WeakMap<Element, Box[]>()
+
+type Mouse = Pick<PointerEvent, 'target' | 'clientX' | 'clientY'>
+
+/** The text a blank point of a page stands for: that of the closest line. */
+function nearestText(layer: Element, x: number, y: number): Place | undefined {
+  let boxes = measured.get(layer)
+  if (!boxes) measured.set(layer, (boxes = measure(layer)))
+  const origin = layer.getBoundingClientRect()
+  const px = x - origin.left
+  const py = y - origin.top
+  let best: { box: Box; dx: number; dy: number } | undefined
+  for (const box of boxes) {
+    const dx = Math.max(box.left - px, px - box.right, 0)
+    const dy = Math.max(box.top - py, py - box.bottom, 0)
     // The line first, then the place in it. Pieces of one line differ a little in height.
-    if (!best || dy < best.dy - 2 || (dy <= best.dy + 2 && dx < best.dx))
-      best = { piece, rect, dx, dy }
+    if (!best || dy < best.dy - 2 || (dy <= best.dy + 2 && dx < best.dx)) best = { box, dx, dy }
   }
   if (!best) return
-  const { piece, rect, dx, dy } = best
-  if (dx > 0) return { piece, side: x < rect.left ? 'before' : 'after' }
-  if (dy <= rect.height) return { piece }
+  const { box, dx, dy } = best
+  const { piece } = box
+  const height = box.bottom - box.top
+  if (dx > 0) return { piece, side: px < box.left ? 'before' : 'after' }
+  if (dy <= height) return { piece }
   // Well above or below: all of that line.
-  const below = y > rect.bottom
+  const below = py > box.bottom
+  const rect = piece.getBoundingClientRect()
   let edge = piece
   let edgeRect = rect
   for (;;) {
@@ -62,7 +98,7 @@ function nearestPage(x: number, y: number): Element | undefined {
 }
 
 /** The mouse is on the desk around the pages, and not on its scroll bars. */
-function onDesk({ target, clientX, clientY }: PointerEvent): boolean {
+function onDesk({ target, clientX, clientY }: Mouse): boolean {
   const desk = target instanceof Element && target.closest('[data-scroller]')
   const dot = target instanceof HTMLElement && target.matches(`.${SHEET}[style]`)
   if (!desk || (!dot && (target as Element).closest('.pdf-text-layer, button, a, input')))
@@ -84,7 +120,7 @@ export function keepSelectionSteady(): () => void {
   let down = false
   /** Where a drag from blank paper begins. */
   let anchor: { node: Node; offset: number } | undefined
-  let moved = false
+  let moved: Mouse | undefined
   let onBlank = false
   /** The mouse, while it is around the pages. */
   let desk: { x: number; y: number } | undefined
@@ -96,13 +132,17 @@ export function keepSelectionSteady(): () => void {
     if (!sheet) {
       sheet = document.createElement('div')
       sheet.className = SHEET
-      layer.append(sheet)
+      // On the side the drag comes from, so a page scrolled under the mouse is not all taken.
+      const from = document.getSelection()?.anchorNode
+      const after = from && layer.compareDocumentPosition(from) === Node.DOCUMENT_POSITION_PRECEDING
+      if (after) layer.prepend(sheet)
+      else layer.append(sheet)
       sheets.set(layer, sheet)
     }
     return sheet
   }
   /** The page whose blank paper the mouse is on. */
-  const blankOf = ({ target }: PointerEvent): Element | null =>
+  const blankOf = ({ target }: Mouse): Element | null =>
     target instanceof Element && target.matches(`.pdf-text-layer, .${SHEET}`)
       ? target.closest('.pdf-text-layer')
       : null
@@ -127,9 +167,9 @@ export function keepSelectionSteady(): () => void {
     // After this press: a press on the sheet itself begins no selection.
     setTimeout(() => down && sheetOf(layer))
   }
-  const move = (event: PointerEvent): void => {
+  const move = (event: Mouse): void => {
     if (!down) return
-    moved = true
+    moved = event
     onBlank = false
     desk = onDesk(event) ? { x: event.clientX, y: event.clientY } : undefined
     dot()
@@ -140,7 +180,9 @@ export function keepSelectionSteady(): () => void {
     put(sheetOf(layer), place.piece, place.side)
   }
   const stop = (): void => {
-    down = moved = onBlank = begun = false
+    down = onBlank = begun = false
+    moved = undefined
+    measured = new WeakMap()
     anchor = desk = undefined
     dot()
     for (const sheet of sheets.values()) sheet.remove()
@@ -151,16 +193,17 @@ export function keepSelectionSteady(): () => void {
    * at the edges. So a dot of the sheet stays under a mouse that is around the pages.
    */
   const dot = (): void => {
+    const page = desk && nearestPage(desk.x, desk.y)
     for (const [layer, sheet] of sheets) {
+      if (layer === page || !sheet.hasAttribute('style')) continue
       sheet.removeAttribute('style')
       ;(layer as HTMLElement).style.overflow = ''
     }
-    const layer = desk && nearestPage(desk.x, desk.y)
-    const place = desk && layer && nearestText(layer, desk.x, desk.y)
-    if (!desk || !layer || !place) return
-    const sheet = sheetOf(layer)
-    const { left, top } = layer.getBoundingClientRect()
-    ;(layer as HTMLElement).style.overflow = 'visible'
+    const place = desk && page && nearestText(page, desk.x, desk.y)
+    if (!desk || !page || !place) return
+    const sheet = sheetOf(page)
+    const { left, top } = page.getBoundingClientRect()
+    ;(page as HTMLElement).style.overflow = 'visible'
     sheet.style.inset = `${desk.y - top - 2}px auto auto ${desk.x - left - 2}px`
     sheet.style.width = sheet.style.height = '4px'
     put(sheet, place.piece, place.side ?? 'after')
@@ -208,7 +251,10 @@ export function keepSelectionSteady(): () => void {
   document.addEventListener('pointermove', move)
   document.addEventListener('mousemove', drag)
   const scrolled = (): void => {
-    if (desk) dot()
+    // The pages move under a mouse that stays.
+    if (!moved) return
+    const { clientX, clientY } = moved
+    move({ target: document.elementFromPoint(clientX, clientY), clientX, clientY })
   }
   document.addEventListener('scroll', scrolled, true)
   document.addEventListener('pointerup', stop)
