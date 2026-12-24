@@ -479,7 +479,7 @@ export default function App(): JSX.Element {
   const pdfNavRef = useRef<{ pages: Map<string, number>; go: (page: number) => void } | null>(null)
   const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: (page: number) => void) => {
     pdfNavRef.current = { pages: new Map(items.map((item) => [item.id, item.page])), go }
-    setHeadings(items.map(({ id, text, level }) => ({ id, text, level })))
+    setHeadings(items.map(({ page: _, ...heading }) => heading))
   }, [])
   const scrollToHeading = useCallback((id: string) => {
     const page = pdfNavRef.current?.pages.get(id)

@@ -24,8 +24,7 @@ export default function TreeGuides({ continues }: { continues: boolean[] }): JSX
  * For a flat list of levels (a table of contents): for each row, whether the branch at each
  * level below the top goes on, i.e. a later row at that level follows before the branch closes.
  */
-export function outlineGuides(levels: number[]): boolean[][] {
-  const top = Math.min(...levels)
+export function outlineGuides(levels: number[], top = Math.min(...levels)): boolean[][] {
   const depths = levels.map((level) => level - top)
   return depths.map((depth, row) =>
     Array.from({ length: depth }, (_, column) => {

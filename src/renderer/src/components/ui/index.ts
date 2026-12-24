@@ -13,6 +13,8 @@ export {
   FolderIcon,
   HighlightIcon,
   OutlineIcon,
+  FoldAllIcon,
+  UnfoldAllIcon,
   PagesIcon,
   RefreshIcon,
   ChevronLeftIcon,
