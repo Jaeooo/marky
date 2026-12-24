@@ -16,7 +16,7 @@ import AgentTokens from './AgentTokens'
 import ChatTitle from './ChatTitle'
 import { IconButton, Menu, tooltipProps } from './ui'
 import { Select } from './ui/Controls'
-import { CloseIcon, FolderIcon, SendIcon, StopIcon } from './ui/Icons'
+import { CloseIcon, FolderIcon, RegionIcon, SendIcon, StopIcon } from './ui/Icons'
 
 /** "Today 2:56 AM"; the date instead of "today" for an older conversation. */
 function when(time: number, language: string): string {
@@ -37,8 +37,29 @@ function Quote({ text }: { text: string }): JSX.Element {
   )
 }
 
+const isMac = navigator.platform.startsWith('Mac')
+
 const ROUND_BUTTON =
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-canvas outline-none transition-opacity enabled:hover:opacity-85 focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-30'
+
+/** What a question is about: a marked part of a page, a passage, or a whole page. */
+function Subject({ text, page, thumb }: AgentSubject): JSX.Element | null {
+  const { t } = useTranslation()
+  const label = page && t('agent.page', { page })
+  if (thumb)
+    return (
+      <figure className="min-w-0 flex-1">
+        <img
+          src={thumb}
+          alt={t('agent.regionOf', { page })}
+          className="max-h-32 max-w-full rounded-field border border-control-line/50"
+        />
+        <figcaption className="pt-1 text-ui-caption text-muted">{label}</figcaption>
+      </figure>
+    )
+  const quote = text ?? label
+  return quote ? <Quote text={quote} /> : null
+}
 
 interface Props {
   /** What was picked in the document to ask about; a new object each time. */
@@ -50,6 +71,8 @@ interface Props {
   folder: string | null
   /** Jumps to a PDF page an answer cites. */
   onPage?: (page: number) => void
+  /** Starts marking a part of a PDF page to ask about. */
+  onPickRegion?: () => void
 }
 
 /**
@@ -57,7 +80,14 @@ interface Props {
  * own Claude Code or Codex, run by main with their existing sign-in. Main keeps one
  * conversation per document; App mounts a new panel for each document.
  */
-function AgentPanel({ subject, onSubjectDone, section, folder, onPage }: Props): JSX.Element {
+function AgentPanel({
+  subject,
+  onSubjectDone,
+  section,
+  folder,
+  onPage,
+  onPickRegion
+}: Props): JSX.Element {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState('')
   const [models, setModels] = useState<AgentModel[]>([])
@@ -181,7 +211,14 @@ function AgentPanel({ subject, onSubjectDone, section, folder, onPage }: Props):
     setPendingId(id)
     setMessages([
       ...messages,
-      { role: 'user', text: question, quote: subject?.text, page: subject?.page, askedAt: now },
+      {
+        role: 'user',
+        text: question,
+        quote: subject?.text,
+        page: subject?.page,
+        thumb: subject?.thumb,
+        askedAt: now
+      },
       {
         role: 'assistant',
         text: '',
@@ -197,6 +234,8 @@ function AgentPanel({ subject, onSubjectDone, section, folder, onPage }: Props):
       question,
       quote: subject?.text,
       page: subject?.page,
+      image: subject?.image,
+      thumb: subject?.thumb,
       section: section(),
       folder: scope
     })
@@ -270,8 +309,7 @@ function AgentPanel({ subject, onSubjectDone, section, folder, onPage }: Props):
               key={i}
               className="flex max-w-[85%] flex-col gap-2 self-end rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-sm text-ink"
             >
-              {message.quote && <Quote text={message.quote} />}
-              {message.page && <Quote text={t('agent.page', { page: message.page })} />}
+              <Subject text={message.quote} page={message.page} thumb={message.thumb} />
               <p className="whitespace-pre-wrap break-words">{message.text}</p>
             </div>
           ) : (
@@ -290,7 +328,7 @@ function AgentPanel({ subject, onSubjectDone, section, folder, onPage }: Props):
         {subject && (
           <div className="flex flex-col gap-2 px-1 pt-1">
             <div className="flex items-start gap-1">
-              <Quote text={subject.text ?? t('agent.page', { page: subject.page })} />
+              <Subject {...subject} />
               <IconButton size="sm" label={t('agent.removeQuote')} onClick={onSubjectDone}>
                 <CloseIcon />
               </IconButton>
@@ -357,6 +395,15 @@ function AgentPanel({ subject, onSubjectDone, section, folder, onPage }: Props):
               onClick={() => setSearchFolder(!searchFolder)}
             >
               <FolderIcon />
+            </IconButton>
+          )}
+          {onPickRegion && (
+            <IconButton
+              label={t('agent.pickRegion')}
+              title={t('agent.pickRegionHint', { key: isMac ? '⌥' : 'Alt' })}
+              onClick={onPickRegion}
+            >
+              <RegionIcon />
             </IconButton>
           )}
           <span className="flex-1" />

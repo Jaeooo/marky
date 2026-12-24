@@ -266,6 +266,21 @@ export function SendIcon(props: IconProps): JSX.Element {
   )
 }
 
+/** A dashed frame with a pointer's cross: marking a part of a page. */
+export function RegionIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M2.75 5.5V4c0-.7.55-1.25 1.25-1.25h1.5M10.5 2.75H12c.7 0 1.25.55 1.25 1.25v1.5M13.25 10.5V12c0 .7-.55 1.25-1.25 1.25h-1.5M5.5 13.25H4c-.7 0-1.25-.55-1.25-1.25v-1.5M8 5.75v4.5M5.75 8h4.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function StopIcon(props: IconProps): JSX.Element {
   return (
     <svg

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import DocumentSkeleton from './components/DocumentSkeleton'
 import AgentPanel from './components/AgentPanel'
 import type { AgentSubject } from '../../shared/agent'
+import RegionPicker from './components/RegionPicker'
 import ResizeEdge from './components/ResizeEdge'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
@@ -515,6 +516,11 @@ export default function App(): JSX.Element {
       }),
     [changeAgentOpen]
   )
+  // Marking a part of a PDF page to ask about, from the panel's button; Alt+drag needs no button.
+  const [pickingRegion, setPickingRegion] = useState(false)
+  const pickRegion = useCallback(() => setPickingRegion(true), [])
+  const stopPickingRegion = useCallback(() => setPickingRegion(false), [])
+  useEffect(() => stopPickingRegion, [pdf?.path, stopPickingRegion])
   const goToPdfPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
   const railTabs = sidebarTabs(folder, headings)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
@@ -905,6 +911,17 @@ export default function App(): JSX.Element {
               )}
             </Suspense>
 
+            {pdf && !settingsOpen && (
+              <RegionPicker
+                armed={pickingRegion}
+                onDisarm={stopPickingRegion}
+                onPick={(subject) => {
+                  setAgentSubject(subject)
+                  changeAgentOpen(true)
+                }}
+              />
+            )}
+
             {dragging && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-indigo-400 bg-indigo-50/70 text-lg font-medium text-indigo-600 dark:bg-indigo-950/40">
                 {t('viewer.dropHere')}
@@ -934,6 +951,7 @@ export default function App(): JSX.Element {
                 section={currentSection}
                 folder={folder}
                 onPage={pdf ? goToPdfPage : undefined}
+                onPickRegion={pdf ? pickRegion : undefined}
               />
               <ResizeEdge side="right" onDrag={resizeAgent} />
             </div>

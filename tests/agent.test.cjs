@@ -210,3 +210,33 @@ test("a question about what is on screen carries those pages' text", () => {
   // A page picked from the menu goes along whatever the words.
   assert.equal(screenText({ text: '요약해줘', page: 3 }, text, [3]), '[Page 3]\n셋')
 })
+
+test('a picture comes along only as a PNG or JPEG data URL of a bounded size', () => {
+  const { parseAgentRequest } = loadTs(resolve('src/shared/agent.ts'))
+  const image = (value) =>
+    parseAgentRequest({ id: 'a', model: 'codex:', question: '?', image: value })?.image
+  const png = 'data:image/png;base64,'
+  assert.equal(image(`${png}iVBORw0KGgo=`), `${png}iVBORw0KGgo=`)
+  const large = png + 'A'.repeat(4_900_000)
+  assert.equal(image(large), large)
+  for (const bad of [
+    `${png}${'A'.repeat(5_000_000)}`,
+    'data:image/svg+xml;base64,AAAA',
+    'https://example.com/a.png',
+    `${png}AA"AA`,
+    7
+  ])
+    assert.equal(image(bad), undefined)
+})
+
+test('a region is the box between two corners, whichever way it is dragged, within the page', () => {
+  const { boxBetween } = loadTs(resolve('src/renderer/src/pdf/page-region.ts'))
+  const page = { left: 10, top: 20, right: 110, bottom: 220 }
+  const box = { left: 30, top: 40, right: 60, bottom: 90 }
+  assert.deepEqual({ ...boxBetween([30, 40], [60, 90], page) }, box)
+  assert.deepEqual({ ...boxBetween([60, 90], [30, 40], page) }, box)
+  assert.deepEqual(
+    { ...boxBetween([60, 90], [-5, 900], page) },
+    { left: 10, top: 90, right: 60, bottom: 220 }
+  )
+})

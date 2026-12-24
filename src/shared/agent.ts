@@ -16,10 +16,14 @@ export interface AgentStep {
   detail?: string
 }
 
-/** What a question is about, picked in the document: a passage, or a PDF page. */
+/** What a question is about, picked in the document: a passage, a PDF page or a part of one. */
 export interface AgentSubject {
   text?: string
   page?: number
+  /** The part of the page as a picture, a PNG or JPEG data URL; `text` is what it says. */
+  image?: string
+  /** A small copy of it, kept with the conversation. */
+  thumb?: string
 }
 
 export interface AgentQuestion {
@@ -30,6 +34,8 @@ export interface AgentQuestion {
   quote?: string
   /** The PDF page the question is about. */
   page?: number
+  /** The part of that page the question is about, as a small picture. */
+  thumb?: string
 }
 
 /** How much of the model's context window a conversation fills, in tokens. */
@@ -99,6 +105,8 @@ export interface AgentRequest {
   question: string
   quote?: string
   page?: number
+  image?: string
+  thumb?: string
   /** The heading the reader is under. */
   section?: string
   /** Let the model search this folder's documents too (Claude Code only). */
@@ -107,6 +115,14 @@ export interface AgentRequest {
 
 /** Most characters of a selection sent with a question. */
 export const AGENT_QUOTE_LIMIT = 8000
+
+/** A PNG or JPEG data URL no longer than `limit`: it ends up in a file and in the page. */
+const picture = (value: unknown, limit: number): string | undefined =>
+  typeof value === 'string' &&
+  value.length <= limit &&
+  /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(value)
+    ? value
+    : undefined
 
 /** A question from the renderer, or null when it isn't one. */
 export function parseAgentRequest(value: unknown): AgentRequest | null {
@@ -119,13 +135,15 @@ export function parseAgentRequest(value: unknown): AgentRequest | null {
     !request.question.trim()
   )
     return null
-  const { id, model, question, quote, page, section, folder } = request
+  const { id, model, question, quote, page, image, thumb, section, folder } = request
   return {
     id,
     model,
     question,
     quote: typeof quote === 'string' && quote ? quote.slice(0, AGENT_QUOTE_LIMIT) : undefined,
     page: Number.isInteger(page) && page! > 0 ? page : undefined,
+    image: picture(image, 5_000_000),
+    thumb: picture(thumb, 300_000),
     section: typeof section === 'string' && section ? section.slice(0, 200) : undefined,
     folder: typeof folder === 'string' && folder ? folder : undefined
   }

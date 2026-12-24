@@ -359,6 +359,10 @@
       "fiveHours": "Claude 5-hour limit: {{percent}}% left",
       "week": "Claude weekly limit: {{percent}}% left"
     },
-    "page": "Page {{page}}"
+    "page": "Page {{page}}",
+    "pickRegion": "Ask About a Part of the Page",
+    "pickRegionHint": "Ask About a Part of the Page ({{key}}+drag)",
+    "regionHint": "Drag over what you want to ask about · Esc to cancel",
+    "regionOf": "Marked part of page {{page}}"
   }
 }

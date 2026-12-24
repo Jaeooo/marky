@@ -356,6 +356,10 @@
       "fiveHours": "Claude 5시간 한도 {{percent}}% 남음",
       "week": "Claude 주간 한도 {{percent}}% 남음"
     },
-    "page": "{{page}}쪽"
+    "page": "{{page}}쪽",
+    "pickRegion": "영역 골라 질문하기",
+    "pickRegionHint": "영역 골라 질문하기 ({{key}}+드래그)",
+    "regionHint": "물어볼 부분을 끌어서 고르세요 · Esc로 취소",
+    "regionOf": "{{page}}쪽에서 고른 부분"
   }
 }
