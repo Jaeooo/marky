@@ -6,6 +6,7 @@ import RegionPicker from './components/RegionPicker'
 import ResizeEdge from './components/ResizeEdge'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
+import OutputProgressNote from './output/OutputProgressNote'
 import { TooltipHost } from './components/ui'
 import EmptyState from './components/EmptyState'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
@@ -903,6 +904,8 @@ export default function App(): JSX.Element {
               {t('viewer.fileMissing')}
             </p>
           )}
+
+          <OutputProgressNote />
 
           {hasDocument && search.isOpen && (
             <div className="absolute right-3 top-12 z-20 w-[24.5rem] max-w-[calc(100%-24px)]">

@@ -193,9 +193,15 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
         registerAccelerator: false,
         enabled: outputEnabled,
         click: () => output('print')
-      },
-      { label: t('output.exportPdf'), enabled: outputEnabled, click: () => output('pdf') }
+      }
     )
+    // A PDF needs no export.
+    if (!pdf)
+      items.push({
+        label: t('output.exportPdf'),
+        enabled: outputEnabled,
+        click: () => output('pdf')
+      })
   }
   items.push(
     { type: 'separator' },

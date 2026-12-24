@@ -71,6 +71,17 @@ html.document-output {
   widows: 3;
 }
 
+/* One page of a PDF; pdf-sheets.ts sets its size. With overflow: hidden, Chromium ignores the paper. */
+.pdf-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pdf-sheet + .pdf-sheet {
+  break-before: page;
+}
+
 @page {
   margin: 16mm;
 }

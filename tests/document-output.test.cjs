@@ -6,7 +6,7 @@ const loadTs = require('./helpers/load-ts.cjs')
 
 const tick = () => new Promise(setImmediate)
 
-function setup({ save, printReason = '', writeError } = {}) {
+function setup({ save, printReason = '', writeError, password } = {}) {
   const handlers = new Map()
   const listeners = new Map()
   const calls = {
@@ -14,6 +14,8 @@ function setup({ save, printReason = '', writeError } = {}) {
     reads: [],
     writes: [],
     errors: [],
+    progress: [],
+    sent: [],
     pdf: [],
     print: [],
     deadlines: []
@@ -67,6 +69,8 @@ function setup({ save, printReason = '', writeError } = {}) {
           showErrorBox: (...args) => calls.errors.push(args)
         }
       },
+      './docs': { PDF_EXT: /\.pdf$/i },
+      './pdf-file': { pdfPasswords: new Map([['/tmp/source.pdf', password]]) },
       'fs/promises': {
         readFile: async (path) => {
           calls.reads.push(path)
@@ -89,9 +93,18 @@ function setup({ save, printReason = '', writeError } = {}) {
     }
   )
   api.registerDocumentOutputHandlers()
-  const owner = { id: 1, isDestroyed: () => false }
+  const owner = {
+    id: 1,
+    isDestroyed: () => false,
+    setProgressBar: (value) => calls.progress.push(value)
+  }
+  const contents = Object.assign(new EventEmitter(), {
+    isDestroyed: () => false,
+    send: (...args) => calls.sent.push(args)
+  })
   const options = {
     owner,
+    contents,
     path: '/tmp/source.md',
     action: 'pdf',
     lineSpacing: 'relaxed',
@@ -196,4 +209,65 @@ test('a failed PDF save reports an error and cleans up the output job', async ()
   assert.match(h.calls.errors[0][1], /Disk full/)
   assert.equal(h.calls.windows[0].destroyed, true)
   assert.equal(h.api.isDocumentOutputBusy(h.owner), false)
+})
+
+const printPdf = async (h) => {
+  const pending = h.api.outputDocument({ ...h.options, path: '/tmp/source.pdf', action: 'print' })
+  await tick()
+  return { pending, event: h.event(h.calls.windows[0]) }
+}
+
+test('a PDF is handed over as bytes with the password that opened it', async () => {
+  const h = setup({ password: 'secret' })
+  const { pending, event } = await printPdf(h)
+  const payload = h.handlers.get('output:document')(event)
+  assert.equal(String(payload.data), '# Output snapshot')
+  assert.equal(payload.password, 'secret')
+  assert.equal(payload.title, 'source.pdf')
+  h.listeners.get('output:ready')(event)
+  await pending
+  assert.equal(h.calls.print.length, 1)
+})
+
+test('each page moves the deadline and shows progress until the print dialog opens', async () => {
+  const h = setup()
+  const { pending, event } = await printPdf(h)
+  const progress = h.listeners.get('output:progress')
+  progress({ ...event, senderFrame: {} }, 1, 4)
+  progress(event, '1', 4)
+  assert.equal(h.calls.sent.length, 0)
+  progress(event, 1, 4)
+  assert.equal(h.calls.deadlines.length, 2)
+  assert.deepEqual(h.calls.progress, [0.25])
+  assert.deepEqual({ ...h.calls.sent[0][1] }, { done: 1, total: 4 })
+  h.listeners.get('output:ready')(event)
+  await pending
+  assert.equal(h.calls.progress.at(-1), -1)
+  assert.equal(h.calls.sent.at(-1)[1], null)
+})
+
+test('cancel, or closing the document, stops a print quietly before its dialog', async () => {
+  for (const stop of ['cancel', 'close']) {
+    const h = setup()
+    const { pending } = await printPdf(h)
+    h.listeners.get('output:cancel')({ sender: {} })
+    assert.equal(h.api.isDocumentOutputBusy(h.owner), true)
+    if (stop === 'cancel') h.listeners.get('output:cancel')({ sender: h.options.contents })
+    else h.options.contents.emit('destroyed')
+    await pending
+    assert.equal(h.calls.print.length, 0)
+    assert.equal(h.calls.errors.length, 0)
+    assert.equal(h.calls.windows[0].destroyed, true)
+    assert.equal(h.options.contents.listenerCount('destroyed'), 0)
+    assert.equal(h.api.isDocumentOutputBusy(h.owner), false)
+  }
+})
+
+test('a PDF that forbids printing says so in a plain sentence', async () => {
+  const h = setup()
+  const { pending, event } = await printPdf(h)
+  h.listeners.get('output:ready')(event, 'output.printForbidden')
+  await pending
+  assert.equal(h.calls.print.length, 0)
+  assert.deepEqual(h.calls.errors, [['output.failedTitle', 'output.printForbidden']])
 })

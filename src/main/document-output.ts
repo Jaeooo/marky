@@ -1,16 +1,28 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
-import { writeFile } from 'fs/promises'
+import { BrowserWindow, dialog, ipcMain, type WebContents } from 'electron'
+import { readFile, writeFile } from 'fs/promises'
 import { basename, dirname, extname, join } from 'path'
 import { pathToFileURL } from 'url'
-import type { DocumentOutputAction, OutputDocument } from '../shared/document-output'
+import {
+  OUTPUT_ERRORS,
+  type DocumentOutputAction,
+  type OutputDocument,
+  type OutputProgress
+} from '../shared/document-output'
 import type { LineSpacing } from '../shared/settings'
+import { PDF_EXT } from './docs'
 import { errorText } from './error-text'
+import { pdfPasswords } from './pdf-file'
 import { readText } from './text-file'
 
 interface OutputJob {
   document: OutputDocument
+  /** The document on screen that is being output. */
+  contents: WebContents
   finish: (error?: string) => void
+  progress: (done: number, total: number) => void
 }
+
+const CANCELLED = 'cancelled'
 
 const jobs = new Map<number, OutputJob>()
 const busyOwners = new Set<number>()
@@ -36,10 +48,20 @@ export function registerDocumentOutputHandlers(): void {
     if (error !== undefined && typeof error !== 'string') return
     job.finish(error)
   })
+  ipcMain.on('output:progress', (event, done: unknown, total: unknown) => {
+    const job = jobs.get(event.sender.id)
+    if (!job || event.senderFrame !== event.sender.mainFrame) return
+    if (Number.isSafeInteger(done) && Number.isSafeInteger(total))
+      job.progress(done as number, total as number)
+  })
+  ipcMain.on('output:cancel', (event) => {
+    for (const job of jobs.values()) if (job.contents === event.sender) job.finish(CANCELLED)
+  })
 }
 
 interface Options {
   owner: BrowserWindow
+  contents: WebContents
   path: string
   action: DocumentOutputAction
   lineSpacing: LineSpacing
@@ -51,6 +73,7 @@ interface Options {
 /** A job owns its renderer, readiness deadline and cleanup, never the reading window. */
 export async function outputDocument({
   owner,
+  contents,
   path,
   action,
   lineSpacing,
@@ -64,6 +87,13 @@ export async function outputDocument({
   let output: BrowserWindow | undefined
   let outputId: number | undefined
   let deadline: ReturnType<typeof setTimeout> | undefined
+  const cancel = (): void => {
+    if (outputId !== undefined) jobs.get(outputId)?.finish(CANCELLED)
+  }
+  const showProgress = (progress: OutputProgress): void => {
+    if (!owner.isDestroyed()) owner.setProgressBar(progress ? progress.done / progress.total : -1)
+    if (!contents.isDestroyed()) contents.send('output:progress', progress)
+  }
   try {
     let destination: string | undefined
     if (action === 'pdf') {
@@ -76,7 +106,10 @@ export async function outputDocument({
       destination = /\.pdf$/i.test(result.filePath) ? result.filePath : `${result.filePath}.pdf`
     }
 
-    const source = await readText(path)
+    const title = basename(path)
+    const document: OutputDocument = PDF_EXT.test(path)
+      ? { title, data: await readFile(path), password: pdfPasswords.get(path) }
+      : { title, source: await readText(path), baseUrl: pathToFileURL(path).href, lineSpacing }
     if (owner.isDestroyed()) return
     output = new BrowserWindow({
       parent: owner,
@@ -103,11 +136,22 @@ export async function outputDocument({
         if (error) reject(new Error(error))
         else resolve()
       }
+      // For a long PDF the time counts from its latest pages.
+      const startDeadline = (): void => {
+        clearTimeout(deadline)
+        deadline = setTimeout(() => finish(t('output.prepareTimedOut')), 30_000)
+      }
       jobs.set(outputId!, {
-        document: { source, title: basename(path), baseUrl: pathToFileURL(path).href, lineSpacing },
-        finish
+        document,
+        contents,
+        finish,
+        progress: (done, total) => {
+          startDeadline()
+          showProgress({ done, total })
+        }
       })
-      deadline = setTimeout(() => finish(t('output.prepareTimedOut')), 30_000)
+      startDeadline()
+      contents.once('destroyed', cancel)
       output!.once('closed', () => finish(t('output.prepareFailed')))
       output!.webContents.once('render-process-gone', () => finish(t('output.prepareFailed')))
     })
@@ -115,6 +159,7 @@ export async function outputDocument({
       ? output.loadURL(process.env.ELECTRON_RENDERER_URL)
       : output.loadFile(join(__dirname, '../renderer/index.html'))
     await Promise.all([ready, loaded])
+    showProgress(null)
 
     if (destination) {
       const pdf = await output.webContents.printToPDF({
@@ -136,9 +181,15 @@ export async function outputDocument({
       })
     }
   } catch (error) {
-    if (!owner.isDestroyed())
-      dialog.showErrorBox(t('output.failedTitle'), errorText(error, t, 'write'))
+    const { message } = error as Error
+    if (!owner.isDestroyed() && message !== CANCELLED)
+      dialog.showErrorBox(
+        t('output.failedTitle'),
+        Object.values(OUTPUT_ERRORS).includes(message) ? t(message) : errorText(error, t, 'write')
+      )
   } finally {
+    showProgress(null)
+    contents.removeListener('destroyed', cancel)
     clearTimeout(deadline)
     if (output) {
       if (outputId !== undefined) jobs.delete(outputId)

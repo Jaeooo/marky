@@ -28,7 +28,7 @@ export interface MenuActions {
   focusedOrNewDoc: () => WebContents
   canFindDocument: (doc: WebContents | undefined) => boolean
   canRotatePdf: (doc: WebContents | undefined) => boolean
-  canOutputDocument: (doc: WebContents | undefined) => boolean
+  canOutputDocument: (doc: WebContents | undefined, action: DocumentOutputAction) => boolean
   requestDocumentOutput: (doc: WebContents, action: DocumentOutputAction) => void
   navigateDocument: (doc: WebContents, direction: NavigationDirection) => void
   openFileDialog: (doc: WebContents) => Promise<void>
@@ -190,7 +190,7 @@ export function buildMenu(actions: MenuActions): Menu {
           id: 'print-document',
           label: t('output.print'),
           accelerator: SHORTCUTS.print,
-          enabled: canOutputDocument(focusedDoc()),
+          enabled: canOutputDocument(focusedDoc(), 'print'),
           click: () => {
             const doc = focusedDoc()
             if (doc) requestDocumentOutput(doc, 'print')
@@ -199,7 +199,7 @@ export function buildMenu(actions: MenuActions): Menu {
         {
           id: 'export-document-pdf',
           label: t('output.exportPdf'),
-          enabled: canOutputDocument(focusedDoc()),
+          enabled: canOutputDocument(focusedDoc(), 'pdf'),
           click: () => {
             const doc = focusedDoc()
             if (doc) requestDocumentOutput(doc, 'pdf')
