@@ -1,11 +1,12 @@
 import { BrowserWindow, WebContentsView } from 'electron'
 import type { WebContents, WebPreferences } from 'electron'
 import type { NavigationState } from '../shared/navigation'
-import type { PanelEdges } from '../shared/context-menu'
+import type { PaneSide, PanelEdges } from '../shared/context-menu'
 
 /**
  * Windows tabs. The window's own page is the tab bar; each tab is a document renderer
- * in a WebContentsView below it, and only the active tab's view is attached.
+ * in a WebContentsView below it, and only the active tab's view is attached. Two tabs can
+ * be a pair: then both are attached, side by side, and the active one has the keys.
  */
 
 /** Tab bar height (TabBar.tsx h-10); the document views start below it. */
@@ -14,6 +15,8 @@ export const TAB_BAR_HEIGHT = 40
 interface TabStrip {
   views: WebContentsView[]
   active: WebContentsView
+  /** Two tabs shown side by side whenever either is active: left, right. */
+  pair?: [WebContentsView, WebContentsView]
 }
 
 /** What this module needs from the rest of the main process. */
@@ -33,6 +36,8 @@ export interface TabHost {
     edges: PanelEdges
     chatTitle: string
   }
+  /** This tab became one half of a pair, or is on its own again. */
+  paired: (doc: WebContents, side: PaneSide | null) => void
   /** The active tab changed: menus that follow the document need a refresh. */
   activated: () => void
   /** Tabs were opened, closed or given another document. */
@@ -65,6 +70,18 @@ export function tabsOf(win: BrowserWindow): WebContents[] {
 
 export function activeTab(win: BrowserWindow): WebContents | undefined {
   return strips.get(win.id)?.active.webContents
+}
+
+/** The tabs on screen: the active one, or the pair it belongs to. */
+function shownViews({ active, pair }: TabStrip): WebContentsView[] {
+  return pair?.includes(active) ? pair : [active]
+}
+
+/** The two documents side by side in a window now: left, right. */
+export function paneDocs(win: BrowserWindow): [WebContents, WebContents] | undefined {
+  const strip = strips.get(win.id)
+  const views = strip ? shownViews(strip) : []
+  return views.length === 2 ? [views[0].webContents, views[1].webContents] : undefined
 }
 
 /** Tabs not opened yet since they were added: their app loads when they first show. */
@@ -107,16 +124,50 @@ function tabOf(
 export function activateTab(doc: WebContents): void {
   const tab = tabOf(doc)
   if (!tab) return
-  if (asleep.delete(doc)) host.load(doc)
   tab.strip.active = tab.strip.views[tab.index]
-  // Only the active tab stays attached to the window.
+  // Only what shows stays attached to the window.
+  const shown = shownViews(tab.strip)
   for (const view of tab.strip.views)
-    if (view !== tab.strip.active) tab.win.contentView.removeChildView(view)
-  tab.win.contentView.addChildView(tab.strip.active)
+    if (!shown.includes(view)) tab.win.contentView.removeChildView(view)
+  for (const view of shown) {
+    if (asleep.delete(view.webContents)) host.load(view.webContents)
+    tab.win.contentView.addChildView(view)
+  }
   layoutTabs(tab.win)
   doc.focus()
   syncTabs(tab.win)
   host.activated()
+}
+
+/** A pane beside the active one took the keys (a click in it): it is the active tab now. */
+export function paneFocused(doc: WebContents): void {
+  const tab = tabOf(doc)
+  const view = tab?.strip.views[tab.index]
+  if (!tab || !view || view === tab.strip.active || !shownViews(tab.strip).includes(view)) return
+  tab.strip.active = view
+  syncTabs(tab.win)
+  host.activated()
+}
+
+/** Show two tabs of a window side by side, in place of any pair it had. */
+export function pairTabs(left: WebContents, right: WebContents): void {
+  const [a, b] = [tabOf(left), tabOf(right)]
+  if (!a || !b || a.strip !== b.strip || left === right) return
+  unpairTabs(a.win)
+  a.strip.pair = [a.strip.views[a.index], b.strip.views[b.index]]
+  host.paired(left, 'left')
+  host.paired(right, 'right')
+  activateTab(right)
+}
+
+/** The pair's tabs are on their own again; the active one stays on screen. */
+export function unpairTabs(win: BrowserWindow): void {
+  const strip = strips.get(win.id)
+  if (!strip?.pair) return
+  const { pair } = strip
+  strip.pair = undefined
+  for (const view of pair) if (strip.views.includes(view)) host.paired(view.webContents, null)
+  activateTab(strip.active.webContents)
 }
 
 /** Close a tab; the window goes with its last one. */
@@ -129,6 +180,12 @@ export function closeTab(doc: WebContents): void {
     return
   }
   const [view] = strip.views.splice(index, 1)
+  // The other half of a pair takes the whole window.
+  const other = strip.pair?.includes(view) && strip.pair.find((half) => half !== view)
+  if (other) {
+    if (strip.active === view) strip.active = other
+    unpairTabs(win)
+  }
   win.contentView.removeChildView(view)
   doc.close()
   if (strip.active === view)
@@ -162,13 +219,17 @@ export function goToTab(number: number): void {
 
 export function layoutTabs(win: BrowserWindow): void {
   const [width, height] = win.getContentSize()
-  for (const view of strips.get(win.id)?.views ?? [])
+  const strip = strips.get(win.id)
+  const half = Math.round(width / 2)
+  for (const view of strip?.views ?? []) {
+    const side = strip?.pair?.indexOf(view) ?? -1
     view.setBounds({
-      x: 0,
+      x: side === 1 ? half : 0,
       y: TAB_BAR_HEIGHT,
-      width,
+      width: side < 0 ? width : side ? width - half : half,
       height: Math.max(0, height - TAB_BAR_HEIGHT)
     })
+  }
 }
 
 /** Send a window's tab bar its tabs, the active tab's history, and the maximized state. */
@@ -182,6 +243,7 @@ export function syncTabs(win: BrowserWindow | undefined): void {
       ...host.tabInfo(view.webContents)
     })),
     activeId: active.id,
+    shownIds: shownViews(strip).map((view) => view.webContents.id),
     maximized: win.isMaximized(),
     ...host.activeInfo(active)
   })

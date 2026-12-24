@@ -1,6 +1,11 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ZoomAction } from '../shared/zoom'
-import type { ContextMenuRequest, DocumentViewState, PanelEdges } from '../shared/context-menu'
+import type {
+  ContextMenuRequest,
+  DocumentViewState,
+  PaneSide,
+  PanelEdges
+} from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
@@ -50,6 +55,8 @@ type Unsubscribe = () => void
 export interface TabsState {
   tabs: { id: number; path: string | null; settings: boolean }[]
   activeId: number
+  /** The active tab, or both of a pair side by side. */
+  shownIds: number[]
   navigation: NavigationState
   maximized: boolean
   /** Where the active tab's document card sits: the tab bar lines up with it. */
@@ -66,6 +73,7 @@ export type TabCommand =
   | 'open-folder'
   | 'quick-open'
   | 'agent'
+  | 'split'
   | 'theme'
   | 'settings'
   | 'minimize'
@@ -121,6 +129,14 @@ const api = {
   activateTab: (id: number): void => ipcRenderer.send('tabs:activate', id),
   closeTab: (id: number): void => ipcRenderer.send('tabs:close', id),
   tabCommand: (command: TabCommand): void => ipcRenderer.send('tabs:command', command),
+  /** Right-click on a tab. */
+  showTabContextMenu: (id: number): void => ipcRenderer.send('tabs:context', id),
+  /** This document has one half of the window, or all of it again (null). */
+  onPane: (cb: (side: PaneSide | null) => void): Unsubscribe => {
+    const listener = (_e: unknown, side: PaneSide | null): void => cb(side)
+    ipcRenderer.on('tabs:pane', listener)
+    return () => ipcRenderer.removeListener('tabs:pane', listener)
+  },
   showTabMenu: (x: number, y: number): void => ipcRenderer.send('tabs:menu', x, y),
   getOutputDocument: (): Promise<OutputDocument> => ipcRenderer.invoke('output:document'),
   outputReady: (error?: string): void => ipcRenderer.send('output:ready', error),

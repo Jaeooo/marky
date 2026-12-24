@@ -15,7 +15,7 @@ import {
 import { activeDoc, broadcast, senderDoc, TABBED } from './docs'
 import { isDocumentOutputWindow } from './document-output'
 import { errorText } from './error-text'
-import { tabbedWindows } from './tabs'
+import { paneDocs, tabbedWindows } from './tabs'
 import { coverForTheme } from './theme-sweep'
 
 // The app's settings, its language, and the theme they choose.
@@ -126,7 +126,10 @@ export async function broadcastTheme(dark?: boolean): Promise<void> {
   // step, so each window is covered by one picture of its old look that sweeps away
   // once both have drawn the new theme (theme-sweep.ts).
   const uncovers = await Promise.all(
-    tabbedWindows().map((win) => coverForTheme(win, activeDoc(win)))
+    tabbedWindows().map((win) =>
+      // shortcut: two documents side by side change at once; the sweep pictures only one.
+      paneDocs(win) ? undefined : coverForTheme(win, activeDoc(win))
+    )
   )
   // A newer change came in while covering; it has sent its own theme.
   if (seq === themeSeq) broadcast('theme:updated', state)

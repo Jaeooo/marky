@@ -183,6 +183,24 @@ export function CloseIcon(props: IconProps): JSX.Element {
   )
 }
 
+/** A window with two halves. */
+export function SplitIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <rect
+        x="1.75"
+        y="3"
+        width="12.5"
+        height="10"
+        rx="1.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <path d="M8 3v10" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  )
+}
+
 /** Pages in a grid. */
 export function PagesIcon(props: IconProps): JSX.Element {
   return (

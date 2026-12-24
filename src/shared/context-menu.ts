@@ -9,6 +9,9 @@ export interface DocumentViewState {
   pdfSpread: boolean
 }
 
+/** Which half of the window a document has when two are side by side. */
+export type PaneSide = 'left' | 'right'
+
 /** Where Windows' document card sits under the tab bar, in CSS px from each window edge. */
 export interface PanelEdges {
   /** Past the sidebar rail and the open sidebar. */

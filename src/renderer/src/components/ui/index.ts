@@ -29,6 +29,7 @@ export {
   SettingsIcon,
   SidebarIcon,
   AskIcon,
+  SplitIcon,
   SpreadIcon
 } from './Icons'
 export { SettingsRow, SettingsSection } from './SettingsLayout'

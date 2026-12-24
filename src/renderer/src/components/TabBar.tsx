@@ -24,6 +24,7 @@ import {
   PlusIcon,
   SettingsIcon,
   SidebarIcon,
+  SplitIcon,
   SunIcon
 } from './ui'
 
@@ -189,6 +190,7 @@ export default function TabBar(): JSX.Element {
         <div role="tablist" className="flex min-w-0 items-center gap-1 pl-1">
           {state?.tabs.map((tab) => {
             const active = tab.id === state.activeId
+            const beside = !active && state.shownIds.includes(tab.id)
             const title = tab.settings
               ? t('settings.title')
               : tab.path
@@ -203,11 +205,19 @@ export default function TabBar(): JSX.Element {
                 onMouseDown={(e) => {
                   if (e.button === 0) window.marky.activateTab(tab.id)
                 }}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  window.marky.showTabContextMenu(tab.id)
+                }}
                 onAuxClick={(e) => {
                   if (e.button === 1) window.marky.closeTab(tab.id)
                 }}
                 className={`group flex h-7 w-52 min-w-[5rem] shrink items-center gap-1 rounded-md pl-3 pr-1 text-ui-body ${
-                  active ? 'bg-hover text-ink' : 'text-muted hover:bg-hover/60'
+                  active
+                    ? 'bg-hover text-ink'
+                    : beside
+                      ? 'bg-hover/50 text-ink'
+                      : 'text-muted hover:bg-hover/60'
                 }`}
                 style={noDrag}
               >
@@ -245,6 +255,16 @@ export default function TabBar(): JSX.Element {
               onClick={() => window.marky.tabCommand('quick-open')}
             >
               <FileSearchIcon />
+            </IconButton>
+          )}
+          {!home && (
+            <IconButton
+              label={t('menu.split')}
+              title={`${t('menu.split')} (${formatShortcut(SHORTCUTS.split, false)})`}
+              aria-pressed={(state?.shownIds.length ?? 0) > 1}
+              onClick={() => window.marky.tabCommand('split')}
+            >
+              <SplitIcon />
             </IconButton>
           )}
           {/* App-wide controls live here; the document toolbar keeps only document controls. */}

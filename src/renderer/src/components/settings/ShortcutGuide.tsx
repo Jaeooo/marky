@@ -14,7 +14,8 @@ const groups = [
             ['menu.newTab', SHORTCUTS.newTab],
             ['menu.reopenClosed', SHORTCUTS.reopenClosed],
             ['menu.nextTab', SHORTCUTS.nextTab],
-            ['menu.previousTab', SHORTCUTS.previousTab]
+            ['menu.previousTab', SHORTCUTS.previousTab],
+            ['menu.split', SHORTCUTS.split]
           ] as const)
         : []),
       ['menu.close', SHORTCUTS.close],

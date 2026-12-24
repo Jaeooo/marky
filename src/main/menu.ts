@@ -34,6 +34,8 @@ export interface MenuActions {
   openSettings: () => void
   closeOrHome: (doc: WebContents) => void
   createWindow: () => WebContents
+  /** Windows: the open document twice side by side, or one alone again. */
+  toggleSplit: () => void
   toggleTheme: () => void
   setTheme: (mode: ThemeMode) => void
   setClearAppearance: (appearance: ClearAppearance) => void
@@ -61,6 +63,7 @@ export function buildMenu(actions: MenuActions): Menu {
     openSettings,
     closeOrHome,
     createWindow,
+    toggleSplit,
     toggleTheme,
     setTheme,
     setClearAppearance,
@@ -270,6 +273,9 @@ export function buildMenu(actions: MenuActions): Menu {
           accelerator: SHORTCUTS.agent,
           click: () => focusedDoc()?.send('agent:toggle')
         },
+        ...(TABBED
+          ? [{ label: t('menu.split'), accelerator: SHORTCUTS.split, click: () => toggleSplit() }]
+          : []),
         {
           label: t('menu.toggleTheme'),
           accelerator: SHORTCUTS.theme,

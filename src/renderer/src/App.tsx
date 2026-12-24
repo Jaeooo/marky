@@ -166,7 +166,17 @@ export default function App(): JSX.Element {
   const [pdfCrop, changeCrop] = useStoredFlag('pdfCrop', false)
   const [pdfInvert, changeInvert] = useStoredFlag('pdfInvert', false)
   // The agent panel on the right, kept open or closed across launches.
-  const [agentOpen, changeAgentOpen] = useStoredFlag('agentOpen', false)
+  const [agentStored, storeAgentOpen] = useStoredFlag('agentOpen', false)
+  // With two documents side by side each has half the room: both start without the Ask
+  // panel, the right one without the sidebar too, and what is opened there is not kept.
+  const [agentHere, setAgentHere] = useState<boolean | null>(null)
+  const agentOpen = agentHere ?? agentStored
+  const inPane = agentHere !== null
+  const changeAgentOpen = useCallback(
+    (open: boolean) => (inPane ? setAgentHere(open) : storeAgentOpen(open)),
+    [inPane, storeAgentOpen]
+  )
+  const rightPaneRef = useRef(false)
   const [navigation, setNavigation] = useState<NavigationState>(EMPTY_NAVIGATION)
   const [quickOpen, setQuickOpen] = useState<{
     trigger: HTMLElement | null
@@ -199,6 +209,17 @@ export default function App(): JSX.Element {
     const saved = Number(localStorage.getItem(AGENT_WIDTH_KEY))
     return saved >= MIN_AGENT_WIDTH && saved <= MAX_AGENT_WIDTH ? saved : DEFAULT_AGENT_WIDTH
   })
+  useEffect(
+    () =>
+      window.marky.onPane((side) => {
+        const wasRight = rightPaneRef.current
+        rightPaneRef.current = side === 'right'
+        setAgentHere(side && false)
+        if (side === 'right') setSidebarOpen(false)
+        else if (wasRight) setSidebarOpen(localStorage.getItem(SIDEBAR_PREF_KEY) !== '0')
+      }),
+    []
+  )
   // shortcut: the folder is remembered in localStorage per app, not per window; move it to settings if windows need their own.
   const [folder, setFolder] = useState<string | null>(() => localStorage.getItem(FOLDER_KEY))
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('files')
@@ -422,12 +443,13 @@ export default function App(): JSX.Element {
   }, [settingsOpen])
 
   useEffect(() => {
-    localStorage.setItem(SIDEBAR_PREF_KEY, sidebarOpen ? '1' : '0')
+    if (!rightPaneRef.current) localStorage.setItem(SIDEBAR_PREF_KEY, sidebarOpen ? '1' : '0')
   }, [sidebarOpen])
 
   useEffect(() => {
     const syncSidebar = (event: StorageEvent): void => {
-      if (event.key === SIDEBAR_PREF_KEY) setSidebarOpen(event.newValue !== '0')
+      if (event.key === SIDEBAR_PREF_KEY && !rightPaneRef.current)
+        setSidebarOpen(event.newValue !== '0')
     }
     window.addEventListener('storage', syncSidebar)
     return () => window.removeEventListener('storage', syncSidebar)
@@ -515,7 +537,14 @@ export default function App(): JSX.Element {
   const edgeLeft = settingsOpen
     ? 0
     : (rail ? SIDEBAR_RAIL_WIDTH : 0) + (showSidebar ? sidebarWidth : 0)
-  const edgeRight = showAgent ? agentWidth : 0
+  // In half a window the panel leaves the document what room it can, down to its own least.
+  const panelWidth = inPane
+    ? Math.max(
+        MIN_AGENT_WIDTH,
+        Math.min(agentWidth, window.innerWidth - edgeLeft - MIN_DOCUMENT_WIDTH)
+      )
+    : agentWidth
+  const edgeRight = showAgent ? panelWidth : 0
   const resizeAgent = (x: number): void => {
     const room = window.innerWidth - edgeLeft - MIN_DOCUMENT_WIDTH
     setAgentWidth(Math.max(MIN_AGENT_WIDTH, Math.min(MAX_AGENT_WIDTH, room, window.innerWidth - x)))
@@ -979,13 +1008,13 @@ export default function App(): JSX.Element {
             className="flex shrink-0 overflow-hidden"
             // Hidden once closed, so its controls leave the tab order.
             style={{
-              width: showAgent ? agentWidth : 0,
+              width: showAgent ? panelWidth : 0,
               visibility: showAgent ? undefined : 'hidden',
               transition: agentSlide ? SLIDE : undefined
             }}
             onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
           >
-            <div className="relative shrink-0" style={{ width: agentWidth }}>
+            <div className="relative shrink-0" style={{ width: panelWidth }}>
               <AgentPanel
                 key={pdf?.path ?? html?.path ?? file?.path}
                 subject={agentSubject}

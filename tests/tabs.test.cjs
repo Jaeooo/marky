@@ -37,11 +37,13 @@ function harness() {
   let focused
   let activations = 0
   const loaded = []
+  const sides = []
   tabs.initTabs({
     webPreferences: () => ({}),
     startDoc: (doc, win) => owners.set(doc, win),
     load: (doc) => loaded.push(doc.id),
     changed: () => {},
+    paired: (doc, side) => sides.push([doc.id, side]),
     windowOf: (doc) => owners.get(doc),
     focusedDoc: () => focused,
     tabInfo: (doc) => ({ path: `/doc-${doc.id}.md`, settings: false }),
@@ -78,7 +80,7 @@ function harness() {
     focused = doc
     tabs.activateTab(doc)
   }
-  return { tabs, win, active, focus, loaded, activations: () => activations }
+  return { tabs, win, active, focus, loaded, sides, activations: () => activations }
 }
 
 test('a new tab becomes the active one, alone on screen, below the tab bar', () => {
@@ -158,6 +160,60 @@ test('closing the active tab shows its neighbour; closing the last tab closes th
   tabs.closeTabs(win)
   assert.equal(b.closed, true)
   assert.equal(tabs.hasTabs(win), false)
+})
+
+const shown = (win) => win.attached.map((view) => view.webContents)
+
+test('two tabs side by side share the window and come back together', () => {
+  const { tabs, win, active, focus, loaded, sides } = harness()
+  const left = tabs.addTab(win)
+  const alone = tabs.addTab(win)
+  tabs.addSleepingTab(win, '/right.md')
+  const right = tabs.tabsOf(win)[2]
+  tabs.pairTabs(left, right)
+  assert.ok(loaded.includes(right.id))
+  assert.deepEqual(shown(win), [left, right])
+  assert.deepEqual(
+    win.attached.map(({ bounds }) => [bounds.x, bounds.width]),
+    [
+      [0, 400],
+      [400, 400]
+    ]
+  )
+  assert.equal(active(), right)
+  tabs.paneFocused(left)
+  assert.equal(active(), left)
+  assert.deepEqual([...win.sent.at(-1).payload.shownIds], [left.id, right.id])
+  focus(alone)
+  assert.deepEqual(shown(win), [alone])
+  assert.equal(win.attached[0].bounds.width, 800)
+  tabs.paneFocused(left)
+  assert.equal(active(), alone, 'a pane off the screen cannot take over')
+  focus(right)
+  assert.deepEqual(shown(win), [left, right])
+  tabs.unpairTabs(win)
+  assert.deepEqual(shown(win), [right])
+  assert.equal(win.attached[0].bounds.width, 800)
+  assert.deepEqual(sides, [
+    [left.id, 'left'],
+    [right.id, 'right'],
+    [left.id, null],
+    [right.id, null]
+  ])
+})
+
+test('closing one of two tabs side by side leaves the other the window', () => {
+  const { tabs, win, active } = harness()
+  const [left, right, last] = [tabs.addTab(win), tabs.addTab(win), tabs.addTab(win)]
+  tabs.pairTabs(left, right)
+  tabs.closeTab(right)
+  assert.equal(active(), left)
+  assert.deepEqual(shown(win), [left])
+  assert.equal(win.attached[0].bounds.width, 800)
+  tabs.pairTabs(left, last)
+  tabs.closeTab(left)
+  assert.equal(active(), last)
+  assert.equal(tabs.paneDocs(win), undefined)
 })
 
 test("only a window's own tab bar is taken as the sender, and tab ids are looked up in that window", () => {

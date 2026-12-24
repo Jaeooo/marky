@@ -10,6 +10,7 @@ import type {
   ContextMenuRequest,
   DocumentViewState,
   HighlightMenuState,
+  PaneSide,
   PanelEdges
 } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
@@ -91,12 +92,16 @@ import {
   hasTabs,
   initTabs,
   layoutTabs,
+  pairTabs,
+  paneDocs,
+  paneFocused,
   senderTabBar,
   switchTab,
   syncTabs,
   tabById,
   tabbedWindows,
-  tabsOf
+  tabsOf,
+  unpairTabs
 } from './tabs'
 import { homeBounds } from './window-size'
 import {
@@ -124,6 +129,21 @@ const panelEdges = new Map<number, PanelEdges>()
 /** Each document's Ask conversation title, for the tab bar. */
 const chatTitles = new Map<number, string>()
 const NO_EDGES: PanelEdges = { left: 0, right: 0 }
+
+/**
+ * What the tab bar lines up with: the open document's card, or with two side by side from
+ * the left one's to the right one's, so the tabs stay put when the keys change sides.
+ */
+function barEdges(win: BrowserWindow | undefined): PanelEdges {
+  const active = activeDoc(win)
+  const [left, right] = (win && paneDocs(win)) ?? [active, active]
+  const edgesOf = (doc?: WebContents): PanelEdges => panelEdges.get(doc?.id ?? -1) ?? NO_EDGES
+  return { left: edgesOf(left).left, right: edgesOf(right).right }
+}
+
+/** Whose Ask panel is under the tab bar's right end, where its title and new-chat button are. */
+const chatDoc = (win: BrowserWindow | undefined): WebContents | undefined =>
+  (win && paneDocs(win)?.[1]) ?? activeDoc(win)
 
 // ─── opening files ──────────────────────────────────────────────────────────
 
@@ -459,6 +479,9 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     }
   })
 
+  // With two documents side by side, a click in one makes it the active tab.
+  doc.on('focus', () => paneFocused(doc))
+
   doc.once('destroyed', () => {
     docWindows.delete(doc)
     navigation.get(id)?.clear()
@@ -471,6 +494,8 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     forgetDoc(id)
     documentViews.delete(id)
     panelEdges.delete(id)
+    paneSides.delete(id)
+    secondViews.delete(id)
     chatTitles.delete(id)
     readyDocs.delete(id)
     pendingFiles.delete(id)
@@ -507,6 +532,7 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
 
   doc.on('did-attach-webview', (_event, guest) => {
     followGuestScroll(doc, guest)
+    guest.on('focus', () => paneFocused(doc))
     // Guest key events do not bubble into App, where the floating panel lives.
     guest.on('before-input-event', (_e, input) => {
       if (
@@ -543,9 +569,13 @@ initTabs({
   }),
   activeInfo: (doc) => ({
     navigation: navigationState(doc),
-    edges: panelEdges.get(doc.id) ?? NO_EDGES,
-    chatTitle: chatTitles.get(doc.id) ?? ''
+    edges: barEdges(docWindows.get(doc)),
+    chatTitle: chatTitles.get(chatDoc(docWindows.get(doc))?.id ?? -1) ?? ''
   }),
+  paired: (doc, side) => {
+    paneSides.set(doc.id, side)
+    doc.send('tabs:pane', side)
+  },
   activated: syncDocumentMenu,
   changed: () => {
     const docs = tabbedWindows().flatMap((win) =>
@@ -565,6 +595,54 @@ let openTabs: OpenTabs | undefined
 /** The document a tab shows, or will once it is opened. */
 const docPath = (doc: WebContents): string | undefined =>
   openDocs.get(doc.id) ?? pendingFiles.get(doc.id)
+
+/** Which half of the window a document has; none or null when it has all of it. */
+const paneSides = new Map<number, PaneSide | null>()
+/** Tabs made only to show a document a second time beside itself. */
+const secondViews = new Set<number>()
+
+/**
+ * Two documents side by side: the open one with `other`, or with a second view of itself.
+ * Side by side already, it ends that instead, unless `other` is a third tab.
+ */
+function toggleSplit(win: BrowserWindow | null | undefined, other?: WebContents): void {
+  const doc = activeDoc(win)
+  if (!win || !doc || !hasTabs(win)) return
+  const panes = paneDocs(win)
+  if (panes && (!other || panes.includes(other))) {
+    const [left, right] = panes
+    const copy = secondViews.delete(right.id) && docPath(right) === docPath(left)
+    if (copy) activateTab(left)
+    unpairTabs(win)
+    if (copy) closeTab(right)
+    return
+  }
+  if (other && other !== doc) return pairTabs(doc, other)
+  const path = docPath(doc)
+  if (!path || documentViews.get(doc.id)?.settingsOpen) return
+  const place = tabsOf(win).indexOf(doc) + 1
+  addSleepingTab(win, path, place)
+  const copy = tabsOf(win)[place]
+  secondViews.add(copy.id)
+  pairTabs(doc, copy)
+}
+
+function showTabMenu(win: BrowserWindow, doc: WebContents): void {
+  const paired = paneDocs(win)?.includes(doc)
+  const active = activeDoc(win)
+  const canSplit = [doc, active].every(
+    (one) => one && docPath(one) && !documentViews.get(one.id)?.settingsOpen
+  )
+  Menu.buildFromTemplate([
+    {
+      label: t(paired ? 'tabs.unsplit' : doc === active ? 'menu.split' : 'tabs.splitWith'),
+      enabled: paired || canSplit,
+      click: () => toggleSplit(win, doc)
+    },
+    { type: 'separator' },
+    { label: t('tabs.close'), click: () => closeOrHome(doc) }
+  ]).popup({ window: win })
+}
 
 /** Files closed most recently last; Ctrl+Shift+T opens them again. */
 const closedFiles: string[] = []
@@ -684,6 +762,7 @@ function rebuildMenu(): void {
       openSettings,
       closeOrHome,
       createWindow,
+      toggleSplit: () => toggleSplit(BrowserWindow.getFocusedWindow()),
       toggleTheme,
       setTheme,
       setClearAppearance,
@@ -755,6 +834,8 @@ app.whenReady().then(() => {
     readyDocs.add(doc.id)
     // Also covers a renderer reload or a language change while it was loading.
     doc.send('locale:updated', i18n.language)
+    const side = paneSides.get(doc.id)
+    if (side) doc.send('tabs:pane', side)
     const queued = pendingFiles.get(doc.id)
     if (queued !== undefined) {
       pendingFiles.delete(doc.id)
@@ -824,8 +905,8 @@ app.whenReady().then(() => {
     const clean = { left: edges.left, right: edges.right }
     panelEdges.set(doc.id, clean)
     const win = docWindows.get(doc)
-    if (TABBED && win && activeDoc(win) === doc)
-      win.webContents.send('tabs:panel-edges', clean, startedAt)
+    if (TABBED && win && (activeDoc(win) === doc || paneDocs(win)?.includes(doc)))
+      win.webContents.send('tabs:panel-edges', barEdges(win), startedAt)
   })
   ipcMain.on('document:chat-title', (e, title: unknown) => {
     const doc = senderDoc(e)
@@ -925,6 +1006,7 @@ app.whenReady().then(() => {
       navigate: (direction) => navigateDocument(doc, direction),
       toggleSidebar: () => doc.send('sidebar:toggle'),
       toggleAgent: () => doc.send('agent:toggle'),
+      toggleSplit: () => toggleSplit(win),
       pickFolder: () => ready && doc.send('folder:pick-request'),
       quickOpen: () => ready && doc.send('recent:quick-open'),
       toggleTheme,
@@ -937,14 +1019,19 @@ app.whenReady().then(() => {
   })
   // The Ask panel's title and new-chat button: in the tab bar on Windows, else in the page.
   ipcMain.on('agent:new-chat', (e) => {
-    const doc = senderDoc(e) ?? activeDoc(senderTabBar(e))
+    const doc = senderDoc(e) ?? chatDoc(senderTabBar(e))
     if (doc) openChat(doc)
   })
   // The menu itself is the panel's: a page can't draw outside the 40px tab bar.
   ipcMain.on('agent:chat-menu', (e) => {
-    const doc = senderDoc(e) ?? activeDoc(senderTabBar(e))
+    const doc = senderDoc(e) ?? chatDoc(senderTabBar(e))
     doc?.focus()
     doc?.send('agent:chat-menu')
+  })
+  ipcMain.on('tabs:context', (e, id: unknown) => {
+    const win = senderTabBar(e)
+    const doc = tabById(win, id)
+    if (win && doc) showTabMenu(win, doc)
   })
   ipcMain.on('tabs:menu', (e, x: unknown, y: unknown) => {
     const win = senderTabBar(e)
