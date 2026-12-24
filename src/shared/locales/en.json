@@ -144,6 +144,13 @@
       "open": "Open"
     },
     "sidebarPages": "Pages",
+    "highlightFilter": "Filter by color",
+    "highlightColors": {
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "pink": "Pink"
+    },
     "sidebarHighlights": "Highlights"
   },
   "navigation": {
@@ -188,6 +195,7 @@
     "zoom": "Zoom",
     "tableOfContents": "Table of Contents",
     "highlight": "Highlight",
+    "highlightColor": "Highlight Color",
     "removeHighlight": "Remove highlight",
     "closeDocument": "Close Document",
     "open": "Open",

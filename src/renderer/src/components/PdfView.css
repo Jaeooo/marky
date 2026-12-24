@@ -110,11 +110,6 @@
   background: color-mix(in srgb, rgb(var(--color-search-active)) 45%, var(--paper));
 }
 
-/* Over globals.css, whose highlight color is see-through. */
-.pdf-text-layer span::highlight(muni-highlight) {
-  background-color: color-mix(in srgb, rgb(250 204 21) 40%, var(--paper));
-}
-
 .pdf-text-layer[data-main-rotation='90'] {
   transform: rotate(90deg) translateY(-100%);
 }

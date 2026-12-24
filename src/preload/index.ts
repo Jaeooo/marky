@@ -11,7 +11,7 @@ import type { ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
-import type { Highlight, NewHighlight } from '../shared/highlight'
+import type { Highlight, HighlightColor, NewHighlight } from '../shared/highlight'
 import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
@@ -265,14 +265,23 @@ const api = {
     ipcRenderer.invoke('highlights:list', path),
   addHighlight: (highlight: NewHighlight): Promise<void> =>
     ipcRenderer.invoke('highlights:add', highlight),
+  setHighlightColor: (id: string, color: HighlightColor): Promise<void> =>
+    ipcRenderer.invoke('highlights:color', id, color),
   removeHighlight: (id: string): Promise<void> => ipcRenderer.invoke('highlights:remove', id),
   onHighlightsUpdated: (cb: (update: { path: string; list: Highlight[] }) => void): Unsubscribe => {
     const listener = (_e: unknown, update: { path: string; list: Highlight[] }): void => cb(update)
     ipcRenderer.on('highlights:updated', listener)
     return () => ipcRenderer.removeListener('highlights:updated', listener)
   },
-  onHighlightRequest: (cb: (action: 'add' | 'remove') => void): Unsubscribe => {
-    const listener = (_e: unknown, action: 'add' | 'remove'): void => cb(action)
+  /** `color`: the action 'color' has one, for a new highlight or the one clicked. */
+  onHighlightRequest: (
+    cb: (action: 'add' | 'remove' | 'color', color?: HighlightColor) => void
+  ): Unsubscribe => {
+    const listener = (
+      _e: unknown,
+      action: 'add' | 'remove' | 'color',
+      color?: HighlightColor
+    ): void => cb(action, color)
     ipcRenderer.on('highlight:request', listener)
     return () => ipcRenderer.removeListener('highlight:request', listener)
   },

@@ -141,6 +141,13 @@
       "open": "열기"
     },
     "sidebarPages": "페이지",
+    "highlightFilter": "색으로 골라 보기",
+    "highlightColors": {
+      "yellow": "노랑",
+      "green": "초록",
+      "blue": "파랑",
+      "pink": "분홍"
+    },
     "sidebarHighlights": "하이라이트"
   },
   "navigation": {
@@ -185,6 +192,7 @@
     "zoom": "확대·축소",
     "tableOfContents": "목차",
     "highlight": "하이라이트",
+    "highlightColor": "하이라이트 색",
     "removeHighlight": "하이라이트 삭제",
     "closeDocument": "문서 닫기",
     "open": "열기",

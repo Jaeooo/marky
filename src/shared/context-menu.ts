@@ -1,3 +1,5 @@
+import type { HighlightColor } from './highlight'
+
 export interface DocumentViewState {
   zoom: number
   hasHeadings: boolean
@@ -24,6 +26,8 @@ export interface PanelEdges {
 export interface HighlightMenuState {
   canAdd: boolean
   canRemove: boolean
+  /** Checked in the color menu: that of the highlight it changes, or the one a new one gets. */
+  color: HighlightColor
 }
 
 export type ContextMenuRequest =

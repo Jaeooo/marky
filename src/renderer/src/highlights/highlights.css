@@ -1,0 +1,69 @@
+/* Reader highlights (CSS Custom Highlight API): painted over the text, no markup added.
+   One registered name for each color, see useHighlights.ts. */
+:root {
+  --highlight-yellow: 250 204 21;
+  --highlight-green: 74 222 128;
+  --highlight-blue: 96 165 250;
+  --highlight-pink: 244 114 182;
+  --highlight-strength: 40%;
+  /* Links and code have colors of their own, some too pale to read on a mark. */
+  --highlight-ink: rgb(var(--color-ink));
+}
+
+.dark {
+  --highlight-strength: 28%;
+}
+
+/* The page's picture holds the letters here, and a mark is solid: see --paper in PdfView.css. */
+.pdf-text-layer {
+  --highlight-strength: 40%;
+  --highlight-ink: transparent;
+}
+
+::highlight(muni-highlight-yellow),
+::highlight(muni-highlight-green),
+::highlight(muni-highlight-blue),
+::highlight(muni-highlight-pink) {
+  color: var(--highlight-ink);
+}
+
+::highlight(muni-highlight-yellow) {
+  background-color: color-mix(
+    in srgb,
+    rgb(var(--highlight-yellow)) var(--highlight-strength),
+    var(--paper, transparent)
+  );
+}
+
+::highlight(muni-highlight-green) {
+  background-color: color-mix(
+    in srgb,
+    rgb(var(--highlight-green)) var(--highlight-strength),
+    var(--paper, transparent)
+  );
+}
+
+::highlight(muni-highlight-blue) {
+  background-color: color-mix(
+    in srgb,
+    rgb(var(--highlight-blue)) var(--highlight-strength),
+    var(--paper, transparent)
+  );
+}
+
+::highlight(muni-highlight-pink) {
+  background-color: color-mix(
+    in srgb,
+    rgb(var(--highlight-pink)) var(--highlight-strength),
+    var(--paper, transparent)
+  );
+}
+
+/* The sidebar's list: a bar beside each highlight, and the filter's dots. */
+.highlight-bar {
+  @apply my-1.5 ml-1 w-[3px] shrink-0 rounded-full;
+}
+
+.highlight-dot {
+  @apply size-3 rounded-full;
+}

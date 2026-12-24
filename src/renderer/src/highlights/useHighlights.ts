@@ -1,15 +1,34 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import {
   byPlace,
+  colorOf,
+  HIGHLIGHT_COLORS,
   HIGHLIGHT_CONTEXT,
+  isHighlightColor,
   locateHighlight,
   type Highlight as SavedHighlight,
+  type HighlightColor,
   type NewHighlight
 } from '../../../shared/highlight'
 import type { HighlightMenuState } from '../../../shared/context-menu'
+import { byLayer, visibleParts, type Placed } from './layers'
 import { buildTextIndex, offsetIn, rangeAt } from './text-index'
+import './highlights.css'
 
-const NAME = 'muni-highlight'
+const COLOR_KEY = 'highlightColor'
+const isMac = navigator.platform.toLowerCase().includes('mac')
+
+const registryName = (color: HighlightColor): string => `muni-highlight-${color}`
+
+/** The color of the next highlight: the one chosen last, in any window. */
+function lastColor(): HighlightColor {
+  const saved = localStorage.getItem(COLOR_KEY)
+  return isHighlightColor(saved) ? saved : 'yellow'
+}
+
+function clearMarks(): void {
+  for (const color of HIGHLIGHT_COLORS) CSS.highlights?.delete(registryName(color))
+}
 
 interface Options {
   /** The element that holds the document; the highlights live in its text. */
@@ -35,10 +54,11 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
   jumpTo: (id: string) => void
 } {
   const [list, setList] = useState<SavedHighlight[]>([])
-  const located = useRef<{ id: string; root: Element; start: number; end: number; range: Range }[]>(
-    []
-  )
+  // For each text, what lies on top comes first.
+  const located = useRef<(Placed & { root: Element; range: Range })[]>([])
   const clickedRef = useRef<string | null>(null)
+  // What a color chosen in the menu changes; null: it makes a new highlight.
+  const recolorRef = useRef<string | null>(null)
   // Chosen in the list while its page was not on screen.
   const jumpRef = useRef<string | null>(null)
 
@@ -69,7 +89,7 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
 
   /** Scrolls to a highlight that is in the document as drawn now. */
   const reveal = useCallback((id: string): boolean => {
-    const range = located.current.find((item) => item.id === id)?.range
+    const range = located.current.find(({ highlight }) => highlight.id === id)?.range
     let scroller = range?.startContainer.parentElement
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY))
       scroller = scroller.parentElement
@@ -85,21 +105,37 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
   const paint = useCallback(() => {
     located.current = []
     if (!('highlights' in CSS)) return
+    const ranges = new Map<HighlightColor, Range[]>()
     for (const { element, page } of list.length ? roots() : []) {
       const here = list.filter((highlight) => highlight.page === page)
       if (!here.length) continue
       const index = buildTextIndex(element, pdf)
+      const placed: typeof located.current = []
       for (const highlight of here) {
         const start = locateHighlight(index.content, highlight)
         if (start < 0) continue
         const end = start + highlight.text.length
         const range = rangeAt(index, start, end)
-        if (range) located.current.push({ id: highlight.id, root: element, start, end, range })
+        if (range) placed.push({ highlight, root: element, start, end, range })
       }
+      placed.sort(byLayer)
+      located.current.push(...placed)
+      placed.forEach(({ highlight }, at) => {
+        const color = colorOf(highlight)
+        if (!ranges.has(color)) ranges.set(color, [])
+        for (const [from, to] of visibleParts(placed, at)) {
+          const range = rangeAt(index, from, to)
+          if (range) ranges.get(color)!.push(range)
+        }
+      })
     }
-    const ranges = located.current.map((item) => item.range)
-    if (ranges.length) CSS.highlights.set(NAME, new Highlight(...ranges))
-    else CSS.highlights.delete(NAME)
+    clearMarks()
+    for (const [color, parts] of ranges) {
+      const marks = new Highlight(...parts)
+      // Under the marks of a search, whichever was painted first.
+      marks.priority = -1
+      CSS.highlights.set(registryName(color), marks)
+    }
     if (jumpRef.current && reveal(jumpRef.current)) jumpRef.current = null
   }, [list, pdf, reveal, roots])
 
@@ -126,7 +162,7 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
     return () => {
       clearTimeout(timer)
       observer.disconnect()
-      CSS.highlights?.delete(NAME)
+      clearMarks()
     }
   }, [containerRef, paint, path, pdf])
 
@@ -167,14 +203,32 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
 
   useEffect(
     () =>
-      window.marky.onHighlightRequest((action) => {
+      window.marky.onHighlightRequest((action, chosen) => {
         if (!path) return
-        if (action === 'add') {
-          const fields = selected()
-          for (const field of fields) void window.marky.addHighlight(field)
-          // The selection's own color would cover the new mark.
-          if (fields.length) window.getSelection()?.removeAllRanges()
-        } else if (clickedRef.current) void window.marky.removeHighlight(clickedRef.current)
+        if (action === 'remove') {
+          if (clickedRef.current) void window.marky.removeHighlight(clickedRef.current)
+          return
+        }
+        if (chosen) localStorage.setItem(COLOR_KEY, chosen)
+        const color = lastColor()
+        if (action === 'color' && recolorRef.current) {
+          void window.marky.setHighlightColor(recolorRef.current, color)
+          return
+        }
+        const fields = selected()
+        for (const field of fields) {
+          // The same words again get the new color, not a second highlight.
+          const same = located.current.find(
+            ({ highlight, start }) =>
+              highlight.page === field.page &&
+              start === field.start &&
+              highlight.text === field.text
+          )?.highlight
+          if (same) void window.marky.setHighlightColor(same.id, color)
+          else void window.marky.addHighlight({ ...field, color })
+        }
+        // The selection's own color would cover the new mark.
+        if (fields.length) window.getSelection()?.removeAllRanges()
       }),
     [path, selected]
   )
@@ -182,18 +236,30 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
   const menuState = useCallback(
     (x: number, y: number): HighlightMenuState => {
       clickedRef.current = null
-      if (!path) return { canAdd: false, canRemove: false }
+      recolorRef.current = null
+      if (!path) return { canAdd: false, canRemove: false, color: lastColor() }
+      let clicked: SavedHighlight | undefined
       const caret = document.caretRangeFromPoint?.(x, y)
       const root = located.current.find(
         (item) => caret && item.root.contains(caret.startContainer)
       )?.root
       if (caret && root) {
         const at = offsetIn(buildTextIndex(root, pdf), caret.startContainer, caret.startOffset)
-        clickedRef.current =
-          located.current.find((item) => item.root === root && at >= item.start && at < item.end)
-            ?.id ?? null
+        clicked = located.current.find(
+          (item) => item.root === root && at >= item.start && at < item.end
+        )?.highlight
       }
-      return { canAdd: selected().length > 0, canRemove: clickedRef.current !== null }
+      clickedRef.current = clicked?.id ?? null
+      const canAdd = selected().length > 0
+      // macOS selects the word that is right-clicked: that alone does not ask for a new one.
+      const wordOnly = isMac && !/\s/.test(String(window.getSelection()))
+      const recolor = !canAdd || wordOnly ? clicked : undefined
+      recolorRef.current = recolor?.id ?? null
+      return {
+        canAdd,
+        canRemove: Boolean(clicked),
+        color: recolor ? colorOf(recolor) : lastColor()
+      }
     },
     [path, pdf, selected]
   )
