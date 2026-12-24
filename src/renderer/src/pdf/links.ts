@@ -2,7 +2,13 @@ import type { PageViewport, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { i18n } from '../i18n'
 
 /** A web or mail address, or a place in this PDF as the file describes it. */
-export type PdfLink = { url: string } | { dest: unknown }
+export type PdfLink =
+  | { url: string }
+  | {
+      dest: unknown
+      /** How much from there on is to be seen, in points, and which end if not all fits. */
+      part?: { height: number; end: 'top' | 'bottom' }
+    }
 
 const links = new WeakMap<Element, PdfLink>()
 
