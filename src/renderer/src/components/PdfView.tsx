@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import { restoredPage, type ReadingPosition } from '../../../shared/reading-position'
@@ -14,6 +15,7 @@ import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
 import PdfLinks from './PdfLinks'
 import PdfPassword from './PdfPassword'
+import PdfThumbnails from './PdfThumbnails'
 import PdfContinuous, {
   PAGE_MARGIN,
   type ContinuousLayout,
@@ -76,6 +78,8 @@ interface Props {
   initialPosition?: ReadingPosition
   /** Set anew for each place that back, forward or a bookmark leads to in this PDF. */
   goTo: ReadingPosition | null
+  /** Where the sidebar wants the list of pages; none while it shows something else. */
+  pagesSlot: HTMLElement | null
   /** What opened this protected file earlier. */
   savedPassword?: string
   suspended: boolean
@@ -103,6 +107,7 @@ export default function PdfView({
   onInvertChange,
   initialPosition,
   goTo,
+  pagesSlot,
   savedPassword,
   suspended,
   onSearchChange,
@@ -552,6 +557,20 @@ export default function PdfView({
   return (
     <div className={`relative flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
       {doc && <PdfLinks doc={doc} areaRef={scrollRef} boxOf={boxOf} onGo={jumpTo} />}
+      {doc &&
+        pagesSlot &&
+        createPortal(
+          <PdfThumbnails
+            key={path}
+            doc={doc}
+            scroller={pagesSlot}
+            current={hasRight ? [start, start + 1] : [start]}
+            boxOf={boxOf}
+            invert={invert}
+            onGo={jumpTo}
+          />,
+          pagesSlot
+        )}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
         <IconButton

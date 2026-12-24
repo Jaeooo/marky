@@ -1,13 +1,18 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { destinationTop, linkAt, resolveDestination } from '../pdf/links'
+import { destinationTop, linkAt, resolveDestination, type PdfLink } from '../pdf/links'
 import type { BoxOf } from '../pdf/crop'
 import { pageViewport } from '../pdf/viewport'
+import PdfLinkCard from './PdfLinkCard'
 
 /** The mouse moving further than this between press and release is a drag. */
 const CLICK_SLACK = 4
+/** The mouse rests this long on a link before its card shows, in ms. */
+const REST_MS = 350
+/** Time to move the mouse from the link into the card. */
+const LEAVE_MS = 250
 
-/** Follows the links of the PDF pages inside `areaRef`. */
+/** Follows the links of the PDF pages inside `areaRef`, and shows where they lead. */
 export default function PdfLinks({
   doc,
   areaRef,
@@ -20,7 +25,14 @@ export default function PdfLinks({
   boxOf?: BoxOf
   /** `top`: how far down the page, from 0 to 1. */
   onGo: (page: number, top: number) => void
-}): null {
+}): JSX.Element | null {
+  const [card, setCard] = useState<{ link: PdfLink; at: DOMRect; area: DOMRect } | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const keepCard = (): void => clearTimeout(timer.current)
+  const leaveCard = (): void => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCard(null), LEAVE_MS)
+  }
   const goRef = useRef(onGo)
   goRef.current = onGo
 
@@ -29,6 +41,30 @@ export default function PdfLinks({
     if (!area) return
     let current = true
     let pressed: [number, number] | undefined
+    /** The link the mouse is on. */
+    let resting: HTMLElement | undefined
+    const rest = (over: ReturnType<typeof linkAt>): void => {
+      if (over?.element === resting) return
+      resting = over?.element
+      clearTimeout(timer.current)
+      timer.current = setTimeout(
+        () =>
+          setCard(
+            over
+              ? {
+                  link: over.link,
+                  at: over.element.getBoundingClientRect(),
+                  area: area.getBoundingClientRect()
+                }
+              : null
+          ),
+        over ? REST_MS : LEAVE_MS
+      )
+    }
+    const close = (): void => {
+      clearTimeout(timer.current)
+      setCard(null)
+    }
     /** What shows the hand: the text over the link, as the mouse goes through the link. */
     let pointed: HTMLElement | undefined
     const point = (element?: HTMLElement): void => {
@@ -39,9 +75,11 @@ export default function PdfLinks({
     }
     const onDown = (e: PointerEvent): void => {
       pressed = [e.clientX, e.clientY]
+      close()
     }
     const onMove = (e: PointerEvent): void => {
-      const over = !e.buttons && linkAt(e.target, e.clientX, e.clientY)
+      const over = e.buttons ? undefined : linkAt(e.target, e.clientX, e.clientY)
+      rest(over)
       point(over && e.target instanceof HTMLElement ? e.target : undefined)
     }
     const onClick = (e: MouseEvent): void => {
@@ -69,17 +107,38 @@ export default function PdfLinks({
         if (current) goRef.current(place.page, destinationTop(place, viewport))
       })().catch(() => undefined) // The document closed meanwhile.
     }
+    const onOut = ({ relatedTarget }: PointerEvent): void => {
+      // Into the card, which has already said so: this event comes after React's.
+      if (relatedTarget instanceof Element && relatedTarget.closest('[data-link-card]'))
+        resting = undefined
+      else rest(undefined)
+    }
     area.addEventListener('pointerdown', onDown)
+    area.addEventListener('pointerleave', onOut)
+    area.addEventListener('scroll', close, { passive: true })
     area.addEventListener('pointermove', onMove)
     area.addEventListener('click', onClick)
     return () => {
       current = false
       point()
+      close()
       area.removeEventListener('pointerdown', onDown)
+      area.removeEventListener('pointerleave', onOut)
+      area.removeEventListener('scroll', close)
       area.removeEventListener('pointermove', onMove)
       area.removeEventListener('click', onClick)
     }
   }, [doc, areaRef, boxOf])
 
-  return null
+  return (
+    card && (
+      <PdfLinkCard
+        key={`${card.at.x} ${card.at.y}`}
+        doc={doc}
+        {...card}
+        onEnter={keepCard}
+        onLeave={leaveCard}
+      />
+    )
+  )
 }

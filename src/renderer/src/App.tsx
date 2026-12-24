@@ -138,6 +138,8 @@ export default function App(): JSX.Element {
   const { t } = useTranslation()
   const [file, setFile] = useState<OpenFile | null>(null)
   const [pdf, setPdf] = useState<OpenPdf | null>(null)
+  // The sidebar's Pages tab, while it shows; PdfView draws the list into it.
+  const [pagesSlot, setPagesSlot] = useState<HTMLElement | null>(null)
   const [pdfGoTo, setPdfGoTo] = useState<ReadingPosition | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
   // HTML pages, office files and e-books keep a reading position (main follows their
@@ -501,7 +503,7 @@ export default function App(): JSX.Element {
   // every document has a sidebar.
   const rail = window.marky.tabbed && hasDocument
   const hasSidebarContent =
-    headings.length > 0 || folder !== null || highlights.list.length > 0 || rail
+    headings.length > 0 || folder !== null || highlights.list.length > 0 || pdf !== null || rail
   const showSidebar = sidebarOpen && hasSidebarContent
   const showAgent = agentOpen && hasDocument && !settingsOpen
   const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
@@ -556,7 +558,7 @@ export default function App(): JSX.Element {
   const stopPickingRegion = useCallback(() => setPickingRegion(false), [])
   useEffect(() => stopPickingRegion, [pdf?.path, stopPickingRegion])
   const goToPdfPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
-  const railTabs = sidebarTabs(folder, headings, highlights.list)
+  const railTabs = sidebarTabs(folder, headings, highlights.list, pdf !== null)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
   const selectRailTab = (tab: SidebarTab): void => {
     if (showSidebar && tab === railTab) setSidebarOpen(false)
@@ -799,6 +801,8 @@ export default function App(): JSX.Element {
                 headings={headings}
                 highlights={highlights.list}
                 onHighlight={highlights.jumpTo}
+                pdf={pdf !== null}
+                onPagesSlot={setPagesSlot}
                 folder={folder}
                 currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
                 tab={sidebarTab}
@@ -898,6 +902,7 @@ export default function App(): JSX.Element {
                   path={pdf.path}
                   initialPosition={pdf.position}
                   goTo={pdfGoTo}
+                  pagesSlot={pagesSlot}
                   savedPassword={pdf.password}
                   zoom={zoom}
                   spread={pdfSpread}

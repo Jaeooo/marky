@@ -183,6 +183,28 @@ export function CloseIcon(props: IconProps): JSX.Element {
   )
 }
 
+/** Pages in a grid. */
+export function PagesIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      {[2, 9].flatMap((x) =>
+        [2, 9].map((y) => (
+          <rect
+            key={`${x} ${y}`}
+            x={x}
+            y={y}
+            width="5"
+            height="5"
+            rx="1"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+        ))
+      )}
+    </svg>
+  )
+}
+
 /** A page with its margins marked for cutting. */
 export function CropIcon(props: IconProps): JSX.Element {
   return (

@@ -14,6 +14,7 @@ import {
   HighlightIcon,
   IconButton,
   OutlineIcon,
+  PagesIcon,
   RefreshIcon,
   SidebarIcon
 } from './ui'
@@ -24,13 +25,16 @@ export interface Heading {
   level: number
 }
 
-export type SidebarTab = 'files' | 'outline' | 'highlights' | 'bookmarks'
+export type SidebarTab = 'files' | 'outline' | 'pages' | 'highlights' | 'bookmarks'
 
 interface Props {
   headings: Heading[]
   /** The document's highlights, in reading order. */
   highlights: SavedHighlight[]
   onHighlight: (id: string) => void
+  /** A PDF is open: the Pages tab is a place for its list, which PdfView draws. */
+  pdf: boolean
+  onPagesSlot: (slot: HTMLElement | null) => void
   /** Folder open in the Files tab, if any. */
   folder: string | null
   currentPath: string | null
@@ -55,11 +59,13 @@ export const SIDEBAR_RAIL_WIDTH = 44
 export function sidebarTabs(
   folder: string | null,
   headings: Heading[],
-  highlights: SavedHighlight[]
+  highlights: SavedHighlight[],
+  pdf: boolean
 ): SidebarTab[] {
   return [
     ...(folder !== null ? (['files'] as const) : []),
     ...(headings.length > 0 ? (['outline'] as const) : []),
+    ...(pdf ? (['pages'] as const) : []),
     ...(highlights.length > 0 ? (['highlights'] as const) : []),
     'bookmarks'
   ]
@@ -68,6 +74,7 @@ export function sidebarTabs(
 const TAB_LABEL_KEYS: Record<SidebarTab, string> = {
   files: 'viewer.sidebarFiles',
   outline: 'viewer.sidebarOutline',
+  pages: 'viewer.sidebarPages',
   highlights: 'viewer.sidebarHighlights',
   bookmarks: 'viewer.sidebarBookmarks'
 }
@@ -75,6 +82,7 @@ const TAB_LABEL_KEYS: Record<SidebarTab, string> = {
 function TabIcon({ tab }: { tab: SidebarTab }): JSX.Element {
   if (tab === 'files') return <FolderIcon />
   if (tab === 'outline') return <OutlineIcon />
+  if (tab === 'pages') return <PagesIcon />
   return tab === 'highlights' ? <HighlightIcon /> : <BookmarkIcon />
 }
 
@@ -126,6 +134,8 @@ export default function Sidebar({
   headings,
   highlights,
   onHighlight,
+  pdf,
+  onPagesSlot,
   folder,
   currentPath,
   tab,
@@ -141,7 +151,7 @@ export default function Sidebar({
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [refresh, setRefresh] = useState(0)
-  const tabs = sidebarTabs(folder, headings, highlights)
+  const tabs = sidebarTabs(folder, headings, highlights, pdf)
   const current = tabs.includes(tab) ? tab : tabs[0]
   const guides = outlineGuides(headings.map((h) => h.level))
   const minLevel = Math.min(...headings.map((h) => h.level))
@@ -263,6 +273,8 @@ export default function Sidebar({
         />
       ) : current === 'bookmarks' ? (
         <BookmarkList />
+      ) : current === 'pages' ? (
+        <div key="pages" ref={onPagesSlot} className="sidebar-list" />
       ) : current === 'highlights' ? (
         <HighlightList highlights={highlights} onSelect={onHighlight} />
       ) : (
