@@ -42,20 +42,29 @@ export class DocumentNavigation {
     if (current?.path === path) current.position = { ...position }
   }
 
-  /** A new open replaces one still loading (a slow PDF or conversion), so it never waits. */
-  async open(path: string, hash?: string): Promise<boolean> {
+  /** The reader goes somewhere else in the open document: back returns to `from`. */
+  jump(path: string, from: ReadingPosition): void {
+    if (this.busy || this.entries[this.index]?.path !== path) return
+    this.updatePosition(path, from)
+    // Until the reader arrives and the new place is saved.
+    this.push({ path, position: { ...from } })
+    this.changed(this.state)
+  }
+
+  /**
+   * A new open replaces one still loading (a slow PDF or conversion), so it never waits.
+   * With a position it is a place to go to, even in the document already open.
+   */
+  async open(path: string, hash?: string, position?: ReadingPosition): Promise<boolean> {
     if (this.busy) this.generation++
     this.busy = false
-    return this.transition({ path, hash }, (target) => {
+    return this.transition({ path, hash, position }, (target) => {
       const current = this.entries[this.index]
-      if (current?.path === path && current.hash === hash) {
+      if (current?.path === path && current.hash === hash && !position) {
         this.entries[this.index] = target
         return
       }
-      this.entries.splice(this.index + 1)
-      this.entries.push(target)
-      if (this.entries.length > HISTORY_LIMIT) this.entries.shift()
-      this.index = this.entries.length - 1
+      this.push(target)
     })
   }
 
@@ -66,6 +75,13 @@ export class DocumentNavigation {
     return this.transition(copy(target), () => {
       this.index = index
     })
+  }
+
+  private push(target: NavigationTarget): void {
+    this.entries.splice(this.index + 1)
+    this.entries.push(target)
+    if (this.entries.length > HISTORY_LIMIT) this.entries.shift()
+    this.index = this.entries.length - 1
   }
 
   clear(): void {

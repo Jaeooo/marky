@@ -137,6 +137,16 @@ const api = {
   openDocumentLink: (href: string): Promise<void> => ipcRenderer.invoke('document:open-link', href),
   navigateDocument: (direction: NavigationDirection): Promise<void> =>
     ipcRenderer.invoke('navigation:move', direction),
+  /** Before going elsewhere in the open PDF: back returns to this place. */
+  rememberPlace: (path: string, position: ReadingPosition): void =>
+    ipcRenderer.send('navigation:jump', path, position),
+  /** Back, forward or a bookmark leads to a place in the PDF already open. */
+  onPdfGo: (cb: (path: string, position: ReadingPosition) => void): Unsubscribe => {
+    const listener = (_e: unknown, to: { path: string; position: ReadingPosition }): void =>
+      cb(to.path, to.position)
+    ipcRenderer.on('pdf:go', listener)
+    return () => ipcRenderer.removeListener('pdf:go', listener)
+  },
   onNavigationUpdated: (cb: (state: NavigationState) => void): Unsubscribe => {
     const listener = (_e: unknown, state: NavigationState): void => cb(state)
     ipcRenderer.on('navigation:updated', listener)

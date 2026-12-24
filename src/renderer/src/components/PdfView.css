@@ -60,6 +60,23 @@
   z-index: 1;
 }
 
+/* See pdf/links.ts: the mouse goes through to the text, the keyboard stops at them. */
+.pdf-links {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.pdf-link {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.pdf-link:focus-visible {
+  outline: 2px solid rgb(var(--color-focus));
+}
+
 /* See pdf/steady-selection.ts. Under the text, over the rest of the page. */
 .pdf-text-layer .pdf-selection-sheet {
   position: absolute;

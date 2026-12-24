@@ -1,0 +1,18 @@
+import type { PageViewport, PDFPageProxy } from 'pdfjs-dist'
+
+/** Part of a page, in the PDF's own units: left, bottom, right, top. */
+export type PageBox = [number, number, number, number]
+
+/** The one place a page's size and coordinates come from: all of it, or the part in `box`. */
+export function pageViewport(page: PDFPageProxy, scale: number, box?: PageBox): PageViewport {
+  const whole = page.getViewport({ scale })
+  if (!box) return whole
+  // pdf.js does not export the class, and its own clone() cannot change the box.
+  const Viewport = whole.constructor as new (options: object) => PageViewport
+  return new Viewport({
+    viewBox: box,
+    userUnit: page.userUnit,
+    scale,
+    rotation: whole.rotation
+  })
+}

@@ -90,6 +90,32 @@ test('visits to different fragments of one file keep independent positions', asy
   assert.equal(loads.at(-1).position.scrollTop, 1500)
 })
 
+test('a jump in the open document can be undone and redone', async () => {
+  const { nav, loads } = harness()
+  const from = { ...saved, page: 3 }
+  const to = { ...saved, scrollTop: 9000, page: 12 }
+  await nav.open('/a.pdf')
+  nav.jump('/other.pdf', from)
+  assert.equal(nav.state.canGoBack, false)
+  nav.jump('/a.pdf', from)
+  assert.equal(loads.length, 1)
+  nav.updatePosition('/a.pdf', to)
+  await nav.move('back')
+  assert.deepEqual(loads.at(-1).position, from)
+  await nav.move('forward')
+  assert.deepEqual(loads.at(-1).position, to)
+})
+
+test('a bookmark in the open document is a place back returns from', async () => {
+  const { nav, loads } = harness()
+  await nav.open('/a.pdf')
+  nav.updatePosition('/a.pdf', saved)
+  await nav.open('/a.pdf', undefined, { ...saved, page: 9 })
+  assert.equal(loads.at(-1).position.page, 9)
+  await nav.move('back')
+  assert.deepEqual(loads.at(-1).position, saved)
+})
+
 test('new destinations discard forward history; reopening the current destination adds no duplicate', async () => {
   const { nav, loads } = harness()
   await nav.open('/a.md')

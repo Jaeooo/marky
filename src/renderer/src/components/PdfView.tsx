@@ -7,9 +7,11 @@ import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { keepSelectionSteady } from '../pdf/steady-selection'
 import { usePdfSearch } from '../pdf/usePdfSearch'
+import { pageViewport } from '../pdf/viewport'
 import { wheelTurner } from '../pdf/wheel-turn'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
+import PdfLinks from './PdfLinks'
 import PdfPassword from './PdfPassword'
 import PdfContinuous, {
   PAGE_MARGIN,
@@ -67,6 +69,8 @@ interface Props {
   invert: boolean
   onInvertChange: (invert: boolean) => void
   initialPosition?: ReadingPosition
+  /** Set anew for each place that back, forward or a bookmark leads to in this PDF. */
+  goTo: ReadingPosition | null
   /** What opened this protected file earlier. */
   savedPassword?: string
   suspended: boolean
@@ -91,6 +95,7 @@ export default function PdfView({
   invert,
   onInvertChange,
   initialPosition,
+  goTo,
   savedPassword,
   suspended,
   onSearchChange,
@@ -187,13 +192,56 @@ export default function PdfView({
     },
     [doc, pageNum, continuous]
   )
+  // A link or an outline entry: unlike turning pages, back returns from it.
+  const [jump, setJump] = useState<{ page: number; top: number } | null>(null)
+  const jumpTo = (page: number, top = 0): void => {
+    const scroller = scrollRef.current
+    if (!doc || !scroller) return
+    const { scrollTop, scrollLeft } = scroller
+    window.marky.rememberPlace(path, { zoom, scrollTop, scrollLeft, page: pageNum })
+    const target = restoredPage(page, doc.numPages)
+    if (continuous) {
+      continuousRef.current?.scrollToPage(target, top)
+      return
+    }
+    setPagePosition(undefined)
+    setPageNum(target)
+    setJump({ page: target, top })
+  }
+  const jumpRef = useRef(jumpTo)
+  jumpRef.current = jumpTo
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    if (!jump || !isDrawn || !scroller) return
+    const page = pageRef.current?.querySelector<HTMLElement>(`[data-pdf-page="${jump.page}"]`)
+    if (page) {
+      const above = page.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+      scroller.scrollTop += above + jump.top * page.offsetHeight - PAGE_MARGIN / 2
+    }
+    setJump(null)
+  }, [jump, isDrawn])
+
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    if (!goTo || !doc || !scroller) return
+    if (continuous) {
+      continuousRef.current?.restore(goTo)
+      return
+    }
+    // Saved in continuous view, the scroll is down the whole document, not down this page.
+    const height = (scroller.scrollHeight * goTo.zoom) / (drawn?.zoom ?? zoom)
+    setJump(null)
+    setPagePosition(goTo.scrollTop > height ? { ...goTo, scrollTop: 0 } : goTo)
+    setPageNum(restoredPage(goTo.page, doc.numPages))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each place
+  }, [goTo])
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
   useEffect(() => {
     if (!doc) return
     let cancelled = false
     void loadPdfOutline(doc).then((items) => {
-      if (!cancelled) onOutline(items, (page) => navigateRef.current(page))
+      if (!cancelled) onOutline(items, (page) => jumpRef.current(page))
     })
     return () => {
       cancelled = true
@@ -365,7 +413,7 @@ export default function PdfView({
         ]
         if (targets.slice(0, pages.length).some(([c, t]) => !c || !t)) return
         // The pair's own sizes set the fit, so mixed page sizes still fill the area.
-        const natural = pages.map((page) => page.getViewport({ scale: 1 }))
+        const natural = pages.map((page) => pageViewport(page, 1))
         const width = natural.reduce((sum, v) => sum + v.width, 0)
         const height = Math.max(...natural.map((v) => v.height))
         const toWidth = (area.width - PAGE_MARGIN - (pages.length - 1) * PAGE_GAP) / width
@@ -489,6 +537,7 @@ export default function PdfView({
 
   return (
     <div className={`relative flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
+      {doc && <PdfLinks doc={doc} areaRef={scrollRef} onGo={jumpTo} />}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
         <IconButton

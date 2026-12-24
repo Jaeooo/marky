@@ -16,6 +16,7 @@ import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
 import { useHighlights } from './highlights/useHighlights'
+import { linkAt } from './pdf/links'
 import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
@@ -137,6 +138,7 @@ export default function App(): JSX.Element {
   const { t } = useTranslation()
   const [file, setFile] = useState<OpenFile | null>(null)
   const [pdf, setPdf] = useState<OpenPdf | null>(null)
+  const [pdfGoTo, setPdfGoTo] = useState<ReadingPosition | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
   // HTML pages, office files and e-books keep a reading position (main follows their
   // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
@@ -357,9 +359,15 @@ export default function App(): JSX.Element {
       readingZoomAppliedRef.current = true
       setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(data.position?.zoom ?? defaultZoomRef.current))
       setPdf(data)
+      setPdfGoTo(null)
       setFile(null)
       setHtml(null)
       setHeadings([])
+    })
+    const offPdfGo = window.marky.onPdfGo((_path, position) => {
+      setQuickOpen(null)
+      setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(position.zoom))
+      setPdfGoTo(position)
     })
     // PdfView keeps the reader's page, scroll and zoom across the reload.
     const offPdfChanged = window.marky.onPdfChanged((data) =>
@@ -384,6 +392,7 @@ export default function App(): JSX.Element {
       offChanged()
       offClosed()
       offPdf()
+      offPdfGo()
       offPdfChanged()
       offHtml()
     }
@@ -716,13 +725,14 @@ export default function App(): JSX.Element {
         ? selection.toString()
         : ''
     const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null
+    const link = linkAt(e.target, e.clientX, e.clientY)?.link
     // In a spread, the bookmark item marks the page that was clicked.
     const page =
       e.target instanceof Element ? e.target.closest<HTMLElement>('[data-pdf-page]') : null
     window.marky.showContextMenu({
       type: 'document',
       selectionText,
-      href: anchor?.getAttribute('href') ?? undefined,
+      href: anchor?.getAttribute('href') ?? (link && 'url' in link ? link.url : undefined),
       pdfSpread: pdf ? pdfSpread : undefined,
       pdfContinuous: pdf ? pdfContinuous : undefined,
       pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
@@ -886,6 +896,7 @@ export default function App(): JSX.Element {
                   data={pdf.data}
                   path={pdf.path}
                   initialPosition={pdf.position}
+                  goTo={pdfGoTo}
                   savedPassword={pdf.password}
                   zoom={zoom}
                   spread={pdfSpread}

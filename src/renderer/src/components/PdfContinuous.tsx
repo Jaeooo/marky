@@ -12,6 +12,8 @@ import {
 import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
+import { pageViewport } from '../pdf/viewport'
+import type { ReadingPosition } from '../../../shared/reading-position'
 
 /** The page's p-6 breathing room on both sides. */
 export const PAGE_MARGIN = 48
@@ -22,7 +24,10 @@ const ROW_GAP = 4
 const PAD = PAGE_MARGIN / 2
 
 export interface PdfContinuousHandle {
-  scrollToPage: (page: number) => void
+  /** `top`: how far down the page, from 0 to 1. */
+  scrollToPage: (page: number, top?: number) => void
+  /** Back to a place read earlier; to its page's top if the pages lie differently now. */
+  restore: (position: ReadingPosition) => void
 }
 
 export interface ContinuousLayout {
@@ -76,7 +81,7 @@ function PageSlot({
         const canvas = canvasRef.current
         const text = textRef.current
         if (cancelled || !canvas || !text) return
-        const natural = pdfPage.getViewport({ scale: 1 })
+        const natural = pageViewport(pdfPage, 1)
         sizeRef.current(page, [natural.width, natural.height])
         // A page already drawn redraws off screen and swaps, so it never blanks on a resize.
         const keep = canvas.hasAttribute('data-drawn')
@@ -133,7 +138,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
       setSizes((prev) => {
         const next = { ...prev }
         pages.forEach((page, i) => {
-          const v = page.getViewport({ scale: 1 })
+          const v = pageViewport(page, 1)
           next[i + 1] = [v.width, v.height]
         })
         return next
@@ -238,12 +243,23 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
   useImperativeHandle(
     handle,
     () => ({
-      scrollToPage: (page) => {
-        const row = Math.min(rows - 1, Math.max(0, Math.floor((page - 1) / perRow)))
-        scrollRef.current?.scrollTo({ top: Math.max(0, tops[row] - PAD) })
+      scrollToPage: (page, top = 0) => {
+        const row = layout.rowOf(page)
+        const down = top * sizeOf(page)[1] * scale
+        scrollRef.current?.scrollTo({ top: Math.max(0, tops[row] + down - PAD) })
+      },
+      restore: ({ page = 1, scrollTop, scrollLeft }) => {
+        const scroller = scrollRef.current
+        if (!scroller) return
+        const row = layout.rowOf(page)
+        const same = rowAt(scrollTop + scroller.clientHeight / 3) === row
+        scroller.scrollTo({
+          top: same ? scrollTop : Math.max(0, tops[row] - PAD),
+          left: scrollLeft
+        })
       }
     }),
-    [rows, perRow, tops, scrollRef]
+    [layout, sizeOf, scale, tops, rowAt, scrollRef]
   )
 
   // The current page is the one a third of the way down the window.

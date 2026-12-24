@@ -61,6 +61,11 @@ export async function loadFile(
   const filePath = target.path
   try {
     if (PDF_EXT.test(filePath)) {
+      // A place in the PDF already on screen: no need to read it again.
+      if (target.position && openDocs.get(doc.id) === filePath) {
+        doc.send('pdf:go', { path: filePath, position: target.position })
+        return { position: target.position }
+      }
       const data = await readFile(filePath)
       if (!isCurrent() || doc.isDestroyed()) return null
       const position = target.position ??

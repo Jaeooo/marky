@@ -206,7 +206,7 @@ export function registerLibraryIpc(): void {
     if (!doc || !bookmark) return
     // Opening restores the saved reading position, so the bookmark becomes it first.
     readingPositions.set(bookmark.path, bookmark.position)
-    await navigation.get(doc.id)?.open(bookmark.path)
+    await navigation.get(doc.id)?.open(bookmark.path, undefined, bookmark.position)
   })
   ipcMain.handle('recent:list', () => listRecent())
   ipcMain.handle('recent:open', (e, p: unknown) => {

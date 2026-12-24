@@ -19,6 +19,7 @@ import {
   type NavigationDirection,
   type NavigationState
 } from '../shared/navigation'
+import { normalizeReadingPosition } from '../shared/reading-position'
 import { OpenTabs } from './open-tabs'
 import { pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
@@ -787,6 +788,12 @@ app.whenReady().then(() => {
     if (!doc || typeof href !== 'string') return
     const path = openDocs.get(doc.id)
     if (path && !documentViews.get(doc.id)?.settingsOpen) documentLink(doc, path, href)?.open?.()
+  })
+  ipcMain.on('navigation:jump', (e, path: unknown, from: unknown) => {
+    const doc = senderDoc(e)
+    const position = normalizeReadingPosition(from)
+    if (doc && position && typeof path === 'string' && openDocs.get(doc.id) === path)
+      navigation.get(doc.id)?.jump(path, position)
   })
   ipcMain.handle('navigation:move', (e, direction: unknown) => {
     const doc = senderDoc(e)

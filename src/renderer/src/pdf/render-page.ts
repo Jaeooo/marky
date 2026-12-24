@@ -1,5 +1,7 @@
 import type { PDFPageProxy, TextLayer } from 'pdfjs-dist'
 import { inReadingOrder } from '../../../shared/reading-order'
+import { addPdfLinks } from './links'
+import { pageViewport } from './viewport'
 
 /** pdf.js's own viewer caps a page canvas at 2^25 pixels; so does Muni. */
 const MAX_CANVAS_PIXELS = 2 ** 25
@@ -31,7 +33,7 @@ export function renderPdfPage(
   container: HTMLDivElement,
   zoom: number
 ): { promise: Promise<TextLayer | undefined>; cancel: () => void } {
-  const viewport = page.getViewport({ scale: zoom })
+  const viewport = pageViewport(page, zoom)
   // A big zoom on a HiDPI screen can ask for a canvas past what Chromium will draw
   // (blank page) or hold several of; past the cap, draw fewer pixels and let CSS scale.
   const pixelRatio = Math.min(
@@ -80,6 +82,8 @@ export function renderPdfPage(
     await textLayer.render()
     if (!cancelled) groupLines(textRoot)
   })()
+  // Not waited for: a page without its links is still a page.
+  void addPdfLinks(page, viewport, container, () => !cancelled).catch(() => undefined)
   return {
     promise: Promise.all([canvasTask.promise, textPromise]).then(() =>
       cancelled ? undefined : textLayer
