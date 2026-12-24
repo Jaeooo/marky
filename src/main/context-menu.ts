@@ -5,7 +5,7 @@ import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
 import { AGENT_QUOTE_LIMIT } from '../shared/agent'
 
-type Translate = (key: string) => string
+type Translate = (key: string, values?: Record<string, unknown>) => string
 
 interface FileMenuOptions {
   window: BrowserWindow
@@ -72,7 +72,14 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     })
     items.push({
       label: t('context.ask'),
-      click: () => contents.send('agent:quote', selectionText.trim().slice(0, AGENT_QUOTE_LIMIT))
+      click: () =>
+        contents.send('agent:subject', { text: selectionText.trim().slice(0, AGENT_QUOTE_LIMIT) })
+    })
+  } else if (pdf && bookmark?.page) {
+    const { page } = bookmark
+    items.push({
+      label: t('context.askPage', { page }),
+      click: () => contents.send('agent:subject', { page })
     })
   }
   if (highlight?.canAdd) {

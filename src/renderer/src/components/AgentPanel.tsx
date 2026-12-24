@@ -6,7 +6,8 @@ import {
   type AgentChatEntry,
   type AgentMessage as Message,
   type AgentModel,
-  type AgentPlan
+  type AgentPlan,
+  type AgentSubject
 } from '../../../shared/agent'
 import { chatAge } from '../chat-age'
 import AgentMessage from './AgentMessage'
@@ -40,9 +41,9 @@ const ROUND_BUTTON =
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-canvas outline-none transition-opacity enabled:hover:opacity-85 focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-30'
 
 interface Props {
-  /** Text selected in the document to ask about; a new object each time it is picked. */
-  quote: { text: string } | null
-  onQuoteDone: () => void
+  /** What was picked in the document to ask about; a new object each time. */
+  subject: AgentSubject | null
+  onSubjectDone: () => void
   /** The heading the reader is under, read when a question is sent. */
   section: () => string
   /** The sidebar's folder, which a question can cover too. */
@@ -56,7 +57,7 @@ interface Props {
  * own Claude Code or Codex, run by main with their existing sign-in. Main keeps one
  * conversation per document; App mounts a new panel for each document.
  */
-function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX.Element {
+function AgentPanel({ subject, onSubjectDone, section, folder, onPage }: Props): JSX.Element {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState('')
   const [models, setModels] = useState<AgentModel[]>([])
@@ -165,11 +166,11 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
   }, [title, loaded])
 
   useEffect(() => {
-    if (!quote) return
+    if (!subject) return
     // After the panel has become visible. No scrolling: the panel may still be sliding in.
     const timer = setTimeout(() => input.current?.focus({ preventScroll: true }), 60)
     return () => clearTimeout(timer)
-  }, [quote])
+  }, [subject])
 
   const send = (text: string): void => {
     const question = text.trim()
@@ -180,7 +181,7 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
     setPendingId(id)
     setMessages([
       ...messages,
-      { role: 'user', text: question, quote: quote?.text, askedAt: now },
+      { role: 'user', text: question, quote: subject?.text, page: subject?.page, askedAt: now },
       {
         role: 'assistant',
         text: '',
@@ -194,11 +195,12 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
       id,
       model: model.value,
       question,
-      quote: quote?.text,
+      quote: subject?.text,
+      page: subject?.page,
       section: section(),
       folder: scope
     })
-    onQuoteDone()
+    onSubjectDone()
   }
   // As of the last answer that says; it stays while the next one is written.
   const context = messages?.findLast(
@@ -269,6 +271,7 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
               className="flex max-w-[85%] flex-col gap-2 self-end rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-sm text-ink"
             >
               {message.quote && <Quote text={message.quote} />}
+              {message.page && <Quote text={t('agent.page', { page: message.page })} />}
               <p className="whitespace-pre-wrap break-words">{message.text}</p>
             </div>
           ) : (
@@ -284,11 +287,11 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
           sendDraft()
         }}
       >
-        {quote && (
+        {subject && (
           <div className="flex flex-col gap-2 px-1 pt-1">
             <div className="flex items-start gap-1">
-              <Quote text={quote.text} />
-              <IconButton size="sm" label={t('agent.removeQuote')} onClick={onQuoteDone}>
+              <Quote text={subject.text ?? t('agent.page', { page: subject.page })} />
+              <IconButton size="sm" label={t('agent.removeQuote')} onClick={onSubjectDone}>
                 <CloseIcon />
               </IconButton>
             </div>

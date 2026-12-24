@@ -207,4 +207,6 @@ test("a question about what is on screen carries those pages' text", () => {
   // The selection is what "here" means then.
   assert.equal(screenText({ text: '이 부분 설명', quote: '둘' }, text, [2]), '')
   assert.equal(screenText({ text: '이 쪽 요약해줘' }, text, []), '')
+  // A page picked from the menu goes along whatever the words.
+  assert.equal(screenText({ text: '요약해줘', page: 3 }, text, [3]), '[Page 3]\n셋')
 })

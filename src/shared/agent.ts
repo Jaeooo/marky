@@ -16,12 +16,20 @@ export interface AgentStep {
   detail?: string
 }
 
+/** What a question is about, picked in the document: a passage, or a PDF page. */
+export interface AgentSubject {
+  text?: string
+  page?: number
+}
+
 export interface AgentQuestion {
   role: 'user'
   text: string
   askedAt: number
   /** Text selected in the document that the question is about. */
   quote?: string
+  /** The PDF page the question is about. */
+  page?: number
 }
 
 /** How much of the model's context window a conversation fills, in tokens. */
@@ -90,6 +98,7 @@ export interface AgentRequest {
   model: string
   question: string
   quote?: string
+  page?: number
   /** The heading the reader is under. */
   section?: string
   /** Let the model search this folder's documents too (Claude Code only). */
@@ -110,12 +119,13 @@ export function parseAgentRequest(value: unknown): AgentRequest | null {
     !request.question.trim()
   )
     return null
-  const { id, model, question, quote, section, folder } = request
+  const { id, model, question, quote, page, section, folder } = request
   return {
     id,
     model,
     question,
     quote: typeof quote === 'string' && quote ? quote.slice(0, AGENT_QUOTE_LIMIT) : undefined,
+    page: Number.isInteger(page) && page! > 0 ? page : undefined,
     section: typeof section === 'string' && section ? section.slice(0, 200) : undefined,
     folder: typeof folder === 'string' && folder ? folder : undefined
   }

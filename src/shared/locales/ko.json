@@ -181,7 +181,8 @@
     "removeRecent": "최근 목록에서 제거",
     "twoPages": "두 페이지씩 보기",
     "continuous": "연속 스크롤",
-    "ask": "선택한 부분 질문하기"
+    "ask": "선택한 부분 질문하기",
+    "askPage": "{{page}}쪽에 대해 질문하기"
   },
   "settings": {
     "title": "설정",
@@ -331,7 +332,7 @@
       "file": "{{detail}} 읽기",
       "folder": "폴더 문서 {{detail}}개 준비"
     },
-    "removeQuote": "선택한 글 빼기",
+    "removeQuote": "질문 대상 빼기",
     "quick": {
       "explain": "설명",
       "translate": "번역",
@@ -354,6 +355,7 @@
       "chat": "이 대화에 남은 토큰 {{percent}}% ({{limit}} 중 {{free}})",
       "fiveHours": "Claude 5시간 한도 {{percent}}% 남음",
       "week": "Claude 주간 한도 {{percent}}% 남음"
-    }
+    },
+    "page": "{{page}}쪽"
   }
 }

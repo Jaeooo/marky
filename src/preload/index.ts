@@ -16,6 +16,7 @@ import type {
   AgentEvent,
   AgentModel,
   AgentRequest,
+  AgentSubject,
   AgentStatus
 } from '../shared/agent'
 export type { ThemeMode, ThemeState } from '../shared/settings'
@@ -361,11 +362,11 @@ const api = {
   },
   agentChats: (): Promise<AgentChatEntry[]> => ipcRenderer.invoke('agent:chats'),
   openChat: (id: number): void => ipcRenderer.send('agent:open-chat', id),
-  /** "Ask About Selection" in the context menu. */
-  onAgentQuote: (cb: (text: string) => void): Unsubscribe => {
-    const listener = (_e: unknown, text: string): void => cb(text)
-    ipcRenderer.on('agent:quote', listener)
-    return () => ipcRenderer.removeListener('agent:quote', listener)
+  /** "Ask About Selection" or "Ask About Page N" in the context menu. */
+  onAgentSubject: (cb: (subject: AgentSubject) => void): Unsubscribe => {
+    const listener = (_e: unknown, subject: AgentSubject): void => cb(subject)
+    ipcRenderer.on('agent:subject', listener)
+    return () => ipcRenderer.removeListener('agent:subject', listener)
   },
   /** The conversation's title, for the Windows tab bar; empty for a new one. */
   reportChatTitle: (title: string): void => ipcRenderer.send('document:chat-title', title),

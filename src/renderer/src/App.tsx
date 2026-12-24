@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import DocumentSkeleton from './components/DocumentSkeleton'
 import AgentPanel from './components/AgentPanel'
+import type { AgentSubject } from '../../shared/agent'
 import ResizeEdge from './components/ResizeEdge'
 import { useTranslation } from 'react-i18next'
 import Toolbar from './components/Toolbar'
@@ -502,14 +503,14 @@ export default function App(): JSX.Element {
       if (hasDocument) toggleAgent()
     })
   }, [hasDocument, toggleAgent])
-  // "Ask About Selection" opens the panel with the selected text.
-  const [agentQuote, setAgentQuote] = useState<{ text: string } | null>(null)
-  const clearAgentQuote = useCallback(() => setAgentQuote(null), [])
-  useEffect(() => clearAgentQuote, [pdf?.path, html?.path, file?.path, clearAgentQuote])
+  // "Ask About Selection" or "Ask About Page" opens the panel with what was picked.
+  const [agentSubject, setAgentSubject] = useState<AgentSubject | null>(null)
+  const clearAgentSubject = useCallback(() => setAgentSubject(null), [])
+  useEffect(() => clearAgentSubject, [pdf?.path, html?.path, file?.path, clearAgentSubject])
   useEffect(
     () =>
-      window.marky.onAgentQuote((text) => {
-        setAgentQuote({ text })
+      window.marky.onAgentSubject((subject) => {
+        setAgentSubject(subject)
         changeAgentOpen(true)
       }),
     [changeAgentOpen]
@@ -928,8 +929,8 @@ export default function App(): JSX.Element {
             <div className="relative shrink-0" style={{ width: agentWidth }}>
               <AgentPanel
                 key={pdf?.path ?? html?.path ?? file?.path}
-                quote={agentQuote}
-                onQuoteDone={clearAgentQuote}
+                subject={agentSubject}
+                onSubjectDone={clearAgentSubject}
                 section={currentSection}
                 folder={folder}
                 onPage={pdf ? goToPdfPage : undefined}

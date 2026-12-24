@@ -184,7 +184,8 @@
     "removeRecent": "Remove from Recent",
     "twoPages": "Two pages at a time",
     "continuous": "Continuous scroll",
-    "ask": "Ask About Selection"
+    "ask": "Ask About Selection",
+    "askPage": "Ask About Page {{page}}"
   },
   "settings": {
     "title": "Settings",
@@ -334,7 +335,7 @@
       "file": "Read {{detail}}",
       "folder": "Prepared {{detail}} files from the folder"
     },
-    "removeQuote": "Remove selection",
+    "removeQuote": "Remove",
     "quick": {
       "explain": "Explain",
       "translate": "Translate",
@@ -357,6 +358,7 @@
       "chat": "Tokens left in this chat: {{percent}}% ({{free}} of {{limit}})",
       "fiveHours": "Claude 5-hour limit: {{percent}}% left",
       "week": "Claude weekly limit: {{percent}}% left"
-    }
+    },
+    "page": "Page {{page}}"
   }
 }
