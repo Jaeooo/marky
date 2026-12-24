@@ -1,6 +1,6 @@
 import { BrowserWindow, WebContentsView, systemPreferences } from 'electron'
 import type { NativeImage, WebContents } from 'electron'
-import { TAB_BAR_HEIGHT } from './tabs'
+import { TAB_BAR_HEIGHT, tabCover } from './tabs'
 
 /**
  * Windows theme change, animated once for the whole window.
@@ -20,15 +20,17 @@ const PAINT_TIMEOUT_MS = 1000
 
 const OVERLAY_HTML = `<!doctype html><html><body style="margin:0;overflow:hidden;background:transparent">
 <div id="w" style="position:fixed;inset:0">
+<img id="b" style="position:absolute;left:0;bottom:0;width:100vw">
 <img id="a" style="position:absolute;left:0;top:0;width:100vw;height:${TAB_BAR_HEIGHT}px">
-<img id="b" style="position:absolute;left:0;top:${TAB_BAR_HEIGHT}px;width:100vw;height:calc(100vh - ${TAB_BAR_HEIGHT}px)">
 </div>
 <script>
 const w = document.getElementById('w'), a = document.getElementById('a'), b = document.getElementById('b')
-window.show = async (bar, doc) => {
+window.show = async (bar, doc, top, barShows) => {
   w.getAnimations().forEach((x) => x.cancel())
   a.src = bar
+  a.hidden = !barShows
   b.src = doc
+  b.style.height = 'calc(100vh - ' + top + 'px)'
   await Promise.all([a.decode(), b.decode()])
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
   return true
@@ -151,11 +153,12 @@ export async function coverForTheme(
     const pageUrl = isOpaque(page)
       ? `data:image/jpeg;base64,${page.toJPEG(92).toString('base64')}`
       : page.toDataURL()
+    const { top, barShows } = tabCover(win)
     view.setBounds({ x: 0, y: 0, width, height })
     win.contentView.addChildView(view)
     await within(
       view.webContents.executeJavaScript(
-        `show(${JSON.stringify(bar.toDataURL())}, ${JSON.stringify(pageUrl)})`
+        `show(${JSON.stringify(bar.toDataURL())}, ${JSON.stringify(pageUrl)}, ${top}, ${barShows})`
       ),
       SHOW_TIMEOUT_MS
     )

@@ -21,6 +21,8 @@ import { useReadingScroll } from './reading/useReadingScroll'
 import { useHighlights } from './highlights/useHighlights'
 import { cleanSelection, copyClean } from './pdf/copy'
 import { linkAt } from './pdf/links'
+import FocusHint from './focus/FocusHint'
+import { inFocusMode, leaveFocusMode, useFocusMode } from './focus/focus-mode'
 import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
 import { DEFAULT_SETTINGS, type AppSettings } from '../../shared/settings'
@@ -185,7 +187,11 @@ export default function App(): JSX.Element {
   const agentOpen = agentHere ?? agentStored
   const inPane = agentHere !== null
   const changeAgentOpen = useCallback(
-    (open: boolean) => (inPane ? setAgentHere(open) : storeAgentOpen(open)),
+    (open: boolean) => {
+      if (open) leaveFocusMode()
+      if (inPane) setAgentHere(open)
+      else storeAgentOpen(open)
+    },
     [inPane, storeAgentOpen]
   )
   const rightPaneRef = useRef(false)
@@ -436,9 +442,12 @@ export default function App(): JSX.Element {
     }
   }, [])
 
-  useEffect(() => {
-    return window.marky.onSidebarToggle(() => setSidebarOpen((v) => !v))
+  // In focus mode a panel's own command brings the panel back, and with it everything else.
+  const toggleSidebar = useCallback(() => {
+    const left = leaveFocusMode()
+    setSidebarOpen((v) => left || !v)
   }, [])
+  useEffect(() => window.marky.onSidebarToggle(toggleSidebar), [toggleSidebar])
 
   const title = pdf
     ? basename(pdf.path)
@@ -487,7 +496,6 @@ export default function App(): JSX.Element {
   }, [agentWidth])
 
   const toggleTheme = useCallback(() => void window.marky.toggleTheme(), [])
-  const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
   type GoInPdf = (page: number, at?: PagePoint) => void
@@ -545,9 +553,20 @@ export default function App(): JSX.Element {
     headings.length > 0 || folder !== null || highlights.list.length > 0 || pdf !== null || rail
   const showSidebar = sidebarOpen && hasSidebarContent
   const showAgent = agentOpen && hasDocument && !settingsOpen
-  const toggleAgent = useCallback(() => changeAgentOpen(!agentOpen), [agentOpen, changeAgentOpen])
+  const toggleAgent = useCallback(
+    () => changeAgentOpen(inFocusMode() || !agentOpen),
+    [agentOpen, changeAgentOpen]
+  )
   const [sidebarSlide, endSidebarSlide] = useSlide(showSidebar)
   const [agentSlide, endAgentSlide] = useSlide(showAgent)
+
+  const focus = useFocusMode({
+    scrollRef,
+    articleRef,
+    searchOpen,
+    railWidth: rail ? SIDEBAR_RAIL_WIDTH : 0,
+    sidebarWidth
+  })
 
   // Windows' tab bar lines up with the document card and slides with the panels: the part
   // over the card takes its color, so the card's top corners are the bar's.
@@ -607,7 +626,8 @@ export default function App(): JSX.Element {
   const railTabs = sidebarTabs(folder, headings, highlights.list, pdf !== null, pdfComments)
   const railTab = shownTab(railTabs, sidebarTab, headings)
   const selectRailTab = (tab: SidebarTab): void => {
-    if (showSidebar && tab === railTab) setSidebarOpen(false)
+    if (focus.on) setSidebarTab(tab)
+    else if (showSidebar && tab === railTab) setSidebarOpen(false)
     else {
       setSidebarTab(tab)
       setSidebarOpen(true)
@@ -653,7 +673,7 @@ export default function App(): JSX.Element {
     (page?: number) => {
       if (!(file || pdf || htmlPage) || settingsOpen) return
       void window.marky.toggleBookmark(bookmarkLabelRef.current, page).then((result) => {
-        if (result !== 'added') return
+        if (result !== 'added' || inFocusMode()) return
         setSidebarTab('bookmarks')
         setSidebarOpen(true)
       })
@@ -715,7 +735,7 @@ export default function App(): JSX.Element {
       zoom,
       hasHeadings: Boolean((file || pdf) && headings.length),
       hasFolder: folder !== null,
-      sidebarOpen: showSidebar,
+      sidebarOpen: showSidebar && !focus.on,
       settingsOpen,
       pdfSpread: Boolean(pdf) && pdfSpread
     }
@@ -736,7 +756,7 @@ export default function App(): JSX.Element {
       cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
-  }, [zoom, file, pdf, headings.length, folder, showSidebar, settingsOpen, pdfSpread])
+  }, [zoom, file, pdf, headings.length, folder, showSidebar, focus.on, settingsOpen, pdfSpread])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
@@ -834,8 +854,9 @@ export default function App(): JSX.Element {
           <SidebarRail
             tabs={railTabs}
             current={railTab}
-            open={showSidebar}
+            open={showSidebar || focus.on}
             onSelect={selectRailTab}
+            style={focus.rail}
           />
         )}
         {hasSidebarContent && (
@@ -847,7 +868,8 @@ export default function App(): JSX.Element {
             style={{
               width: showSidebar ? sidebarWidth : 0,
               visibility: showSidebar ? undefined : 'hidden',
-              transition: sidebarSlide ? SLIDE : undefined
+              transition: sidebarSlide ? SLIDE : undefined,
+              ...focus.sidebar
             }}
             onTransitionEnd={(e) => e.target === e.currentTarget && endSidebarSlide()}
           >
@@ -884,6 +906,7 @@ export default function App(): JSX.Element {
             // restyles every element of a PDF.
             window.marky.tabbed ? 'mb-1.5 overflow-hidden rounded-b-xl bg-canvas' : ''
           }`}
+          style={focus.document}
         >
           {/* Windows home screen: theme and settings live in the tab bar's ··· menu, so no toolbar. */}
           {(hasDocument || !window.marky.tabbed) && (
@@ -893,8 +916,8 @@ export default function App(): JSX.Element {
               dark={theme.dark}
               isMac={isMac}
               onToggleTheme={toggleTheme}
-              showSidebarToggle={!showSidebar && hasSidebarContent}
-              reserveLeftInset={!showSidebar}
+              showSidebarToggle={(!showSidebar || focus.on) && hasSidebarContent}
+              reserveLeftInset={!showSidebar || focus.on}
               onToggleSidebar={toggleSidebar}
               navigation={navigation}
               onNavigate={
@@ -930,7 +953,10 @@ export default function App(): JSX.Element {
           <OutputProgressNote />
 
           {hasDocument && search.isOpen && (
-            <div className="absolute right-3 top-12 z-20 w-[24.5rem] max-w-[calc(100%-24px)]">
+            <div
+              className="absolute right-3 top-12 z-20 w-[24.5rem] max-w-[calc(100%-24px)]"
+              style={focus.search}
+            >
               <DocumentSearchBar
                 query={search.query}
                 activeIndex={search.activeIndex}
@@ -1060,7 +1086,8 @@ export default function App(): JSX.Element {
             style={{
               width: showAgent ? panelWidth : 0,
               visibility: showAgent ? undefined : 'hidden',
-              transition: agentSlide ? SLIDE : undefined
+              transition: agentSlide ? SLIDE : undefined,
+              ...focus.agent
             }}
             onTransitionEnd={(e) => e.target === e.currentTarget && endAgentSlide()}
           >
@@ -1116,6 +1143,7 @@ export default function App(): JSX.Element {
         </div>
       )}
       <TooltipHost />
+      <FocusHint />
       <Suspense fallback={null}>
         {mediaPreview && <MediaPreview {...mediaPreview} onClose={closeMediaPreview} />}
         {quickOpen && <QuickOpen {...quickOpen} onClose={closeQuickOpen} />}

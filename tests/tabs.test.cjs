@@ -27,12 +27,26 @@ function harness() {
       this.bounds = bounds
     }
   }
+  class View {
+    attached = []
+    setBounds(bounds) {
+      this.bounds = bounds
+    }
+    addChildView(view) {
+      if (!this.attached.includes(view)) this.attached.push(view)
+    }
+    removeChildView(view) {
+      this.attached = this.attached.filter((other) => other !== view)
+    }
+  }
   const BrowserWindow = {
     fromId: (id) => windows.get(id) ?? null,
     fromWebContents: (contents) =>
       [...windows.values()].find((win) => win.webContents === contents) ?? null
   }
-  const tabs = loadTs(resolve('src/main/tabs.ts'), { electron: { BrowserWindow, WebContentsView } })
+  const tabs = loadTs(resolve('src/main/tabs.ts'), {
+    electron: { BrowserWindow, View, WebContentsView }
+  })
   const owners = new Map()
   let focused
   let activations = 0
@@ -60,12 +74,16 @@ function harness() {
     sent: [],
     isDestroyed: () => false,
     isMaximized: () => false,
+    isFocused: () => true,
     getContentSize: () => [800, 600],
     close() {
       this.closed = true
     }
   }
-  win.webContents = { send: (channel, payload) => win.sent.push({ channel, payload }) }
+  win.webContents = {
+    send: (channel, payload) => win.sent.push({ channel, payload }),
+    focus() {}
+  }
   win.contentView = {
     addChildView: (view) => {
       if (!win.attached.includes(view)) win.attached.push(view)
@@ -214,6 +232,38 @@ test('closing one of two tabs side by side leaves the other the window', () => {
   tabs.closeTab(left)
   assert.equal(active(), last)
   assert.equal(tabs.paneDocs(win), undefined)
+})
+
+test('in focus mode the documents cover the tab bar, and lose only their top while it shows', () => {
+  const { tabs, win, active } = harness()
+  const [a, b] = [tabs.addTab(win), tabs.addTab(win)]
+  const bounds = (view) => ({ ...view.bounds })
+  const cover = (how) => {
+    tabs.coverTabBar(win, how)
+    assert.equal(active().focused > 0, true)
+    return win.attached
+  }
+  // Taller first, so that the move to the top changes no size.
+  assert.deepEqual(bounds(cover('tall')[0]), { x: 0, y: 40, width: 800, height: 600 })
+  assert.deepEqual({ ...tabs.tabCover(win) }, { top: 40, barShows: true })
+  assert.deepEqual(bounds(cover('over')[0]), { x: 0, y: 0, width: 800, height: 600 })
+  assert.deepEqual({ ...tabs.tabCover(win) }, { top: 0, barShows: false })
+  const [frame, ...others] = cover('under')
+  assert.deepEqual(others, [])
+  assert.deepEqual(bounds(frame), { x: 0, y: 40, width: 800, height: 560 })
+  assert.deepEqual(bounds(frame.attached[0]), { x: 0, y: -40, width: 800, height: 600 })
+  // Another tab, and two side by side, take the same place.
+  tabs.activateTab(a)
+  assert.deepEqual(shown(frame), [a])
+  tabs.pairTabs(a, b)
+  assert.deepEqual(shown(frame), [a, b])
+  assert.deepEqual(bounds(frame.attached[1]), { x: 400, y: -40, width: 400, height: 600 })
+  tabs.closeTab(a)
+  assert.deepEqual(shown(frame), [b])
+  cover(undefined)
+  assert.deepEqual(shown(win), [b])
+  assert.deepEqual(frame.attached, [])
+  assert.deepEqual(bounds(win.attached[0]), { x: 0, y: 40, width: 800, height: 560 })
 })
 
 test("only a window's own tab bar is taken as the sender, and tab ids are looked up in that window", () => {

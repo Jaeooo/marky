@@ -20,6 +20,7 @@ import { resizeWatch, scalePages, setStandIn, standInTransform } from '../pdf/st
 import { keepSelectionSteady } from '../pdf/steady-selection'
 import { placeIn, rotatedBoxes, viewAbove } from '../pdf/rotation'
 import { usePdfRotation } from '../pdf/usePdfRotation'
+import { useFocusBar } from '../focus/focus-mode'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { useZoomArea } from '../pdf/useZoomArea'
 import { pageViewport } from '../pdf/viewport'
@@ -691,6 +692,7 @@ export default function PdfView({
     scroller.addEventListener('wheel', onWheel, { passive: true })
     return () => scroller.removeEventListener('wheel', onWheel)
   }, [suspended, continuous])
+  const focusBar = useFocusBar(1)
   const lastShown = start + (hasRight ? 1 : 0)
 
   if (error)
@@ -731,7 +733,10 @@ export default function PdfView({
         )}
       {zoomArea.overlay}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
-      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
+      <div
+        {...focusBar}
+        className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted"
+      >
         <IconButton
           size="sm"
           disabled={!doc || start <= 1}

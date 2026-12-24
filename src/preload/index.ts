@@ -6,6 +6,7 @@ import type {
   PaneSide,
   PanelEdges
 } from '../shared/context-menu'
+import type { FocusState } from '../shared/focus-mode'
 import type { AppSettings, ThemeState } from '../shared/settings'
 import type { PdfRotation, ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
@@ -137,6 +138,24 @@ const api = {
     ipcRenderer.on('tabs:pane', listener)
     return () => ipcRenderer.removeListener('tabs:pane', listener)
   },
+  /**
+   * Focus mode began, ended or shows something. The change belongs in the frame in which
+   * this page gets `height`, at once when that is null; `turn` goes back once it is drawn.
+   */
+  onFocusMode: (
+    cb: (state: FocusState, height: number | null, turn: number) => void
+  ): Unsubscribe => {
+    const listener = (_e: unknown, state: FocusState, height: number | null, turn: number): void =>
+      cb(state, height, turn)
+    ipcRenderer.on('focus:updated', listener)
+    return () => ipcRenderer.removeListener('focus:updated', listener)
+  },
+  focusDrawn: (turn: number): void => ipcRenderer.send('focus:drawn', turn),
+  endFocusMode: (): void => ipcRenderer.send('focus:end'),
+  /** While true, the mouse at the window's edges neither shows nor hides anything. */
+  holdFocusMode: (hold: boolean): void => ipcRenderer.send('focus:hold', hold),
+  /** How far the sidebar that shows over the document reaches into the window. */
+  reportFocusSidebar: (width: number): void => ipcRenderer.send('focus:sidebar', width),
   showTabMenu: (x: number, y: number): void => ipcRenderer.send('tabs:menu', x, y),
   getOutputDocument: (): Promise<OutputDocument> => ipcRenderer.invoke('output:document'),
   outputReady: (error?: string): void => ipcRenderer.send('output:ready', error),

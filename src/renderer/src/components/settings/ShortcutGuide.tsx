@@ -38,6 +38,7 @@ const groups = [
       ['menu.highlight', SHORTCUTS.highlight],
       ['menu.toggleSidebar', SHORTCUTS.sidebar],
       ['menu.toggleAgent', SHORTCUTS.agent],
+      ['menu.focusMode', SHORTCUTS.focusMode],
       ['menu.toggleTheme', SHORTCUTS.theme],
       // Windows has no clear theme, so no transparency keys.
       ...(window.marky.tabbed

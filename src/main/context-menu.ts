@@ -37,6 +37,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
    * the item marks; `here`: that spot (or the reader's) already has a bookmark.
    */
   bookmark?: { here: boolean; page?: number }
+  /** Only the document shows, without the bars and panels. */
+  focusMode: { on: boolean; toggle: () => void }
   close: () => void
   output?: (action: DocumentOutputAction) => void
   outputEnabled?: boolean
@@ -66,6 +68,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     link,
     highlight,
     bookmark,
+    focusMode,
     close,
     output,
     outputEnabled
@@ -210,6 +213,14 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       ]
     }
   )
+  items.push({
+    label: t('menu.focusMode'),
+    type: 'checkbox',
+    checked: focusMode.on,
+    accelerator: SHORTCUTS.focusMode,
+    registerAccelerator: false,
+    click: focusMode.toggle
+  })
   if (view.hasHeadings) {
     items.push({
       label: t('context.tableOfContents'),

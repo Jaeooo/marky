@@ -23,6 +23,7 @@ export const SHORTCUTS = {
   sidebar: 'CmdOrCtrl+B',
   agent: 'CmdOrCtrl+E',
   split: 'CmdOrCtrl+\\',
+  focusMode: 'CmdOrCtrl+Shift+F',
   theme: 'CmdOrCtrl+Shift+L',
   moreTransparent: 'CmdOrCtrl+Alt+-',
   lessTransparent: 'CmdOrCtrl+Alt+=',

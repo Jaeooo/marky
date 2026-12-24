@@ -30,6 +30,10 @@ export class DocumentNavigation {
     private changed: (state: NavigationState) => void
   ) {}
 
+  get loading(): boolean {
+    return this.busy
+  }
+
   get state(): NavigationState {
     return {
       canGoBack: !this.busy && this.index > 0,

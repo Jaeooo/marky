@@ -275,24 +275,28 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     if (measured) onLayout(layout)
   }, [measured, layout, onLayout])
 
-  // Keep the reader's place when the scale changes (zoom, resize, fit mode). From its row's
-  // top: the gaps do not scale, and add up to pages in a long document.
-  const laidOut = useRef({ scale, tops })
+  // Keep the reader's place when the scale changes (zoom, resize, fit mode).
+  // Only the pages scale, not the space between them: far down a long document, scaling
+  // the scroll as a whole would land somewhere else on the page.
+  const placed = useRef({ scale, tops })
+  // Read before the pages change: shorter, they would already cut it off near the end.
+  const scrolled = placed.current.scale === scale ? 0 : (scrollRef.current?.scrollTop ?? 0)
   useLayoutEffect(() => {
     const scroller = scrollRef.current
-    const before = laidOut.current
-    if (scroller && before.scale !== scale) {
-      const row = rowIn(before.tops, scroller.scrollTop)
-      const into = scroller.scrollTop - before.tops[row]
-      scroller.scrollTop = tops[row] + (into > 0 ? into * (scale / before.scale) : into)
-    }
+    const before = placed.current
+    placed.current = { scale, tops }
+    if (before.scale === scale) return
     // The pages now lay out at the new scale, in the same frame the stand-in scale goes.
     setStandIn(contentRef.current, scroller, '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a page's size alone moves nothing
-  }, [scale, scrollRef, contentRef])
-  useLayoutEffect(() => {
-    laidOut.current = { scale, tops }
-  }, [scale, tops])
+    if (!scroller) return
+    const ratio = scale / before.scale
+    if (before.tops.length === tops.length) {
+      const row = rowIn(before.tops, scrolled)
+      const down = scrolled - before.tops[row]
+      scroller.scrollTop = tops[row] + (down > 0 ? down * ratio : down)
+    } else scroller.scrollTop = scrolled * ratio
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scrolled` belongs to this scale
+  }, [scale, tops, scrollRef, contentRef])
 
   const rowAt = useCallback((y: number): number => rowIn(tops, y), [tops])
 

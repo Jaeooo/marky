@@ -43,6 +43,16 @@ export default function PdfLinks({
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setCard(null), LEAVE_MS)
   }
+  useEffect(() => {
+    if (!card) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault()
+      setCard(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [card])
   const goRef = useRef(onGo)
   goRef.current = onGo
   const captions = useMemo(() => captionFinder(doc), [doc])
