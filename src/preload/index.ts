@@ -7,7 +7,7 @@ import type {
   PanelEdges
 } from '../shared/context-menu'
 import type { AppSettings, ThemeState } from '../shared/settings'
-import type { ReadingPosition } from '../shared/reading-position'
+import type { PdfRotation, ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { OutputDocument } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
@@ -232,6 +232,12 @@ const api = {
     const listener = (_e: unknown, spread: boolean): void => cb(spread)
     ipcRenderer.on('pdf:spread', listener)
     return () => ipcRenderer.removeListener('pdf:spread', listener)
+  },
+  /** Turn the PDF's pages this far clockwise. */
+  onPdfRotate: (cb: (by: PdfRotation) => void): Unsubscribe => {
+    const listener = (_e: unknown, by: PdfRotation): void => cb(by)
+    ipcRenderer.on('pdf:rotate', listener)
+    return () => ipcRenderer.removeListener('pdf:rotate', listener)
   },
   onDocumentSelectAll: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()

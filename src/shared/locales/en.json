@@ -13,6 +13,7 @@
     "split": "Side by Side",
     "toggleAgent": "Toggle Ask Panel",
     "toggleSidebar": "Toggle Sidebar",
+    "rotatePdf": "Rotate PDF Clockwise",
     "toggleTheme": "Toggle Theme",
     "window": "Window",
     "help": "Help",
@@ -205,6 +206,8 @@
     "removeRecent": "Remove from Recent",
     "twoPages": "Two pages at a time",
     "continuous": "Continuous scroll",
+    "rotateRight": "Rotate Clockwise",
+    "rotateLeft": "Rotate Counterclockwise",
     "ask": "Ask About Selection",
     "askPage": "Ask About Page {{page}}"
   },

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { pageInk } from '../pdf/crop'
+import { pageInk, type BoxOf } from '../pdf/crop'
 import { destinationTop, resolveDestination, type PdfLink } from '../pdf/links'
-import { pageViewport } from '../pdf/viewport'
+import { viewAbove } from '../pdf/rotation'
+import { pageViewport, type PageBox } from '../pdf/viewport'
 
 const WIDTH = 560
 const HEIGHT = 260
@@ -15,6 +16,7 @@ const GAP = 6
 export default function PdfLinkCard({
   doc,
   link,
+  boxOf,
   at,
   area,
   onEnter,
@@ -22,6 +24,8 @@ export default function PdfLinkCard({
 }: {
   doc: PDFDocumentProxy
   link: PdfLink
+  /** How the pages show: the card turns with them. */
+  boxOf?: BoxOf
   /** The link, and the part of the window the card has to stay in. */
   at: DOMRect
   area: DOMRect
@@ -46,7 +50,10 @@ export default function PdfLinkCard({
       if (!place || cancelled) return
       const page = await doc.getPage(place.page)
       // Without the margins, so the text is about as big as in the document.
-      const box = (await pageInk(page)) ?? undefined
+      const [ink, shown] = await Promise.all([pageInk(page), boxOf?.(place.page)])
+      const rotation = shown?.[4] ?? 0
+      const [left, bottom, right, top] = ink ?? page.view
+      const box: PageBox = [left, bottom, right, top, rotation]
       const canvas = canvasRef.current
       const context = canvas?.getContext('2d')
       if (cancelled || !canvas || !context) return
@@ -64,26 +71,26 @@ export default function PdfLinkCard({
       cancel = () => task.cancel()
       await task.promise
       if (cancelled || !scrollRef.current) return
-      const top = destinationTop(place, viewport) * viewport.height
-      if (link.part) {
+      const target = destinationTop(place, viewport) * viewport.height
+      if (link.part && !rotation) {
         // A part has its own space around it. It may begin in the margin that is cut off.
         const [, start] = viewport.convertToViewportPoint(place.x, place.y ?? 0)
-        const needed = start + link.part.height * scale - top
+        const needed = start + link.part.height * scale - target
         const wanted = Math.max(HEIGHT, Math.min(needed, MAX_HEIGHT, room))
-        const fitting = Math.min(wanted, Math.max(MIN_HEIGHT, viewport.height - top))
+        const fitting = Math.min(wanted, Math.max(MIN_HEIGHT, viewport.height - target))
         setHeight(fitting)
         // Now, as it decides how far down the card can scroll.
         scrollRef.current.style.height = `${fitting}px`
         const above = link.part.end === 'bottom' ? Math.max(0, needed - fitting) : 0
-        scrollRef.current.scrollTop = top + above
-      } else scrollRef.current.scrollTop = top - 2 * GAP
+        scrollRef.current.scrollTop = target + above
+      } else scrollRef.current.scrollTop = target - viewAbove(rotation, HEIGHT - 4 * GAP) - 2 * GAP
       setShown(true)
     })().catch(() => undefined) // Closed meanwhile, or a page that cannot be drawn: no card.
     return () => {
       cancelled = true
       cancel?.()
     }
-  }, [doc, link, width, room])
+  }, [doc, link, boxOf, width, room])
 
   const below = area.bottom - at.bottom > height + GAP || at.top - area.top < height + GAP
   const side = below ? { top: at.bottom + GAP } : { bottom: window.innerHeight - at.top + GAP }

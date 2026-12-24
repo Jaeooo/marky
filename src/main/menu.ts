@@ -27,6 +27,7 @@ export interface MenuActions {
   focusedDoc: () => WebContents | undefined
   focusedOrNewDoc: () => WebContents
   canFindDocument: (doc: WebContents | undefined) => boolean
+  canRotatePdf: (doc: WebContents | undefined) => boolean
   canOutputDocument: (doc: WebContents | undefined) => boolean
   requestDocumentOutput: (doc: WebContents, action: DocumentOutputAction) => void
   navigateDocument: (doc: WebContents, direction: NavigationDirection) => void
@@ -56,6 +57,7 @@ export function buildMenu(actions: MenuActions): Menu {
     focusedDoc,
     focusedOrNewDoc,
     canFindDocument,
+    canRotatePdf,
     canOutputDocument,
     requestDocumentOutput,
     navigateDocument,
@@ -337,6 +339,13 @@ export function buildMenu(actions: MenuActions): Menu {
           label: t('viewer.zoomOut'),
           accelerator: SHORTCUTS.zoomOut,
           click: () => focusedDoc()?.send('document:zoom', 'out')
+        },
+        {
+          id: 'rotate-pdf',
+          label: t('menu.rotatePdf'),
+          accelerator: SHORTCUTS.rotatePdf,
+          enabled: canRotatePdf(focusedDoc()),
+          click: () => focusedDoc()?.send('pdf:rotate', 90)
         },
         { type: 'separator' },
         {

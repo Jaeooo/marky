@@ -13,6 +13,7 @@
     "split": "나란히 보기",
     "toggleAgent": "질문하기 패널 전환",
     "toggleSidebar": "사이드바 전환",
+    "rotatePdf": "PDF 시계 방향으로 돌리기",
     "toggleTheme": "테마 전환",
     "window": "창",
     "help": "도움말",
@@ -202,6 +203,8 @@
     "removeRecent": "최근 목록에서 제거",
     "twoPages": "두 페이지씩 보기",
     "continuous": "연속 스크롤",
+    "rotateRight": "시계 방향으로 돌리기",
+    "rotateLeft": "반시계 방향으로 돌리기",
     "ask": "선택한 부분 질문하기",
     "askPage": "{{page}}쪽에 대해 질문하기"
   },

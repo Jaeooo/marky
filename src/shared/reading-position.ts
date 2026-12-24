@@ -1,10 +1,15 @@
 import { DOCUMENT_ZOOM_STEPS } from './zoom'
 
+/** Degrees clockwise that the reader has turned a PDF's pages. */
+export type PdfRotation = 0 | 90 | 180 | 270
+
 export interface ReadingPosition {
   zoom: number
   scrollTop: number
   scrollLeft: number
   page?: number
+  /** How the PDF's pages were turned then; a scroll offset means something only that way. */
+  rotation?: PdfRotation
 }
 
 export function normalizeReadingPosition(value: unknown): ReadingPosition | null {
@@ -25,7 +30,8 @@ export function normalizeReadingPosition(value: unknown): ReadingPosition | null
     zoom: saved.zoom!,
     scrollTop: Math.min(saved.scrollTop, 1e9),
     scrollLeft: Math.min(saved.scrollLeft, 1e9),
-    ...(saved.page === undefined ? {} : { page: saved.page })
+    ...(saved.page === undefined ? {} : { page: saved.page }),
+    ...([90, 180, 270].includes(saved.rotation!) ? { rotation: saved.rotation } : {})
   }
 }
 

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { pageName, pageNameAndPlace } from '../../../shared/page-labels'
+import type { PdfRotation } from '../../../shared/reading-position'
 import type { BoxOf } from '../pdf/crop'
+import { useTurnedCanvas } from '../pdf/usePdfRotation'
 import { pageViewport } from '../pdf/viewport'
 
 /** Drawn this wide, in CSS pixels; a wider sidebar shows more columns. */
@@ -12,34 +14,43 @@ const DRAW_WIDTH = 180
 function Thumbnail({
   doc,
   page,
+  rotation,
   boxOf,
   onShape
 }: {
   doc: PDFDocumentProxy
   page: number
+  rotation: PdfRotation
   boxOf?: BoxOf
   onShape: (ratio: number) => void
 }): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   const shapeRef = useRef(onShape)
   shapeRef.current = onShape
+  useTurnedCanvas(ref, rotation)
   useEffect(() => {
     let cancelled = false
     let cancel: (() => void) | undefined
     void (async () => {
       const [pdfPage, box] = await Promise.all([doc.getPage(page), boxOf?.(page)])
       const canvas = ref.current
-      const context = canvas?.getContext('2d')
+      // Drawn off screen, so the picture turned or cut off anew never goes blank.
+      const surface = document.createElement('canvas')
+      const context = surface.getContext('2d')
       if (cancelled || !canvas || !context) return
       const ratio = window.devicePixelRatio || 1
       const natural = pageViewport(pdfPage, 1, box)
       const viewport = pageViewport(pdfPage, (DRAW_WIDTH * ratio) / natural.width, box)
       shapeRef.current(natural.width / natural.height)
-      canvas.width = Math.ceil(viewport.width)
-      canvas.height = Math.ceil(viewport.height)
+      surface.width = Math.ceil(viewport.width)
+      surface.height = Math.ceil(viewport.height)
       const task = pdfPage.render({ canvasContext: context, viewport })
       cancel = () => task.cancel()
       await task.promise
+      if (cancelled) return
+      canvas.width = surface.width
+      canvas.height = surface.height
+      canvas.getContext('2d')?.drawImage(surface, 0, 0)
     })().catch(() => undefined) // Scrolled away, or a page that cannot be drawn: it stays blank.
     return () => {
       cancelled = true
@@ -55,6 +66,7 @@ export default function PdfThumbnails({
   labels,
   scroller,
   current,
+  rotation,
   boxOf,
   invert,
   onGo
@@ -66,6 +78,7 @@ export default function PdfThumbnails({
   scroller: HTMLElement
   /** The pages on screen. */
   current: number[]
+  rotation: PdfRotation
   boxOf?: BoxOf
   invert: boolean
   onGo: (page: number) => void
@@ -73,7 +86,9 @@ export default function PdfThumbnails({
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState<ReadonlySet<number>>(new Set())
+  /** Width to height, as the file has the pages. */
   const [shapes, setShapes] = useState<Record<number, number>>({})
+  const turned = (ratio: number): number => (rotation % 180 ? 1 / ratio : ratio)
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -122,16 +137,18 @@ export default function PdfThumbnails({
         >
           <span
             className="block w-full overflow-hidden rounded-sm bg-line ring-1 ring-line group-hover:ring-control-line group-focus-visible:ring-2 group-focus-visible:ring-focus group-aria-[current]:ring-2 group-aria-[current]:ring-focus"
-            style={{ aspectRatio: shapes[page] ?? shapes[1] ?? 0.75 }}
+            style={{ aspectRatio: turned(shapes[page] ?? shapes[1] ?? 0.75) }}
           >
             {near.has(page) && (
               <Thumbnail
                 doc={doc}
                 page={page}
+                rotation={rotation}
                 boxOf={boxOf}
-                onShape={(ratio) =>
+                onShape={(shown) => {
+                  const ratio = turned(shown)
                   setShapes((prev) => (prev[page] === ratio ? prev : { ...prev, [page]: ratio }))
-                }
+                }}
               />
             )}
           </span>
