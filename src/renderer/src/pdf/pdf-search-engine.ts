@@ -1,5 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { EventBus, PDFFindController, SimpleLinkService } from 'pdfjs-dist/web/pdf_viewer.mjs'
+import { groupOf, type MatchGroup, type SearchMatches } from '../search/match-list'
+import { pdfPageText, pdfSnippet, type PdfPageText } from './pdf-page-text'
 
 export interface PdfSearchSnapshot {
   query: string
@@ -8,6 +10,8 @@ export interface PdfSearchSnapshot {
   pending: boolean
   revision: number
   navigation: number
+  /** The last finished search; the same object until the next one. */
+  matches: SearchMatches | null
 }
 
 interface Options {
@@ -25,6 +29,8 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
   let pending = false
   let revision = 0
   let navigation = 0
+  let matches: SearchMatches | null = null
+  const texts: PdfPageText[] = []
 
   class SearchLinks extends SimpleLinkService {
     get pagesCount(): number {
@@ -45,8 +51,44 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
     eventBus: bus,
     updateMatchesCountOnProgress: false
   })
-  finder.onIsPageVisible = (page: number): boolean => page === options.getPage()
-  finder.setDocument(doc)
+  // Always step from the current match. For a page out of view PDF.js would search again from the
+  // page being read, and in continuous scrolling that often finds the same match once more.
+  finder.onIsPageVisible = (): boolean => true
+  // The finder reads every page once; keep what it read for the snippets.
+  finder.setDocument({
+    getPage: async (number: number) => {
+      const page = await doc.getPage(number)
+      return {
+        getTextContent: async (params: Parameters<typeof page.getTextContent>[0]) => {
+          const content = await page.getTextContent(params)
+          texts[number - 1] = pdfPageText(content)
+          return content
+        }
+      }
+    }
+  } as PDFDocumentProxy)
+
+  const collect = (): SearchMatches => {
+    const pages: { starts: number[]; lengths: number[] }[] = []
+    const groups: MatchGroup[] = []
+    let total = 0
+    finder.pageMatches?.forEach((starts: number[], index) => {
+      if (!starts.length) return
+      groups.push({ page: index + 1, first: total, count: starts.length })
+      pages.push({ starts, lengths: finder.pageMatchesLength![index] })
+      total += starts.length
+    })
+    return {
+      query: query ?? '',
+      groups,
+      snippet: (index) => {
+        const at = groupOf(groups, index)
+        const { page, first } = groups[at]
+        const { starts, lengths } = pages[at]
+        return pdfSnippet(texts[page! - 1], starts[index - first], lengths[index - first])
+      }
+    }
+  }
 
   const publish = (): void => {
     if (disposed) return
@@ -65,11 +107,13 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
       activeIndex,
       pending,
       revision: ++revision,
-      navigation
+      navigation,
+      matches
     })
   }
   const finish = (): void => {
     pending = false
+    matches = collect()
     publish()
   }
   bus.on('updatefindmatchescount', finish)
@@ -110,6 +154,17 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
     move(direction: 1 | -1): void {
       if (disposed || !open || pending || !query) return
       dispatch('again', direction === -1)
+    },
+    goTo(index: number): void {
+      if (disposed || !open || pending || !query || !matches?.groups.length) return
+      const { page, first } = matches.groups[groupOf(matches.groups, index)]
+      // PDF.js can only step: stand before the match and step onto it.
+      Object.assign(finder._offset!, {
+        pageIdx: page! - 1,
+        matchIdx: index - first - 1,
+        wrapped: false
+      })
+      dispatch('again')
     },
     close(): void {
       if (disposed || !open) return

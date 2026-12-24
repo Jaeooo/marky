@@ -910,6 +910,8 @@ export default function App(): JSX.Element {
                 failed={search.failed}
                 onQueryChange={search.updateQuery}
                 onMove={search.move}
+                listMatches={search.listMatches}
+                onSelect={search.goTo}
                 onClose={search.closeSearch}
               />
             </div>

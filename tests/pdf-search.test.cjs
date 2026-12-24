@@ -96,6 +96,37 @@ test('search counts every page, treats punctuation literally and wraps navigatio
   assert.equal(h.page(), 3)
 })
 
+test('the matches are listed by page, and any of them can be gone to', async (t) => {
+  const h = setup([content('one find', 'two find'), content('none'), content('a', 'find b')])
+  t.after(() => h.engine.dispose())
+  h.engine.search('find')
+  const { matches } = await h.wait((s) => !s.pending && s.total === 3)
+  assert.deepEqual(JSON.parse(JSON.stringify(matches.groups)), [
+    { page: 1, first: 0, count: 2 },
+    { page: 3, first: 2, count: 1 }
+  ])
+  assert.equal(matches.snippet(1).before, 'one find two ')
+  assert.equal(matches.snippet(2).after, ' b')
+  h.engine.goTo(2)
+  await h.wait((s) => s.activeIndex === 2)
+  assert.equal(h.page(), 3)
+  h.engine.goTo(0)
+  await h.wait((s) => s.activeIndex === 0)
+  assert.equal(h.page(), 1)
+  // Reading on to another page does not make the next choice start a new search from there.
+  h.showPage(2)
+  h.engine.goTo(1)
+  const last = await h.wait((s) => s.activeIndex === 1)
+  assert.equal(h.page(), 1)
+  assert.equal(last.matches, matches)
+  // Scrolled so that the page before the match counts as current: the next one still comes.
+  h.engine.goTo(2)
+  await h.wait((s) => s.activeIndex === 2)
+  h.showPage(2)
+  h.engine.move(1)
+  await h.wait((s) => s.activeIndex === 0)
+})
+
 test('PDF normalization maps ligatures, Korean and wrapped words back to original offsets', async (t) => {
   const h = setup([content('oﬃce 한글'), content('of-', 'fice 한글')])
   t.after(() => h.engine.dispose())

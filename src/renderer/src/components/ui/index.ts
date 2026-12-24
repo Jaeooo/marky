@@ -12,6 +12,7 @@ export {
   BookmarkPlusIcon,
   FolderIcon,
   HighlightIcon,
+  ListIcon,
   OutlineIcon,
   PagesIcon,
   RefreshIcon,
