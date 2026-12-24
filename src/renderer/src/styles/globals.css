@@ -87,6 +87,21 @@ body {
   color: rgb(var(--color-search-ink));
 }
 
+/* The matches along the document's scroll bar; see search/useScrollMarks.ts. */
+.search-scroll-marks {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+
+.search-scroll-marks path {
+  fill: rgb(var(--color-search-mark));
+}
+
+.search-scroll-marks rect {
+  fill: rgb(var(--color-search-mark-active));
+}
+
 /* Document text follows the ink-and-paper tokens instead of Tailwind's grays. */
 html .prose {
   --tw-prose-body: rgb(var(--color-ink) / 0.88);
@@ -160,4 +175,3 @@ html.dark .prose {
 .dark ::highlight(muni-highlight) {
   background-color: rgb(250 204 21 / 0.28);
 }
-

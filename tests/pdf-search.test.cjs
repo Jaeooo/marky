@@ -19,7 +19,13 @@ before(async () => {
   }))
 })
 
-const content = (...lines) => ({ items: lines.map((str) => ({ str, hasEOL: true })) })
+const content = (...lines) => ({
+  items: lines.map((str, i) => ({
+    str,
+    hasEOL: true,
+    transform: [12, 0, 0, 12, 50, 700 - 100 * i]
+  }))
+})
 function setup(pages) {
   let page = 1
   let snapshot

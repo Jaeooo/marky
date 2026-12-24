@@ -10,8 +10,10 @@ import {
 import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import type { DocumentSearchController } from '../search/search-controller'
 import { useSearchOptions } from '../search/search-options'
+import { useScrollMarks } from '../search/useScrollMarks'
 import type { PdfSearchEngine, PdfSearchSnapshot } from './pdf-search-engine'
 import { pdfSearchRanges } from './pdf-search-ranges'
+import type { PageBox } from './viewport'
 
 const ALL_HIGHLIGHTS = 'marky-pdf-search-match'
 const ACTIVE_HIGHLIGHT = 'marky-pdf-search-active'
@@ -31,6 +33,9 @@ export interface RenderedPdfPage {
   layer: TextLayer
 }
 
+/** Where a page lies in the scrolled content, in pixels, and the part of it that shows. */
+export type PagePlace = (page: number) => { top: number; height: number; box?: PageBox }
+
 interface Options {
   doc: PDFDocumentProxy | null
   data: Uint8Array
@@ -39,6 +44,8 @@ interface Options {
   rendered: RenderedPdfPage[]
   suspended: boolean
   loadFailed: boolean
+  /** Continuous scrolling only: page by page the scroll bar is not the document's. */
+  placeOf?: PagePlace
   navigate: (page: number) => void
   pageRef: RefObject<HTMLElement>
   scrollRef: RefObject<HTMLDivElement>
@@ -51,6 +58,7 @@ export function usePdfSearch({
   rendered,
   suspended,
   loadFailed,
+  placeOf,
   navigate,
   pageRef,
   scrollRef
@@ -190,6 +198,18 @@ export function usePdfSearch({
       CSS.highlights.delete(ACTIVE_HIGHLIGHT)
     }
   }, [engine, isOpen, query, rendered, scrollRef, snapshot, suspended])
+
+  const tops = useMemo(() => {
+    if (!doc || !engine || !placeOf || !isOpen || suspended) return null
+    if (!snapshot.total || query !== snapshot.query) return null
+    const tops: number[] = []
+    for (let page = 1; page <= doc.numPages; page++) {
+      const { top, height, box } = placeOf(page)
+      for (const place of engine.places(page, box)) tops.push(top + place * height)
+    }
+    return tops
+  }, [doc, engine, isOpen, placeOf, query, snapshot, suspended])
+  useScrollMarks(scrollRef, snapshot.total, snapshot.activeIndex, tops)
 
   return useMemo(
     () => ({

@@ -3,6 +3,8 @@ import { EventBus, PDFFindController, SimpleLinkService } from 'pdfjs-dist/web/p
 import { groupOf, type MatchGroup, type SearchMatches } from '../search/match-list'
 import { pdfPageText, pdfSnippet, type PdfPageText } from './pdf-page-text'
 import { isWholeWord, type MatchOptions } from '../search/find-matches'
+import { matchPlaces, pageText, type PageText } from './match-places'
+import type { PageBox } from './viewport'
 
 export interface PdfSearchSnapshot {
   query: string
@@ -32,7 +34,8 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
   let revision = 0
   let navigation = 0
   let matches: SearchMatches | null = null
-  const texts: PdfPageText[] = []
+  const snippetTexts: PdfPageText[] = []
+  const texts: PageText[] = []
 
   class SearchLinks extends SimpleLinkService {
     get pagesCount(): number {
@@ -66,14 +69,15 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
   // Always step from the current match. For a page out of view PDF.js would search again from the
   // page being read, and in continuous scrolling that often finds the same match once more.
   finder.onIsPageVisible = (): boolean => true
-  // The finder reads every page once; keep what it read for the snippets.
+  // The finder reads every page once; keep what it read for the snippets, and where it is.
   finder.setDocument({
     getPage: async (number: number) => {
       const page = await doc.getPage(number)
       return {
         getTextContent: async (params: Parameters<typeof page.getTextContent>[0]) => {
           const content = await page.getTextContent(params)
-          texts[number - 1] = pdfPageText(content)
+          snippetTexts[number - 1] = pdfPageText(content)
+          texts[number - 1] = pageText(page, content)
           return content
         }
       }
@@ -97,7 +101,7 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
         const at = groupOf(groups, index)
         const { page, first } = groups[at]
         const { starts, lengths } = pages[at]
-        return pdfSnippet(texts[page! - 1], starts[index - first], lengths[index - first])
+        return pdfSnippet(snippetTexts[page! - 1], starts[index - first], lengths[index - first])
       }
     }
   }
@@ -194,6 +198,11 @@ export function createPdfSearchEngine(doc: PDFDocumentProxy, options: Options) {
         lengths: finder.pageMatchesLength?.[page - 1] ?? [],
         selected: finder.selected?.pageIdx === page - 1 ? finder.selected.matchIdx : -1
       }
+    },
+    /** How far down their page the matches of this page are, from 0 to 1. */
+    places(page: number, box?: PageBox): number[] {
+      const { starts } = this.matches(page)
+      return starts.length ? matchPlaces(texts[page - 1], starts, box) : []
     },
     dispose(): void {
       disposed = true
