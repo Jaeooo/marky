@@ -4,6 +4,9 @@ export const THEME_MODES = ['system', 'light', 'dark', 'clear'] as const
 export type ThemeMode = (typeof THEME_MODES)[number]
 export const CLEAR_APPEARANCES = ['system', 'light', 'dark'] as const
 export type ClearAppearance = (typeof CLEAR_APPEARANCES)[number]
+/** What the light theme's documents and PDF pages are drawn on. */
+export const PAPER_TONES = ['white', 'warm', 'gray'] as const
+export type PaperTone = (typeof PAPER_TONES)[number]
 export const READING_WIDTHS = ['narrow', 'standard', 'wide'] as const
 export type ReadingWidth = (typeof READING_WIDTHS)[number]
 export const LINE_SPACINGS = ['compact', 'standard', 'relaxed'] as const
@@ -22,6 +25,7 @@ export interface ThemeState {
   dark: boolean
   mode: ThemeMode
   opacity: number
+  paper: PaperTone
 }
 
 export interface AppSettings {
@@ -30,6 +34,7 @@ export interface AppSettings {
   opacity: number
   defaultZoom: number
   clearAppearance: ClearAppearance
+  paperTone: PaperTone
   readingWidth: ReadingWidth
   lineSpacing: LineSpacing
   /** Copy text from a PDF in whole paragraphs, not in the lines of its pages. */
@@ -48,6 +53,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   opacity: 0.8,
   defaultZoom: 1,
   clearAppearance: 'system',
+  paperTone: 'white',
   readingWidth: 'standard',
   lineSpacing: 'standard',
   pdfCleanCopy: true,
@@ -73,6 +79,9 @@ export function normalizeSettings(value: unknown): AppSettings {
     clearAppearance: CLEAR_APPEARANCES.includes(saved.clearAppearance!)
       ? saved.clearAppearance!
       : DEFAULT_SETTINGS.clearAppearance,
+    paperTone: PAPER_TONES.includes(saved.paperTone!)
+      ? saved.paperTone!
+      : DEFAULT_SETTINGS.paperTone,
     readingWidth: READING_WIDTHS.includes(saved.readingWidth!)
       ? saved.readingWidth!
       : DEFAULT_SETTINGS.readingWidth,
@@ -101,6 +110,7 @@ export function isSettingsPatch(value: unknown): value is Partial<AppSettings> {
     if (key === 'opacity') return typeof setting === 'number' && Number.isFinite(setting)
     if (key === 'defaultZoom') return DOCUMENT_ZOOM_STEPS.includes(setting)
     if (key === 'clearAppearance') return CLEAR_APPEARANCES.includes(setting)
+    if (key === 'paperTone') return PAPER_TONES.includes(setting)
     if (key === 'readingWidth') return READING_WIDTHS.includes(setting)
     if (key === 'lineSpacing') return LINE_SPACINGS.includes(setting)
     if (key === 'pdfCleanCopy') return typeof setting === 'boolean'

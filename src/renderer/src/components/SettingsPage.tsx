@@ -33,12 +33,14 @@ const SEARCHABLE: { page: Page; label: string; id?: string }[] = [
   { page: 'reading', label: 'settings.textAlignment', id: 'text-alignment' },
   { page: 'reading', label: 'settings.defaultZoom', id: 'default-zoom' },
   { page: 'reading', label: 'settings.pdfCleanCopy', id: 'pdf-clean-copy' },
+  { page: 'reading', label: 'settings.paperTone', id: 'paper-tone' },
   { page: 'reading', label: 'settings.sidebar', id: 'sidebar-visible' },
   ...[...new Set(SHORTCUT_LABELS)].map((label) => ({ page: 'shortcuts' as const, label }))
 ]
 
 interface Props {
   settings: AppSettings
+  dark: boolean
   sidebarOpen: boolean
   onChange: (patch: Partial<AppSettings>) => Promise<void>
   onReset: () => Promise<void>
@@ -48,6 +50,7 @@ interface Props {
 
 export default function SettingsPage({
   settings,
+  dark,
   sidebarOpen,
   onChange,
   onReset,
@@ -185,6 +188,7 @@ export default function SettingsPage({
             ) : (
               <ReadingSettings
                 settings={settings}
+                dark={dark}
                 sidebarOpen={sidebarOpen}
                 onChange={update}
                 onSidebarChange={onSidebarChange}

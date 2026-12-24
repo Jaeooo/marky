@@ -307,6 +307,13 @@
     "zoomHint": "Used when opening a document.",
     "pdfCleanCopy": "Join lines copied from PDFs",
     "pdfCleanCopyHint": "Copies whole paragraphs, not the lines of the page.",
+    "paperTone": "Paper color",
+    "paperToneHint": "For Markdown, text and PDF in the light theme.",
+    "paperTones": {
+      "white": "White",
+      "warm": "Cream",
+      "gray": "Gray"
+    },
     "sidebar": "Show table of contents",
     "sidebarHint": "For Markdown documents with headings.",
     "autoSave": "Changes are saved automatically.",

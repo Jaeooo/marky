@@ -82,7 +82,8 @@ function themeState(): ThemeState {
   return {
     dark: nativeTheme.shouldUseDarkColors,
     mode: settings.theme,
-    opacity: settings.opacity
+    opacity: settings.opacity,
+    paper: settings.paperTone
   }
 }
 
@@ -168,7 +169,8 @@ export function updateSettings(patch: Partial<AppSettings>): AppSettings {
   }
   if (next.theme !== previous.theme || next.clearAppearance !== previous.clearAppearance)
     applyTheme()
-  else if (next.opacity !== previous.opacity) void broadcastTheme()
+  else if (next.opacity !== previous.opacity || next.paperTone !== previous.paperTone)
+    void broadcastTheme()
   broadcast('settings:updated', settings)
   return settings
 }

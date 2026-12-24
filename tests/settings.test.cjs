@@ -24,6 +24,7 @@ test('existing settings gain reading defaults without losing theme, opacity or z
   assert.deepEqual(plain(normalizeSettings(previous)), {
     ...previous,
     language: 'system',
+    paperTone: 'white',
     readingWidth: 'standard',
     lineSpacing: 'standard',
     pdfCleanCopy: true,
@@ -31,6 +32,14 @@ test('existing settings gain reading defaults without losing theme, opacity or z
     textAlignment: 'left',
     windowSize: 'remember'
   })
+})
+
+test('the paper tone is kept, defaults to white, and rejects other colors', () => {
+  const saved = { ...plain(DEFAULT_SETTINGS), paperTone: 'warm' }
+  assert.deepEqual(plain(normalizeSettings(saved)), saved)
+  assert.equal(normalizeSettings({ ...saved, paperTone: 'pink' }).paperTone, 'white')
+  assert.equal(isSettingsPatch({ paperTone: 'gray' }), true)
+  assert.equal(isSettingsPatch({ paperTone: '#fff' }), false)
 })
 
 test('language choice survives storage, defaults for old files, and rejects invalid patches', () => {

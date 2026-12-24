@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import MarkdownView from './MarkdownView'
 import { rehypeLinkFile } from '../markdown/link-file'
 import { copyTarget } from '../markdown/link-target'
-import type { LineSpacing } from '../../../shared/settings'
+import type { AppSettings } from '../../../shared/settings'
 
 // As for the links of a PDF (PdfLinks.tsx, PdfLinkCard.tsx).
+/** What a card shares with the document's look. */
+type Style = Pick<AppSettings, 'lineSpacing' | 'readingFont' | 'textAlignment'>
+
 /** The mouse rests this long on a link before its card shows, in ms. */
 const REST_MS = 350
 /** Time to move the mouse from the link into the card. */
@@ -27,7 +30,7 @@ interface Props {
   source: string
   baseUrl?: string
   zoom: number
-  lineSpacing: LineSpacing
+  style: Style
 }
 
 async function findTarget(
@@ -64,7 +67,7 @@ export default function MarkdownLinks({
   source,
   baseUrl,
   zoom,
-  lineSpacing
+  style
 }: Props): JSX.Element | null {
   const [card, setCard] = useState<{ target: Target; at: DOMRect; area: DOMRect } | null>(null)
   const close = (): void => setCard(null)
@@ -132,14 +135,7 @@ export default function MarkdownLinks({
   }, [articleRef, areaRef, source, baseUrl, zoom])
 
   return (
-    card && (
-      <LinkCard
-        key={`${card.at.x} ${card.at.y}`}
-        {...card}
-        lineSpacing={lineSpacing}
-        onFollow={close}
-      />
-    )
+    card && <LinkCard key={`${card.at.x} ${card.at.y}`} {...card} style={style} onFollow={close} />
   )
 }
 
@@ -147,14 +143,14 @@ function LinkCard({
   target,
   at,
   area,
-  lineSpacing,
+  style,
   onFollow
 }: {
   target: Target
   /** The link, and the part of the window the card has to stay in. */
   at: DOMRect
   area: DOMRect
-  lineSpacing: LineSpacing
+  style: Style
   onFollow: () => void
 }): JSX.Element {
   const cardRef = useRef<HTMLDivElement>(null)
@@ -198,7 +194,7 @@ function LinkCard({
       aria-hidden="true"
       data-link-card
     >
-      {target.kind === 'file' && <LinkedFile {...target} lineSpacing={lineSpacing} />}
+      {target.kind === 'file' && <LinkedFile {...target} style={style} />}
     </div>
   )
 }
@@ -207,12 +203,12 @@ function LinkedFile({
   source,
   id,
   baseUrl,
-  lineSpacing
+  style
 }: {
   source: string
   id: string
   baseUrl: string
-  lineSpacing: LineSpacing
+  style: Style
 }): JSX.Element {
   const articleRef = useRef<HTMLElement>(null)
   const lastPlugin = useMemo(() => rehypeLinkFile(id, baseUrl), [id, baseUrl])
@@ -222,7 +218,9 @@ function LinkedFile({
       articleRef={articleRef}
       zoom={ZOOM}
       readingWidth="standard"
-      lineSpacing={lineSpacing}
+      lineSpacing={style.lineSpacing}
+      readingFont={style.readingFont}
+      textAlignment={style.textAlignment}
       baseUrl={baseUrl}
       codeTools={false}
       lastPlugin={lastPlugin}
