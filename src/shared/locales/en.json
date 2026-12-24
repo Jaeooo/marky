@@ -11,6 +11,7 @@
     "edit": "Edit",
     "view": "View",
     "split": "Side by Side",
+    "focusMode": "Focus Mode",
     "toggleAgent": "Toggle Ask Panel",
     "toggleSidebar": "Toggle Sidebar",
     "toggleTheme": "Toggle Theme",
@@ -95,6 +96,7 @@
   },
   "viewer": {
     "dropHere": "Drop the file here",
+    "focusHint": "Esc to exit · Move the mouse to the top edge for the tools",
     "pdfFailed": "Could not open the PDF: {{error}}",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",

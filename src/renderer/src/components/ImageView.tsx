@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFocusBar } from '../focus/focus-mode'
 import { ChevronLeftIcon, IconButton } from './ui'
 
 interface Props {
@@ -25,7 +26,8 @@ function mimeType(path: string): string {
 export default function ImageView({ path, data, siblings, zoom }: Props): JSX.Element {
   const { t } = useTranslation()
   const url = useMemo(
-    () => URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeType(path) })),
+    () =>
+      URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mimeType(path) })),
     [data, path]
   )
   useEffect(() => () => URL.revokeObjectURL(url), [url])
@@ -77,7 +79,10 @@ export default function ImageView({ path, data, siblings, zoom }: Props): JSX.El
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
+      <div
+        {...useFocusBar(1)}
+        className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted"
+      >
         <IconButton
           size="sm"
           disabled={index <= 0}

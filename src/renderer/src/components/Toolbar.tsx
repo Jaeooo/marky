@@ -18,6 +18,7 @@ import {
   AskIcon,
   SunIcon
 } from './ui'
+import { useFocusBar } from '../focus/focus-mode'
 import './Toolbar.css'
 
 interface Props {
@@ -78,6 +79,7 @@ export default function Toolbar({
   showDivider = true
 }: Props): JSX.Element {
   const { t } = useTranslation()
+  const focusBar = useFocusBar(0)
   const toolbarRef = useRef<HTMLElement>(null)
   const leadingRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
@@ -108,9 +110,10 @@ export default function Toolbar({
 
   return (
     <header
+      {...focusBar}
       ref={toolbarRef}
       className={`document-toolbar flex h-10 shrink-0 items-center px-2 ${showDivider ? 'border-b border-line' : ''}`}
-      style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+      style={{ WebkitAppRegion: 'drag', ...focusBar.style } as React.CSSProperties}
     >
       {/* When the sidebar isn't showing, this strip owns the corner and
           needs to clear the macOS traffic lights. */}

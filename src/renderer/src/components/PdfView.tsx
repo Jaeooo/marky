@@ -7,6 +7,7 @@ import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { keepSelectionSteady } from '../pdf/steady-selection'
+import { useFocusBar } from '../focus/focus-mode'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { pageViewport } from '../pdf/viewport'
 import { cropper } from '../pdf/crop'
@@ -545,6 +546,7 @@ export default function PdfView({
     scroller.addEventListener('wheel', onWheel, { passive: true })
     return () => scroller.removeEventListener('wheel', onWheel)
   }, [suspended, continuous])
+  const focusBar = useFocusBar(1)
   const lastShown = start + (hasRight ? 1 : 0)
 
   if (error)
@@ -572,7 +574,10 @@ export default function PdfView({
           pagesSlot
         )}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
-      <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
+      <div
+        {...focusBar}
+        className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted"
+      >
         <IconButton
           size="sm"
           disabled={!doc || start <= 1}

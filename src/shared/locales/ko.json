@@ -11,6 +11,7 @@
     "edit": "편집",
     "view": "보기",
     "split": "나란히 보기",
+    "focusMode": "집중 모드",
     "toggleAgent": "질문하기 패널 전환",
     "toggleSidebar": "사이드바 전환",
     "toggleTheme": "테마 전환",
@@ -92,6 +93,7 @@
   },
   "viewer": {
     "dropHere": "여기에 파일을 놓으세요",
+    "focusHint": "Esc로 끝내기 · 마우스를 맨 위로 옮기면 도구가 보여요",
     "pdfFailed": "PDF를 열 수 없어요: {{error}}",
     "zoomIn": "확대",
     "zoomOut": "축소",

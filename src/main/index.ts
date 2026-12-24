@@ -111,6 +111,17 @@ import {
   registerDocumentOutputHandlers
 } from './document-output'
 import { openChat, registerAgentHandlers } from './agent'
+import {
+  barsOverDocument,
+  checkFocusMode,
+  endFocusMode,
+  holdFocusMode,
+  inFocusMode,
+  MENU,
+  registerFocusIpc,
+  sendFocusMode,
+  toggleFocusMode
+} from './focus-mode'
 import type { DocumentOutputAction } from '../shared/document-output'
 
 // The app was called Marky; keep reading settings, recents and positions from there.
@@ -135,6 +146,7 @@ const NO_EDGES: PanelEdges = { left: 0, right: 0 }
  * the left one's to the right one's, so the tabs stay put when the keys change sides.
  */
 function barEdges(win: BrowserWindow | undefined): PanelEdges {
+  if (barsOverDocument(win)) return NO_EDGES
   const active = activeDoc(win)
   const [left, right] = (win && paneDocs(win)) ?? [active, active]
   const edgesOf = (doc?: WebContents): PanelEdges => panelEdges.get(doc?.id ?? -1) ?? NO_EDGES
@@ -233,6 +245,11 @@ function navigationState(doc: WebContents | undefined): NavigationState {
 
 function syncDocumentMenu(): void {
   const doc = focusedDoc()
+  const focusItem = Menu.getApplicationMenu()?.getMenuItemById('focus-mode')
+  if (focusItem) {
+    focusItem.enabled = canFindDocument(doc)
+    focusItem.checked = Boolean(doc && inFocusMode(docWindows.get(doc)))
+  }
   const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
   if (item) item.enabled = canFindDocument(doc)
   for (const id of ['print-document', 'export-document-pdf']) {
@@ -253,6 +270,7 @@ function navigateDocument(doc: WebContents, direction: NavigationDirection): voi
 function openSettings(): void {
   // Windows: settings get a tab of their own, or the one that already has them.
   const focused = BrowserWindow.getFocusedWindow()
+  endFocusMode(focused)
   if (TABBED && focused && hasTabs(focused)) {
     const open = tabsOf(focused).find((doc) => documentViews.get(doc.id)?.settingsOpen)
     if (open) activateTab(open)
@@ -348,6 +366,7 @@ function showDocumentContextMenu(
       HTML_EXT.test(path) && !PAGE_EXT.test(path)
         ? undefined
         : { here: bookmarkHere(doc, pdfPage), page: pdfPage },
+    focusMode: { on: inFocusMode(win), toggle: () => toggleFocusMode(win) },
     close: () => closeOrHome(doc)
   })
 }
@@ -578,6 +597,7 @@ initTabs({
   },
   activated: syncDocumentMenu,
   changed: () => {
+    checkFocusMode()
     const docs = tabbedWindows().flatMap((win) =>
       tabsOf(win).map((doc) => ({ path: docPath(doc), active: activeTab(win) === doc }))
     )
@@ -763,6 +783,7 @@ function rebuildMenu(): void {
       closeOrHome,
       createWindow,
       toggleSplit: () => toggleSplit(BrowserWindow.getFocusedWindow()),
+      toggleFocusMode: () => toggleFocusMode(BrowserWindow.getFocusedWindow()),
       toggleTheme,
       setTheme,
       setClearAppearance,
@@ -836,6 +857,7 @@ app.whenReady().then(() => {
     doc.send('locale:updated', i18n.language)
     const side = paneSides.get(doc.id)
     if (side) doc.send('tabs:pane', side)
+    sendFocusMode(doc)
     const queued = pendingFiles.get(doc.id)
     if (queued !== undefined) {
       pendingFiles.delete(doc.id)
@@ -931,6 +953,7 @@ app.whenReady().then(() => {
     syncBookmarkHere(doc)
     syncDocumentMenu()
     syncTabs(docWindows.get(doc))
+    checkFocusMode()
   })
 
   ipcMain.on('context-menu:show', (e, request: ContextMenuRequest) => {
@@ -977,6 +1000,10 @@ app.whenReady().then(() => {
 
   registerLibraryIpc()
   registerSettingsIpc()
+  registerFocusIpc((win) => {
+    syncDocumentMenu()
+    if (TABBED) win.webContents.send('tabs:panel-edges', barEdges(win), null)
+  })
 
   // The Windows tab bar: tab switching and its title bar buttons.
   ipcMain.on('tabs:ready', (e) => syncTabs(senderTabBar(e)))
@@ -1035,8 +1062,14 @@ app.whenReady().then(() => {
   })
   ipcMain.on('tabs:menu', (e, x: unknown, y: unknown) => {
     const win = senderTabBar(e)
-    if (win && typeof x === 'number' && typeof y === 'number')
-      Menu.getApplicationMenu()?.popup({ window: win, x: Math.round(x), y: Math.round(y) })
+    if (!win || typeof x !== 'number' || typeof y !== 'number') return
+    holdFocusMode(win, MENU, true)
+    Menu.getApplicationMenu()?.popup({
+      window: win,
+      x: Math.round(x),
+      y: Math.round(y),
+      callback: () => holdFocusMode(win, MENU, false)
+    })
   })
 
   nativeTheme.on('updated', () => void broadcastTheme())

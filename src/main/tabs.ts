@@ -1,4 +1,4 @@
-import { BrowserWindow, WebContentsView } from 'electron'
+import { BrowserWindow, View, WebContentsView } from 'electron'
 import type { WebContents, WebPreferences } from 'electron'
 import type { NavigationState } from '../shared/navigation'
 import type { PaneSide, PanelEdges } from '../shared/context-menu'
@@ -11,6 +11,56 @@ import type { PaneSide, PanelEdges } from '../shared/context-menu'
 
 /** Tab bar height (TabBar.tsx h-10); the document views start below it. */
 export const TAB_BAR_HEIGHT = 40
+
+/**
+ * How a window's documents lie to its tab bar in focus mode (focus-mode.ts):
+ * - tall: below it, but as tall as the window already, so they can draw that size first;
+ * - over: from the window's top;
+ * - under: the same, with their top cut off where the bar shows again.
+ * A moved view shows its last frame at the new place until its page has drawn another, so
+ * a move and a new size must not come together where that frame would not fit.
+ */
+export type TabCover = 'tall' | 'over' | 'under'
+const covers = new WeakMap<BrowserWindow, TabCover>()
+/** What cuts the documents' top off: a view inside another shows only within it. */
+const frames = new WeakMap<BrowserWindow, View>()
+
+/** Where a window's documents begin, and whether its tab bar shows. */
+export function tabCover(win: BrowserWindow): { top: number; barShows: boolean } {
+  const cover = covers.get(win)
+  return { top: cover && cover !== 'tall' ? 0 : TAB_BAR_HEIGHT, barShows: cover !== 'over' }
+}
+
+export function coverTabBar(win: BrowserWindow, cover: TabCover | undefined): void {
+  if (covers.get(win) === cover) return
+  if (cover) covers.set(win, cover)
+  else covers.delete(win)
+  const strip = strips.get(win.id)
+  if (!strip) return
+  // Taken from its parent, the view with the keys would hand them to the bar's first
+  // button, with a ring around it; the bar's page as a whole holds them meanwhile.
+  const keys = win.isFocused()
+  if (keys) win.webContents.focus()
+  attach(win, strip)
+  layoutTabs(win)
+  if (keys) strip.active.webContents.focus()
+}
+
+/** Only the tabs on screen are attached to the window. */
+function attach(win: BrowserWindow, strip: TabStrip): void {
+  const shown = shownViews(strip)
+  const inFrame = covers.get(win) === 'under'
+  let frame = frames.get(win)
+  if (inFrame) {
+    if (!frame) frames.set(win, (frame = new View()))
+    win.contentView.addChildView(frame)
+  } else if (frame) win.contentView.removeChildView(frame)
+  for (const view of strip.views) {
+    if (inFrame || !shown.includes(view)) win.contentView.removeChildView(view)
+    if (!inFrame || !shown.includes(view)) frame?.removeChildView(view)
+  }
+  for (const view of shown) (inFrame && frame ? frame : win.contentView).addChildView(view)
+}
 
 interface TabStrip {
   views: WebContentsView[]
@@ -125,14 +175,9 @@ export function activateTab(doc: WebContents): void {
   const tab = tabOf(doc)
   if (!tab) return
   tab.strip.active = tab.strip.views[tab.index]
-  // Only what shows stays attached to the window.
-  const shown = shownViews(tab.strip)
-  for (const view of tab.strip.views)
-    if (!shown.includes(view)) tab.win.contentView.removeChildView(view)
-  for (const view of shown) {
+  for (const view of shownViews(tab.strip))
     if (asleep.delete(view.webContents)) host.load(view.webContents)
-    tab.win.contentView.addChildView(view)
-  }
+  attach(tab.win, tab.strip)
   layoutTabs(tab.win)
   doc.focus()
   syncTabs(tab.win)
@@ -187,6 +232,7 @@ export function closeTab(doc: WebContents): void {
     unpairTabs(win)
   }
   win.contentView.removeChildView(view)
+  frames.get(win)?.removeChildView(view)
   doc.close()
   if (strip.active === view)
     activateTab(strip.views[Math.min(index, strip.views.length - 1)].webContents)
@@ -221,13 +267,16 @@ export function layoutTabs(win: BrowserWindow): void {
   const [width, height] = win.getContentSize()
   const strip = strips.get(win.id)
   const half = Math.round(width / 2)
+  const cover = covers.get(win)
+  frames.get(win)?.setBounds({ x: 0, y: TAB_BAR_HEIGHT, width, height: height - TAB_BAR_HEIGHT })
   for (const view of strip?.views ?? []) {
     const side = strip?.pair?.indexOf(view) ?? -1
     view.setBounds({
       x: side === 1 ? half : 0,
-      y: TAB_BAR_HEIGHT,
+      // Inside the frame it counts from the frame's top.
+      y: cover === 'over' ? 0 : cover === 'under' ? -TAB_BAR_HEIGHT : TAB_BAR_HEIGHT,
       width: side < 0 ? width : side ? width - half : half,
-      height: Math.max(0, height - TAB_BAR_HEIGHT)
+      height: Math.max(0, cover ? height : height - TAB_BAR_HEIGHT)
     })
   }
 }

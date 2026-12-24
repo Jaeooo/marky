@@ -36,6 +36,7 @@ export interface MenuActions {
   createWindow: () => WebContents
   /** Windows: the open document twice side by side, or one alone again. */
   toggleSplit: () => void
+  toggleFocusMode: () => void
   toggleTheme: () => void
   setTheme: (mode: ThemeMode) => void
   setClearAppearance: (appearance: ClearAppearance) => void
@@ -64,6 +65,7 @@ export function buildMenu(actions: MenuActions): Menu {
     closeOrHome,
     createWindow,
     toggleSplit,
+    toggleFocusMode,
     toggleTheme,
     setTheme,
     setClearAppearance,
@@ -339,6 +341,14 @@ export function buildMenu(actions: MenuActions): Menu {
           click: () => focusedDoc()?.send('document:zoom', 'out')
         },
         { type: 'separator' },
+        {
+          id: 'focus-mode',
+          type: 'checkbox',
+          label: t('menu.focusMode'),
+          accelerator: SHORTCUTS.focusMode,
+          enabled: canFindDocument(focusedDoc()),
+          click: toggleFocusMode
+        },
         {
           role: 'togglefullscreen',
           label: t('menu.fullscreen'),

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Highlight as SavedHighlight } from '../../../shared/highlight'
 import BookmarkList from './BookmarkList'
@@ -95,19 +95,21 @@ export function SidebarRail({
   tabs,
   current,
   open,
-  onSelect
+  onSelect,
+  style
 }: {
   tabs: SidebarTab[]
   current: SidebarTab
   open: boolean
   onSelect: (tab: SidebarTab) => void
+  style?: CSSProperties
 }): JSX.Element {
   const { t } = useTranslation()
   return (
     // pt-1: the first 32px icon centers on the document toolbar's 40px row beside it.
     <div
       className="flex shrink-0 flex-col items-center gap-1 pt-1"
-      style={{ width: SIDEBAR_RAIL_WIDTH }}
+      style={{ width: SIDEBAR_RAIL_WIDTH, ...style }}
     >
       {tabs.map((id) => (
         <IconButton

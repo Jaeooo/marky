@@ -227,15 +227,30 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
   }, [measured, layout, onLayout])
 
   // Keep the reader's place when the scale changes (zoom, resize, fit mode).
-  const scaleRef = useRef(scale)
+  // Only the pages scale, not the space between them: far down a long document, scaling
+  // the scroll as a whole would land somewhere else on the page.
+  const placed = useRef({ scale, tops })
+  // Read before the pages change: shorter, they would already cut it off near the end.
+  const scrolled = placed.current.scale === scale ? 0 : (scrollRef.current?.scrollTop ?? 0)
   useLayoutEffect(() => {
     const scroller = scrollRef.current
-    const before = scaleRef.current
-    scaleRef.current = scale
-    if (scroller && before && before !== scale) scroller.scrollTop *= scale / before
+    const before = placed.current
+    placed.current = { scale, tops }
+    if (before.scale === scale) return
     // The pages now lay out at the new scale, in the same frame the stand-in scale goes.
     setStandIn(contentRef.current, scroller, '')
-  }, [scale, scrollRef, contentRef])
+    if (!scroller) return
+    const ratio = scale / before.scale
+    if (before.tops.length === tops.length) {
+      const row = Math.max(
+        0,
+        before.tops.findLastIndex((top) => top <= scrolled)
+      )
+      const down = scrolled - before.tops[row]
+      scroller.scrollTop = tops[row] + (down > 0 ? down * ratio : down)
+    } else scroller.scrollTop = scrolled * ratio
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scrolled` belongs to this scale
+  }, [scale, tops, scrollRef, contentRef])
 
   const rowAt = useCallback(
     (y: number): number => {
