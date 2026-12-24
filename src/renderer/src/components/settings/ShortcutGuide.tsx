@@ -53,6 +53,7 @@ const groups = [
       ['search.previous', 'Shift+Enter'],
       ['search.next', SHORTCUTS.findNext],
       ['search.previous', SHORTCUTS.findPrevious],
+      ['search.list', '↓'],
       ['search.close', 'Esc']
     ]
   },

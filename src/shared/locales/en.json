@@ -161,6 +161,8 @@
     "previousHint": "Previous match (Shift+Enter)",
     "next": "Next match",
     "nextHint": "Next match (Enter)",
+    "list": "Show all matches",
+    "listHint": "Show all matches (↓)",
     "close": "Close search",
     "closeHint": "Close search (Esc)"
   },

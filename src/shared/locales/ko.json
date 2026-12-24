@@ -158,6 +158,8 @@
     "previousHint": "이전 검색 결과 (Shift+Enter)",
     "next": "다음 검색 결과",
     "nextHint": "다음 검색 결과 (Enter)",
+    "list": "검색 결과 목록",
+    "listHint": "검색 결과 목록 (↓)",
     "close": "검색 닫기",
     "closeHint": "검색 닫기 (Esc)"
   },

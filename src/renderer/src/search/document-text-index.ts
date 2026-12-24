@@ -12,15 +12,29 @@ interface TextPart {
 interface TextSegment {
   text: string
   parts: TextPart[]
+  /** The heading that the text stands below, or in. */
+  heading: { title: string } | null
 }
+
+interface MatchContext {
+  segment: TextSegment
+  start: number
+  end: number
+}
+
+const contexts = new WeakMap<Range, MatchContext>()
+
+/** Where in the indexed text a found range is: the words around it need no DOM reads. */
+export const matchContext = (range: Range): MatchContext | undefined => contexts.get(range)
 
 /** Index visible text once; inline formatting joins, paragraphs and cells stay separate. */
 function collectDocumentText(article: HTMLElement): TextSegment[] {
   const segments: TextSegment[] = []
   let parts: TextPart[] = []
   let text = ''
+  let heading: TextSegment['heading'] = null
   const flush = (): void => {
-    if (text) segments.push({ text, parts })
+    if (text) segments.push({ text, parts, heading })
     parts = []
     text = ''
   }
@@ -49,8 +63,15 @@ function collectDocumentText(article: HTMLElement): TextSegment[] {
     }
     const boundary = node.tagName === 'BR' || !['inline', 'contents'].includes(style.display)
     if (boundary) flush()
+    const first = segments.length
+    const title = /^H[1-6]$/.test(node.tagName) ? (heading = { title: '' }) : null
     node.childNodes.forEach(visit)
     if (boundary) flush()
+    if (title)
+      title.title = segments
+        .slice(first)
+        .map((segment) => segment.text.trim())
+        .join(' ')
   }
   article.childNodes.forEach(visit)
   flush()
@@ -71,7 +92,8 @@ export class DocumentTextIndex {
     if (!query.trim()) return []
     this.segments ??= collectDocumentText(this.article)
     const ranges: Range[] = []
-    for (const { text, parts } of this.segments) {
+    for (const segment of this.segments) {
+      const { text, parts } = segment
       let startPart = 0
       let endPart = 0
       for (const match of findTextMatches(text, query)) {
@@ -80,6 +102,7 @@ export class DocumentTextIndex {
         const range = this.article.ownerDocument.createRange()
         range.setStart(parts[startPart].node, match.start - parts[startPart].start)
         range.setEnd(parts[endPart].node, match.end - parts[endPart].start)
+        contexts.set(range, { segment, start: match.start, end: match.end })
         ranges.push(range)
       }
     }

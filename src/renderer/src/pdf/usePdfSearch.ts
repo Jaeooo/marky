@@ -20,7 +20,8 @@ const EMPTY: PdfSearchSnapshot = {
   activeIndex: 0,
   pending: false,
   revision: 0,
-  navigation: 0
+  navigation: 0,
+  matches: null
 }
 
 export interface RenderedPdfPage {
@@ -112,6 +113,9 @@ export function usePdfSearch({
   }, [pageRef])
   const updateQuery = useCallback((value: string) => setQuery(value), [])
   const move = useCallback((direction: 1 | -1) => engine?.move(direction), [engine])
+  const goTo = useCallback((index: number) => engine?.goTo(index), [engine])
+  const { matches } = snapshot
+  const listMatches = useCallback(() => matches, [matches])
 
   useEffect(() => {
     if (!engine) return
@@ -201,7 +205,9 @@ export function usePdfSearch({
       openSearch,
       closeSearch,
       updateQuery,
-      move
+      move,
+      listMatches,
+      goTo
     }),
     [
       isOpen,
@@ -217,7 +223,9 @@ export function usePdfSearch({
       openSearch,
       closeSearch,
       updateQuery,
-      move
+      move,
+      listMatches,
+      goTo
     ]
   )
 }

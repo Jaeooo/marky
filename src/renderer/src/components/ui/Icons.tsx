@@ -265,6 +265,14 @@ export function FolderIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function ListIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.75 4h.01M2.75 8h.01M2.75 12h.01" {...stroke} />
+    </svg>
+  )
+}
+
 export function OutlineIcon(props: IconProps): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

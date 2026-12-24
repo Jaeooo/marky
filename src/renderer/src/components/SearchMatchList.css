@@ -1,0 +1,56 @@
+.search-matches {
+  /* Ends above the middle of the document, where a match is scrolled to: it is never under the list. */
+  max-height: max(9rem, calc(50vh - 5.5rem));
+  margin-top: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgb(var(--color-control-line) / 0.5);
+  border-radius: var(--radius-field);
+  outline: none;
+  background: rgb(var(--color-canvas));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.search-match-title {
+  position: sticky;
+  z-index: 1;
+  /* At a fractional scale, 0 leaves a hairline of the row that slides under it. */
+  top: -1px;
+  overflow: hidden;
+  padding: 7px 10px 3px;
+  background: rgb(var(--color-canvas));
+  color: rgb(var(--color-muted));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @apply text-ui-caption font-medium;
+}
+
+.search-match {
+  position: absolute;
+  inset-inline: 4px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  color: rgb(var(--color-ink));
+  cursor: pointer;
+  @apply text-ui-caption;
+}
+
+.search-match:hover {
+  background: rgb(var(--color-hover) / 0.5);
+}
+
+.search-match[aria-selected='true'] {
+  background: rgb(var(--color-hover));
+}
+
+.search-match mark {
+  border-radius: 2px;
+  background: rgb(var(--color-search-match));
+  color: rgb(var(--color-search-ink));
+}
+
+.search-match[aria-selected='true'] mark {
+  background: rgb(var(--color-search-active));
+}

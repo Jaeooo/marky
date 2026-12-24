@@ -23,7 +23,7 @@ const element = (tag, children, options) => new Element(tag, children, options)
 
 function fixture(children) {
   let styleReads = 0
-  const { DocumentTextIndex } = loadTs(
+  const textIndex = loadTs(
     join(__dirname, '../src/renderer/src/search/document-text-index.ts'),
     {},
     {
@@ -40,6 +40,11 @@ function fixture(children) {
       }
     }
   )
+  const { DocumentTextIndex } = textIndex
+  const { documentMatches } = loadTs(
+    join(__dirname, '../src/renderer/src/search/document-matches.ts'),
+    { './document-text-index': textIndex }
+  )
   const article = element('article', children)
   article.ownerDocument = {
     createRange() {
@@ -53,7 +58,12 @@ function fixture(children) {
       }
     }
   }
-  return { article, index: new DocumentTextIndex(article), reads: () => styleReads }
+  return {
+    article,
+    index: new DocumentTextIndex(article),
+    documentMatches,
+    reads: () => styleReads
+  }
 }
 
 test('formatted matches span original nodes with Unicode-safe range offsets', () => {
@@ -114,4 +124,23 @@ test('typing reuses indexed DOM; empty queries do not scan and invalidation read
   paragraph.options.hidden = true
   index.invalidate()
   assert.equal(index.find('한글 검색').length, 0)
+})
+
+test('matches are grouped by the heading above them', () => {
+  const { index, documentMatches } = fixture([
+    element('p', [text('a word first')]),
+    element('h2', [text('The '), element('strong', [text('word')])]),
+    element('p', [text('word and word')]),
+    element('h3', [text('Empty')]),
+    element('h2', [text('Last')]),
+    element('ul', [element('li', [text('one more word here')])])
+  ])
+  const matches = documentMatches('word', index.find('word'))
+  assert.deepEqual(JSON.parse(JSON.stringify(matches.groups)), [
+    { first: 0, count: 1 },
+    { heading: 'The word', first: 1, count: 3 },
+    { heading: 'Last', first: 4, count: 1 }
+  ])
+  const { before, match, after } = matches.snippet(4)
+  assert.equal(`${before}[${match}]${after}`, 'one more [word] here')
 })

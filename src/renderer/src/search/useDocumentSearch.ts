@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { nextMatchIndex } from './find-matches'
+import { documentMatches } from './document-matches'
 import { DocumentTextIndex } from './document-text-index'
 import type { DocumentSearchController } from './search-controller'
 
@@ -79,6 +80,13 @@ export function useDocumentSearch({
     },
     [ranges.length]
   )
+
+  const goTo = useCallback((index: number) => {
+    setScrollRequest((request) => request + 1)
+    setActiveIndex(index)
+  }, [])
+
+  const listMatches = useCallback(() => documentMatches(foundFor.current, ranges), [ranges])
 
   useEffect(() => {
     const article = articleRef.current
@@ -188,6 +196,8 @@ export function useDocumentSearch({
     openSearch,
     closeSearch,
     updateQuery,
-    move
+    move,
+    listMatches,
+    goTo
   }
 }
