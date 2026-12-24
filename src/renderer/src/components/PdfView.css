@@ -27,6 +27,20 @@
   user-select: text;
   /* Spans never restyle with the app theme; keep a theme switch from walking them. */
   contain: layout style;
+  /* A line is many spans that overlap a little, so a see-through color would be painted
+     twice there, in stripes. The marks are solid, mixed with the paper's color, and the
+     layer as a whole is blended with the page. */
+  --paper: white;
+  mix-blend-mode: multiply;
+}
+
+.dark .pdf-invert .pdf-text-layer {
+  --paper: black;
+  mix-blend-mode: screen;
+}
+
+[data-pdf-page] {
+  isolation: isolate;
 }
 
 .pdf-text-layer :is(span, br) {
@@ -49,7 +63,7 @@
 
 .pdf-text-layer ::selection {
   color: transparent;
-  background: rgb(var(--color-focus) / 0.35);
+  background: color-mix(in srgb, rgb(var(--color-focus)) 35%, var(--paper));
 }
 
 .pdf-text-layer br::selection {
@@ -58,12 +72,17 @@
 
 .pdf-text-layer ::highlight(marky-pdf-search-match) {
   color: transparent;
-  background: rgb(var(--color-search-match) / 0.3);
+  background: color-mix(in srgb, rgb(var(--color-search-match)) 30%, var(--paper));
 }
 
 .pdf-text-layer ::highlight(marky-pdf-search-active) {
   color: transparent;
-  background: rgb(var(--color-search-active) / 0.45);
+  background: color-mix(in srgb, rgb(var(--color-search-active)) 45%, var(--paper));
+}
+
+/* Over globals.css, whose highlight color is see-through. */
+.pdf-text-layer span::highlight(muni-highlight) {
+  background-color: color-mix(in srgb, rgb(250 204 21) 40%, var(--paper));
 }
 
 .pdf-text-layer[data-main-rotation='90'] {
