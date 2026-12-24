@@ -26,34 +26,54 @@ const THUMB_SIDE = 480
 /** Past this many characters a PNG, a photo then, goes as JPEG. */
 const PNG_LIMIT = 3_000_000
 
-/** A PDF page's part inside `box` (window coordinates), as a picture and its text. */
-export function pageRegion(page: HTMLElement, box: Box): AgentSubject | null {
-  const canvas = page.querySelector('canvas')
-  if (!canvas?.hasAttribute('data-drawn')) return null
-  const bounds = canvas.getBoundingClientRect()
-  // shortcut: as sharp as the page on screen; render the part anew if small print at low zoom reads badly.
-  const ratio = canvas.width / bounds.width
+/** The part of the PDF pages inside `box` (window coordinates), as a picture and its text. */
+export function pageRegion(pages: Iterable<HTMLElement>, box: Box): AgentSubject | null {
+  const parts = [...pages].flatMap((page) => {
+    const canvas = page.querySelector('canvas')
+    const at = page.getBoundingClientRect()
+    const within =
+      at.left < box.right && at.right > box.left && at.top < box.bottom && at.bottom > box.top
+    return within && canvas?.hasAttribute('data-drawn')
+      ? [{ page, canvas, at, number: Number(page.dataset.pdfPage) }]
+      : []
+  })
+  if (!parts.length) return null
+  // shortcut: as sharp as the pages on screen; render the part anew if small print at low zoom reads badly.
+  const ratio = Math.max(...parts.map(({ canvas, at }) => canvas.width / at.width))
   const width = (box.right - box.left) * ratio
   const height = (box.bottom - box.top) * ratio
   const draw = (side: number): HTMLCanvasElement => {
-    const scale = Math.min(1, side / Math.max(width, height))
+    const scale = ratio * Math.min(1, side / Math.max(width, height))
     const out = document.createElement('canvas')
-    out.width = Math.max(1, Math.round(width * scale))
-    out.height = Math.max(1, Math.round(height * scale))
+    out.width = Math.max(1, Math.round((box.right - box.left) * scale))
+    out.height = Math.max(1, Math.round((box.bottom - box.top) * scale))
     const ctx = out.getContext('2d')!
     ctx.fillStyle = 'white'
     ctx.fillRect(0, 0, out.width, out.height)
     ctx.imageSmoothingQuality = 'high'
-    const x = (box.left - bounds.left) * ratio
-    const y = (box.top - bounds.top) * ratio
-    ctx.drawImage(canvas, x, y, width, height, 0, 0, out.width, out.height)
+    // Each page where it is on screen; what falls outside the box is cut off.
+    for (const { canvas, at } of parts)
+      ctx.drawImage(
+        canvas,
+        (at.left - box.left) * scale,
+        (at.top - box.top) * scale,
+        at.width * scale,
+        at.height * scale
+      )
     return out
   }
   const picture = draw(PICTURE_SIDE)
   const png = picture.toDataURL('image/png')
+  const several = parts.length > 1
+  const text = parts
+    .map(({ page, number }) => ({ number, text: regionText(page, box) }))
+    .filter((part) => part.text)
+    .map((part) => (several ? `[Page ${part.number}]\n${part.text}` : part.text))
+    .join('\n\n')
   return {
-    page: Number(page.dataset.pdfPage),
-    text: regionText(page, box) || undefined,
+    page: parts[0].number,
+    lastPage: several ? parts.at(-1)!.number : undefined,
+    text: text || undefined,
     image: png.length > PNG_LIMIT ? picture.toDataURL('image/jpeg', 0.85) : png,
     thumb: draw(THUMB_SIDE).toDataURL('image/jpeg', 0.8)
   }

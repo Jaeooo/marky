@@ -240,3 +240,20 @@ test('a region is the box between two corners, whichever way it is dragged, with
     { left: 10, top: 90, right: 60, bottom: 220 }
   )
 })
+
+test('a part marked across pages names them all', () => {
+  const { promptFor } = loadTs(
+    resolve('src/main/agent.ts'),
+    { ...stubs, './document-text': { documentText: async () => '' } },
+    { process }
+  )
+  const { parseAgentRequest } = loadTs(resolve('src/shared/agent.ts'))
+  const marked = { text: '?', page: 5, thumb: 'x' }
+  assert.match(promptFor(marked, ''), /marked on page 5\]/)
+  assert.match(promptFor({ ...marked, lastPage: 6 }, ''), /marked on pages 5 to 6\]/)
+  const last = (page, lastPage) =>
+    parseAgentRequest({ id: 'a', model: 'codex:', question: '?', page, lastPage }).lastPage
+  assert.equal(last(5, 6), 6)
+  assert.equal(last(5, 5), undefined)
+  assert.equal(last(undefined, 6), undefined)
+})

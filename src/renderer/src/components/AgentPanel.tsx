@@ -43,15 +43,16 @@ const ROUND_BUTTON =
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-canvas outline-none transition-opacity enabled:hover:opacity-85 focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-30'
 
 /** What a question is about: a marked part of a page, a passage, or a whole page. */
-function Subject({ text, page, thumb }: AgentSubject): JSX.Element | null {
+function Subject({ text, page, lastPage, thumb }: AgentSubject): JSX.Element | null {
   const { t } = useTranslation()
-  const label = page && t('agent.page', { page })
+  const pages = lastPage ? `${page}–${lastPage}` : page
+  const label = page && t('agent.page', { page: pages })
   if (thumb)
     return (
       <figure className="min-w-0 flex-1">
         <img
           src={thumb}
-          alt={t('agent.regionOf', { page })}
+          alt={t('agent.regionOf', { page: pages })}
           className="max-h-32 max-w-full rounded-field border border-control-line/50"
         />
         <figcaption className="pt-1 text-ui-caption text-muted">{label}</figcaption>
@@ -216,6 +217,7 @@ function AgentPanel({
         text: question,
         quote: subject?.text,
         page: subject?.page,
+        lastPage: subject?.lastPage,
         thumb: subject?.thumb,
         askedAt: now
       },
@@ -234,6 +236,7 @@ function AgentPanel({
       question,
       quote: subject?.text,
       page: subject?.page,
+      lastPage: subject?.lastPage,
       image: subject?.image,
       thumb: subject?.thumb,
       section: section(),
@@ -309,7 +312,7 @@ function AgentPanel({
               key={i}
               className="flex max-w-[85%] flex-col gap-2 self-end rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-sm text-ink"
             >
-              <Subject text={message.quote} page={message.page} thumb={message.thumb} />
+              <Subject {...message} text={message.quote} />
               <p className="whitespace-pre-wrap break-words">{message.text}</p>
             </div>
           ) : (

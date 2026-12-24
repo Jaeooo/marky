@@ -7,13 +7,33 @@ import { boxBetween, pageRegion, type Box } from '../pdf/page-region'
 const MIN_SIZE = 8
 
 interface Drag {
-  page: HTMLElement
+  bounds: Box
   start: [number, number]
   box: Box
 }
 
+const pdfPages = (): NodeListOf<HTMLElement> =>
+  document.querySelectorAll<HTMLElement>('[data-pdf-page]')
+
+/** Where a region can reach: across all the pages, as far as they show. */
+function pagesArea(): Box | null {
+  const pages = [...pdfPages()]
+  let scroller = pages[0]?.parentElement
+  while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY))
+    scroller = scroller.parentElement
+  if (!scroller) return null
+  const view = scroller.getBoundingClientRect()
+  const at = pages.map((page) => page.getBoundingClientRect())
+  return {
+    left: Math.max(view.left, Math.min(...at.map((r) => r.left))),
+    top: Math.max(view.top, Math.min(...at.map((r) => r.top))),
+    right: Math.min(view.right, Math.max(...at.map((r) => r.right))),
+    bottom: Math.min(view.bottom, Math.max(...at.map((r) => r.bottom)))
+  }
+}
+
 /**
- * Marks a part of a PDF page to ask about: by dragging with Alt held, or once after
+ * Marks a part of the PDF pages on screen to ask about: by dragging with Alt held, or once after
  * `armed` is set. Covers the document meanwhile, so the drag selects no text.
  */
 export default function RegionPicker({
@@ -80,26 +100,24 @@ export default function RegionPicker({
   const down = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return
     e.preventDefault()
-    const page = document
-      .elementsFromPoint(e.clientX, e.clientY)
-      .map((el) => el.closest<HTMLElement>('[data-pdf-page]'))
-      .find(Boolean)
-    if (!page) return onDisarm()
+    const { clientX: x, clientY: y } = e
+    const bounds = pagesArea()
+    if (!bounds || x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom)
+      return onDisarm()
     e.currentTarget.setPointerCapture(e.pointerId)
-    const start: [number, number] = [e.clientX, e.clientY]
-    setDrag({ page, start, box: boxBetween(start, start, page.getBoundingClientRect()) })
+    const start: [number, number] = [x, y]
+    setDrag({ bounds, start, box: boxBetween(start, start, bounds) })
   }
   const move = (e: PointerEvent): void => {
     if (!drag) return
-    const box = boxBetween(drag.start, [e.clientX, e.clientY], drag.page.getBoundingClientRect())
-    setDrag({ ...drag, box })
+    setDrag({ ...drag, box: boxBetween(drag.start, [e.clientX, e.clientY], drag.bounds) })
   }
   const up = (): void => {
     if (!drag) return
-    const { page, box } = drag
+    const { box } = drag
     setDrag(null)
     if (box.right - box.left < MIN_SIZE || box.bottom - box.top < MIN_SIZE) return
-    const subject = pageRegion(page, box)
+    const subject = pageRegion(pdfPages(), box)
     onDisarm()
     if (subject) onPick(subject)
   }
