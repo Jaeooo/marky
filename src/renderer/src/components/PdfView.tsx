@@ -421,7 +421,8 @@ export default function PdfView({
   // Left and right arrows turn the page, unless a field has the keys or a zoomed page
   // scrolls sideways. Alt+arrows stay with back and forward. Page by page, PageUp and
   // PageDown turn the page once the current one is scrolled to its end, and Home and
-  // End go to the first and last page (continuous view scrolls there on its own).
+  // End go to the first and last page (continuous view scrolls there on its own). Up and
+  // down turn the page only when all of it is in view: on a taller one they scroll.
   const changePageRef = useRef(changePage)
   changePageRef.current = changePage
   useEffect(() => {
@@ -446,6 +447,11 @@ export default function PdfView({
       } else if (e.key === 'Home' || e.key === 'End') {
         e.preventDefault()
         navigateRef.current(e.key === 'Home' ? 1 : Number.MAX_SAFE_INTEGER)
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && atTop && atBottom) {
+        // In the Ask panel they scroll the conversation.
+        if (target?.closest('aside')) return
+        e.preventDefault()
+        changePageRef.current(e.key === 'ArrowDown' ? 1 : -1)
       }
     }
     window.addEventListener('keydown', onKey)
