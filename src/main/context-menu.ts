@@ -5,6 +5,7 @@ import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
 import { pageNameAndPlace } from '../shared/page-labels'
 import { SHORTCUTS } from '../shared/shortcuts'
+import { HIGHLIGHT_COLORS } from '../shared/highlight'
 import { AGENT_QUOTE_LIMIT } from '../shared/agent'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -119,6 +120,17 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     items.push({
       label: t('context.highlight'),
       click: () => contents.send('highlight:request', 'add')
+    })
+  }
+  if (highlight?.canAdd || highlight?.canRemove) {
+    items.push({
+      label: t('context.highlightColor'),
+      submenu: HIGHLIGHT_COLORS.map((color) => ({
+        type: 'radio',
+        label: t(`viewer.highlightColors.${color}`),
+        checked: color === highlight.color,
+        click: () => contents.send('highlight:request', 'color', color)
+      }))
     })
   }
   if (highlight?.canRemove) {

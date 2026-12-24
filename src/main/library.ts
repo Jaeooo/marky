@@ -3,7 +3,7 @@ import type { WebContents } from 'electron'
 import { join, resolve } from 'path'
 import type { Bookmark } from '../shared/bookmark'
 import { normalizeCover, type Cover } from '../shared/cover'
-import { normalizeNewHighlight, type Highlight } from '../shared/highlight'
+import { isHighlightColor, normalizeNewHighlight, type Highlight } from '../shared/highlight'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import { Bookmarks } from './bookmarks'
@@ -194,6 +194,13 @@ export function registerLibraryIpc(): void {
     if (!path || !fields || HTML_EXT.test(path)) return
     if (PDF_EXT.test(path) !== (fields.page !== undefined)) return
     highlights.add(path, fields)
+    sendHighlights(path)
+  })
+  ipcMain.handle('highlights:color', (e, id: unknown, color: unknown) => {
+    const doc = senderDoc(e)
+    const path = doc && openDocs.get(doc.id)
+    if (!path || typeof id !== 'string' || !isHighlightColor(color)) return
+    highlights.setColor(path, id, color)
     sendHighlights(path)
   })
   ipcMain.handle('highlights:remove', (e, id: unknown) => {

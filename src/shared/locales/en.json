@@ -166,6 +166,13 @@
     },
     "sidebarPages": "Pages",
     "sidebarComments": "Comments",
+    "highlightFilter": "Filter by color",
+    "highlightColors": {
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "pink": "Pink"
+    },
     "sidebarHighlights": "Highlights"
   },
   "navigation": {
@@ -244,6 +251,7 @@
     "foldAll": "Fold All Sections",
     "unfoldAll": "Unfold All Sections",
     "highlight": "Highlight",
+    "highlightColor": "Highlight Color",
     "removeHighlight": "Remove highlight",
     "closeDocument": "Close Document",
     "open": "Open",

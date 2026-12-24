@@ -1,3 +1,9 @@
+export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink'] as const
+export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number]
+
+export const isHighlightColor = (value: unknown): value is HighlightColor =>
+  HIGHLIGHT_COLORS.includes(value as HighlightColor)
+
 export interface Highlight {
   id: string
   /** The marked text, exactly as it reads in the document. */
@@ -11,17 +17,22 @@ export interface Highlight {
   pageLabel?: string
   /** Where it began in the text when it was made, to list highlights in reading order. */
   start?: number
+  /** Absent for yellow, the only color there was at first. */
+  color?: HighlightColor
   createdAt: number
 }
 
 export const HIGHLIGHT_CONTEXT = 32
 export const MAX_HIGHLIGHT_TEXT = 10_000
 
+export const colorOf = (highlight: Pick<Highlight, 'color'>): HighlightColor =>
+  highlight.color ?? 'yellow'
+
 export type NewHighlight = Omit<Highlight, 'id' | 'createdAt' | 'pageLabel'>
 
 export function normalizeNewHighlight(value: unknown): NewHighlight | null {
   if (!value || typeof value !== 'object') return null
-  const { text, prefix, suffix, page, start } = value as Partial<NewHighlight>
+  const { text, prefix, suffix, page, start, color } = value as Partial<NewHighlight>
   if (
     typeof text !== 'string' ||
     !text.trim() ||
@@ -37,7 +48,8 @@ export function normalizeNewHighlight(value: unknown): NewHighlight | null {
     prefix,
     suffix,
     ...(Number.isSafeInteger(page) && page! > 0 ? { page } : {}),
-    ...(Number.isSafeInteger(start) && start! >= 0 ? { start } : {})
+    ...(Number.isSafeInteger(start) && start! >= 0 ? { start } : {}),
+    ...(isHighlightColor(color) && color !== 'yellow' ? { color } : {})
   }
 }
 

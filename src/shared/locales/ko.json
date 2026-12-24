@@ -163,6 +163,13 @@
     },
     "sidebarPages": "페이지",
     "sidebarComments": "메모",
+    "highlightFilter": "색으로 골라 보기",
+    "highlightColors": {
+      "yellow": "노랑",
+      "green": "초록",
+      "blue": "파랑",
+      "pink": "분홍"
+    },
     "sidebarHighlights": "하이라이트"
   },
   "navigation": {
@@ -239,6 +246,7 @@
     "foldAll": "모든 섹션 접기",
     "unfoldAll": "모든 섹션 펼치기",
     "highlight": "하이라이트",
+    "highlightColor": "하이라이트 색",
     "removeHighlight": "하이라이트 삭제",
     "closeDocument": "문서 닫기",
     "open": "열기",

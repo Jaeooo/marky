@@ -1,6 +1,11 @@
 import { randomUUID } from 'crypto'
 import { readFileSync, renameSync, writeFileSync } from 'fs'
-import { normalizeHighlight, type Highlight, type NewHighlight } from '../shared/highlight'
+import {
+  normalizeHighlight,
+  type Highlight,
+  type HighlightColor,
+  type NewHighlight
+} from '../shared/highlight'
 
 const PER_FILE_LIMIT = 500
 
@@ -32,6 +37,14 @@ export class Highlights {
       { ...fields, id: randomUUID(), createdAt: Date.now() }
     ]
     this.byPath.set(path, list.slice(-PER_FILE_LIMIT))
+    this.save()
+  }
+
+  setColor(path: string, id: string, color: HighlightColor): void {
+    const list = this.byPath.get(path) ?? []
+    const at = list.findIndex((item) => item.id === id)
+    if (at < 0) return
+    list[at] = normalizeHighlight({ ...list[at], color })!
     this.save()
   }
 

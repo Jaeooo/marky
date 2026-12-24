@@ -15,6 +15,7 @@ import type {
   PaneSide,
   PanelEdges
 } from '../shared/context-menu'
+import { isHighlightColor } from '../shared/highlight'
 import { DOCUMENT_ZOOM_STEPS } from '../shared/zoom'
 import {
   EMPTY_NAVIGATION,
@@ -1006,7 +1007,8 @@ app.whenReady().then(() => {
       (request.pdfPage === undefined || Number.isSafeInteger(request.pdfPage)) &&
       (request.highlight === undefined ||
         (typeof request.highlight.canAdd === 'boolean' &&
-          typeof request.highlight.canRemove === 'boolean')) &&
+          typeof request.highlight.canRemove === 'boolean' &&
+          isHighlightColor(request.highlight.color))) &&
       (request.folds === undefined ||
         (typeof request.folds.canFold === 'boolean' &&
           typeof request.folds.canUnfold === 'boolean'))

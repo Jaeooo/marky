@@ -63,3 +63,54 @@ test('adds and removes per file and survives a restart', (t) => {
   assert.deepEqual(plain(new Highlights(store).list('/a.md').map((h) => h.text)), ['two'])
   assert.deepEqual(plain(new Highlights(store).list('/b.md').map((h) => h.text)), ['other'])
 })
+
+test('a color is kept; yellow and unknown colors are written as before there were colors', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'muni-highlights-test-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const fields = { text: 'ok', prefix: '', suffix: '' }
+  assert.deepEqual(plain(normalizeNewHighlight({ ...fields, color: 'yellow' })), fields)
+  assert.deepEqual(plain(normalizeNewHighlight({ ...fields, color: 'red' })), fields)
+  const store = join(dir, 'highlights.json')
+  const highlights = new Highlights(store)
+  highlights.add('/a.md', fields)
+  highlights.add('/a.md', { ...fields, color: 'green' })
+  const colors = () => plain(new Highlights(store).list('/a.md').map((h) => h.color ?? null))
+  assert.deepEqual(colors(), [null, 'green'])
+  const [first, second] = highlights.list('/a.md')
+  highlights.setColor('/a.md', first.id, 'pink')
+  highlights.setColor('/a.md', second.id, 'yellow')
+  highlights.setColor('/a.md', 'gone', 'blue')
+  assert.deepEqual(colors(), ['pink', null])
+  assert.equal('color' in highlights.list('/a.md')[1], false)
+})
+
+test('of overlapping colors the shorter mark shows whole and the other one around it', () => {
+  const { byLayer, visibleParts } = loadTs(resolve('src/renderer/src/highlights/layers.ts'))
+  const mark = (start, end, color, createdAt = 0) => ({
+    highlight: { color, createdAt },
+    start,
+    end
+  })
+  const parts = (...marks) => {
+    const placed = marks.sort(byLayer)
+    return plain(placed.map((_, at) => visibleParts(placed, at)))
+  }
+  assert.deepEqual(parts(mark(0, 20), mark(5, 8, 'green')), [
+    [[5, 8]],
+    [
+      [0, 5],
+      [8, 20]
+    ]
+  ])
+  // Over its end, over two others, and beside another one.
+  assert.deepEqual(parts(mark(0, 10), mark(6, 30, 'blue')), [[[0, 10]], [[10, 30]]])
+  assert.deepEqual(parts(mark(0, 4), mark(3, 9, 'pink'), mark(4, 12, 'blue')), [
+    [[0, 4]],
+    [[4, 9]],
+    [[9, 12]]
+  ])
+  assert.deepEqual(parts(mark(0, 4), mark(4, 9, 'pink')), [[[0, 4]], [[4, 9]]])
+  // The same color needs no cut; of the same words the newer one shows.
+  assert.deepEqual(parts(mark(0, 4), mark(2, 9)), [[[0, 4]], [[2, 9]]])
+  assert.deepEqual(parts(mark(0, 4, 'blue', 1), mark(0, 4, 'pink', 2)), [[[0, 4]], []])
+})
