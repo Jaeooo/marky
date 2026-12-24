@@ -534,7 +534,9 @@ export default function PdfView({
           Darker than the sidebar's chrome color, or the two merge into one gray. */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-auto bg-line dark:bg-transparent"
+        data-scroller
+        tabIndex={-1}
+        className="min-h-0 flex-1 overflow-auto bg-line outline-none dark:bg-transparent"
         style={continuous ? { scrollbarGutter: 'stable' } : undefined}
       >
         {continuous ? (

@@ -462,6 +462,21 @@ export default function App(): JSX.Element {
     window.marky.openFiles([...e.dataTransfer.files].map((file) => window.marky.pathForFile(file)))
   }, [])
 
+  // Keys scroll what has the focus, and a document just opened has none until it is clicked.
+  const canScroll = Boolean(file || pdf) && !settingsOpen && !mediaPreview && !quickOpen
+  useEffect(() => {
+    if (!canScroll) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (document.activeElement !== document.body) return
+      if (!/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(event.key)) return
+      const area = scrollRef.current
+      const scroller = area?.querySelector<HTMLElement>('[data-scroller]') ?? area
+      scroller?.focus({ preventScroll: true })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [canScroll])
+
   const goToHighlightPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
   const highlights = useHighlights({
     containerRef: scrollRef,
@@ -858,10 +873,11 @@ export default function App(): JSX.Element {
 
           <div
             ref={scrollRef}
+            tabIndex={-1}
             onContextMenu={onDocumentContextMenu}
             onClick={onDocumentLink}
             onAuxClick={onDocumentLink}
-            className={`relative min-h-0 flex-1 ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
+            className={`relative min-h-0 flex-1 outline-none ${pdf || html || !file ? 'overflow-hidden' : 'overflow-y-auto'}`}
           >
             <Suspense fallback={<DocumentSkeleton />}>
               {pdf ? (
