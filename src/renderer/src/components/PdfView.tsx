@@ -7,6 +7,7 @@ import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { keepSelectionSteady } from '../pdf/steady-selection'
 import { usePdfSearch } from '../pdf/usePdfSearch'
+import { wheelTurner } from '../pdf/wheel-turn'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
 import PdfPassword from './PdfPassword'
@@ -459,6 +460,23 @@ export default function PdfView({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [suspended, continuous])
+
+  // The wheel too turns a page that is fully in view.
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (suspended || continuous || !scroller) return
+    const turn = wheelTurner()
+    const onWheel = (e: WheelEvent): void => {
+      // Ctrl zooms, a sideways swipe is not a turn, and a drag selects text on this page.
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.buttons) return
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      if (scroller.scrollHeight > scroller.clientHeight + 1) return
+      const delta = turn(e.deltaY, e.timeStamp)
+      if (delta) changePageRef.current(delta)
+    }
+    scroller.addEventListener('wheel', onWheel, { passive: true })
+    return () => scroller.removeEventListener('wheel', onWheel)
   }, [suspended, continuous])
   const lastShown = start + (hasRight ? 1 : 0)
 
