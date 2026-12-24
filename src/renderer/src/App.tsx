@@ -12,6 +12,7 @@ import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import { useDocumentSearch } from './search/useDocumentSearch'
 import type { PdfOutlineItem } from './pdf/outline'
+import type { PagePoint } from './pdf/heading-guess'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
@@ -43,6 +44,7 @@ import Sidebar, {
   MAX_SIDEBAR_WIDTH,
   SidebarRail,
   SIDEBAR_RAIL_WIDTH,
+  shownTab,
   sidebarTabs
 } from './components/Sidebar'
 
@@ -476,15 +478,16 @@ export default function App(): JSX.Element {
   const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
-  const pdfNavRef = useRef<{ pages: Map<string, number>; go: (page: number) => void } | null>(null)
-  const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: (page: number) => void) => {
-    pdfNavRef.current = { pages: new Map(items.map((item) => [item.id, item.page])), go }
-    setHeadings(items.map(({ id, text, level }) => ({ id, text, level })))
+  type GoInPdf = (page: number, at?: PagePoint) => void
+  const pdfNavRef = useRef<{ items: Map<string, PdfOutlineItem>; go: GoInPdf } | null>(null)
+  const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: GoInPdf) => {
+    pdfNavRef.current = { items: new Map(items.map((item) => [item.id, item])), go }
+    setHeadings(items.map(({ id, text, level, guessed }) => ({ id, text, level, guessed })))
   }, [])
   const scrollToHeading = useCallback((id: string) => {
-    const page = pdfNavRef.current?.pages.get(id)
-    if (page) {
-      pdfNavRef.current?.go(page)
+    const item = pdfNavRef.current?.items.get(id)
+    if (item) {
+      pdfNavRef.current?.go(item.page, item.at)
       return
     }
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -588,7 +591,7 @@ export default function App(): JSX.Element {
   useEffect(() => stopPickingRegion, [pdf?.path, stopPickingRegion])
   const goToPdfPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
   const railTabs = sidebarTabs(folder, headings, highlights.list, pdf !== null)
-  const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
+  const railTab = shownTab(railTabs, sidebarTab, headings)
   const selectRailTab = (tab: SidebarTab): void => {
     if (showSidebar && tab === railTab) setSidebarOpen(false)
     else {

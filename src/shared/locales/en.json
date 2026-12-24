@@ -111,6 +111,8 @@
     "untitledHeading": "(untitled)",
     "sidebarFiles": "Files",
     "sidebarOutline": "Outline",
+    "guessedOutline": "Guessed from text",
+    "guessedOutlineHint": "This PDF has no bookmarks. The outline was made from text sizes and numbering, so it may be wrong.",
     "openFolderButton": "Open Folder…",
     "closeFolder": "Close folder",
     "refreshFolder": "Refresh",

@@ -12,6 +12,8 @@ import { pageViewport } from '../pdf/viewport'
 import { cropper } from '../pdf/crop'
 import { wheelTurner } from '../pdf/wheel-turn'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
+import { guessPdfOutline, topOnPage } from '../pdf/guess-outline'
+import type { PagePoint } from '../pdf/heading-guess'
 import type { DocumentSearchController } from '../search/search-controller'
 import PdfLinks from './PdfLinks'
 import PdfPassword from './PdfPassword'
@@ -84,8 +86,8 @@ interface Props {
   savedPassword?: string
   suspended: boolean
   onSearchChange: (path: string, search: DocumentSearchController) => void
-  /** The PDF's bookmarks, with the function that jumps to a page. */
-  onOutline: (items: PdfOutlineItem[], goToPage: (page: number) => void) => void
+  /** The PDF's bookmarks or the headings in its text, with the function that jumps to them. */
+  onOutline: (items: PdfOutlineItem[], go: (page: number, at?: PagePoint) => void) => void
 }
 
 /** Space between the two pages of a spread (gap-1). */
@@ -226,6 +228,15 @@ export default function PdfView({
   }
   const jumpRef = useRef(jumpTo)
   jumpRef.current = jumpTo
+  const jumpToHeading = (page: number, at?: PagePoint): void => {
+    if (!doc || !at) return jumpTo(page)
+    void topOnPage(doc, page, at, boxOf).then(
+      (top) => jumpRef.current(page, top),
+      () => undefined // The document closed meanwhile.
+    )
+  }
+  const jumpToHeadingRef = useRef(jumpToHeading)
+  jumpToHeadingRef.current = jumpToHeading
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     if (!jump || !isDrawn || !scroller) return
@@ -253,15 +264,24 @@ export default function PdfView({
   }, [goTo])
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
+  const guessedRef = useRef<PdfOutlineItem[]>([])
   useEffect(() => {
     if (!doc) return
-    let cancelled = false
-    void loadPdfOutline(doc).then((items) => {
-      if (!cancelled) onOutline(items, (page) => jumpRef.current(page))
-    })
-    return () => {
-      cancelled = true
+    const closed = new AbortController()
+    const publish = (items: PdfOutlineItem[]): void => {
+      if (!closed.signal.aborted) onOutline(items, (page, at) => jumpToHeadingRef.current(page, at))
     }
+    void loadPdfOutline(doc).then(async (items) => {
+      // After a change on disk the old guess stays up until the new one is ready.
+      publish(items.length ? items : guessedRef.current)
+      const area = scrollRef.current
+      if (items.length || !area) return
+      const guessed = await guessPdfOutline(doc, area, closed.signal).catch(() => [])
+      if (closed.signal.aborted) return
+      guessedRef.current = guessed
+      publish(guessed)
+    })
+    return () => closed.abort()
   }, [doc, onOutline])
   const onLayer = useCallback((page: number, layer: TextLayer | null) => {
     setLayers((prev) => {
