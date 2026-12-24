@@ -147,6 +147,10 @@
     "copyRegionFailed": "그림으로 복사하지 못했습니다",
     "invertPdf": "어두운 페이지 (다크 테마)",
     "continuous": "연속 스크롤",
+    "percentRead": "{{percent}}% 읽음",
+    "minutesLeft": "약 {{minutes}}분 남음",
+    "hoursLeft": "약 {{hours}}시간 남음",
+    "hoursMinutesLeft": "약 {{hours}}시간 {{minutes}}분 남음",
     "goToPage": "페이지로 이동",
     "fileMissing": "파일이 삭제되었거나 옮겨졌습니다. 마지막으로 읽은 내용을 보여 줍니다.",
     "password": {
@@ -324,6 +328,13 @@
     },
     "sidebar": "목차 표시",
     "sidebarHint": "제목이 있는 문서에서 보여요.",
+    "readingProgress": "읽은 정도",
+    "readingProgressHint": "긴 문서와 PDF에서 왼쪽 위에 보여요.",
+    "readingProgresses": {
+      "off": "끄기",
+      "percent": "퍼센트",
+      "time": "남은 시간"
+    },
     "autoSave": "자동으로 저장돼요.",
     "saveFailed": "설정을 저장하지 못했어요.",
     "search": "설정 검색",

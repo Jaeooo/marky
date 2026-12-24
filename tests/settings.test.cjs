@@ -30,6 +30,7 @@ test('existing settings gain reading defaults without losing theme, opacity or z
     pdfCleanCopy: true,
     readingFont: 'sans',
     textAlignment: 'left',
+    readingProgress: 'time',
     windowSize: 'remember'
   })
 })
@@ -40,6 +41,14 @@ test('the paper tone is kept, defaults to white, and rejects other colors', () =
   assert.equal(normalizeSettings({ ...saved, paperTone: 'pink' }).paperTone, 'white')
   assert.equal(isSettingsPatch({ paperTone: 'gray' }), true)
   assert.equal(isSettingsPatch({ paperTone: '#fff' }), false)
+})
+
+test('the reading progress is kept, and an unknown one falls back to the time left', () => {
+  const saved = { ...plain(DEFAULT_SETTINGS), readingProgress: 'off' }
+  assert.deepEqual(plain(normalizeSettings(saved)), saved)
+  assert.equal(normalizeSettings({ ...saved, readingProgress: true }).readingProgress, 'time')
+  assert.equal(isSettingsPatch({ readingProgress: 'percent' }), true)
+  assert.equal(isSettingsPatch({ readingProgress: 'pages' }), false)
 })
 
 test('language choice survives storage, defaults for old files, and rejects invalid patches', () => {

@@ -16,6 +16,9 @@ export const READING_FONTS = ['sans', 'serif'] as const
 export type ReadingFont = (typeof READING_FONTS)[number]
 export const TEXT_ALIGNMENTS = ['left', 'justify'] as const
 export type TextAlignment = (typeof TEXT_ALIGNMENTS)[number]
+/** How far the reader is in a long document, in its toolbar. */
+export const READING_PROGRESSES = ['off', 'percent', 'time'] as const
+export type ReadingProgress = (typeof READING_PROGRESSES)[number]
 export const LANGUAGE_MODES = ['system', 'ko', 'en'] as const
 export type LanguageMode = (typeof LANGUAGE_MODES)[number]
 /** How big a new window opens: the last window's size, or a share of the screen. */
@@ -33,6 +36,7 @@ export interface AppSettings {
   theme: ThemeMode
   opacity: number
   defaultZoom: number
+  readingProgress: ReadingProgress
   clearAppearance: ClearAppearance
   paperTone: PaperTone
   readingWidth: ReadingWidth
@@ -52,6 +56,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
   opacity: 0.8,
   defaultZoom: 1,
+  readingProgress: 'time',
   clearAppearance: 'system',
   paperTone: 'white',
   readingWidth: 'standard',
@@ -76,6 +81,9 @@ export function normalizeSettings(value: unknown): AppSettings {
     defaultZoom: DOCUMENT_ZOOM_STEPS.includes(saved.defaultZoom!)
       ? saved.defaultZoom!
       : DEFAULT_SETTINGS.defaultZoom,
+    readingProgress: READING_PROGRESSES.includes(saved.readingProgress!)
+      ? saved.readingProgress!
+      : DEFAULT_SETTINGS.readingProgress,
     clearAppearance: CLEAR_APPEARANCES.includes(saved.clearAppearance!)
       ? saved.clearAppearance!
       : DEFAULT_SETTINGS.clearAppearance,
@@ -109,6 +117,7 @@ export function isSettingsPatch(value: unknown): value is Partial<AppSettings> {
     if (key === 'theme') return THEME_MODES.includes(setting)
     if (key === 'opacity') return typeof setting === 'number' && Number.isFinite(setting)
     if (key === 'defaultZoom') return DOCUMENT_ZOOM_STEPS.includes(setting)
+    if (key === 'readingProgress') return READING_PROGRESSES.includes(setting)
     if (key === 'clearAppearance') return CLEAR_APPEARANCES.includes(setting)
     if (key === 'paperTone') return PAPER_TONES.includes(setting)
     if (key === 'readingWidth') return READING_WIDTHS.includes(setting)

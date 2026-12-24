@@ -46,6 +46,7 @@ const PdfView = lazy(() => import('./components/PdfView'))
 const ImageView = lazy(() => import('./components/ImageView'))
 const HtmlView = lazy(() => import('./components/HtmlView'))
 const SettingsPage = lazy(() => import('./components/SettingsPage'))
+import TextProgress from './progress/TextProgress'
 import Sidebar, {
   type Heading,
   type SidebarTab,
@@ -154,6 +155,8 @@ export default function App(): JSX.Element {
   const [pagesSlot, setPagesSlot] = useState<HTMLElement | null>(null)
   const [commentsSlot, setCommentsSlot] = useState<HTMLElement | null>(null)
   const [pdfComments, setPdfComments] = useState(false)
+  // In the toolbar; the open document's view writes how far the reader is there.
+  const [progressSlot, setProgressSlot] = useState<HTMLElement | null>(null)
   const [pdfGoTo, setPdfGoTo] = useState<ReadingPosition | null>(null)
   // Set while a part of a page is fitted to the window: a zoom between the steps, never saved.
   const [pdfAreaZoom, setPdfAreaZoom] = useState<number | null>(null)
@@ -946,6 +949,7 @@ export default function App(): JSX.Element {
               onToggleAgent={hasDocument ? toggleAgent : undefined}
               agentOpen={showAgent}
               findOpen={search.isOpen}
+              onProgressSlot={setProgressSlot}
               settingsOpen={false}
               onToggleSettings={() =>
                 window.marky.tabbed && !settingsOpen
@@ -1014,6 +1018,8 @@ export default function App(): JSX.Element {
                   pagesSlot={pagesSlot}
                   commentsSlot={commentsSlot}
                   onComments={setPdfComments}
+                  progressSlot={progressSlot}
+                  progress={settings.readingProgress}
                   savedPassword={pdf.password}
                   zoom={zoom}
                   areaZoom={pdfAreaZoom}
@@ -1082,6 +1088,15 @@ export default function App(): JSX.Element {
               </Suspense>
             )}
 
+            {file && progressSlot && settings.readingProgress !== 'off' && (
+              <TextProgress
+                key={file.path}
+                articleRef={articleRef}
+                scrollRef={scrollRef}
+                slot={progressSlot}
+                mode={settings.readingProgress}
+              />
+            )}
             {pdf && !settingsOpen && (
               <RegionPicker
                 key={pdf.path}

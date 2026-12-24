@@ -35,6 +35,8 @@ import PdfLinks from './PdfLinks'
 import PdfPageRoom, { NAME_ROOM } from './PdfPageRoom'
 import PdfPassword from './PdfPassword'
 import PdfThumbnails from './PdfThumbnails'
+import PdfProgress from '../progress/PdfProgress'
+import type { ReadingProgress } from '../../../shared/settings'
 import PdfContinuous, {
   PAGE_MARGIN,
   type ContinuousLayout,
@@ -109,6 +111,9 @@ interface Props {
   /** The same for the list of comments, and whether the PDF has any. */
   commentsSlot: HTMLElement | null
   onComments: (found: boolean) => void
+  /** Where the reader's progress is written, and how. */
+  progressSlot: HTMLElement | null
+  progress: ReadingProgress
   /** What opened this protected file earlier. */
   savedPassword?: string
   suspended: boolean
@@ -141,6 +146,8 @@ export default function PdfView({
   pagesSlot,
   commentsSlot,
   onComments,
+  progressSlot,
+  progress,
   savedPassword,
   suspended,
   onSearchChange,
@@ -732,6 +739,17 @@ export default function PdfView({
           pagesSlot
         )}
       {zoomArea.overlay}
+      {doc && progressSlot && progress !== 'off' && scrollRef.current && (
+        <PdfProgress
+          doc={doc}
+          scroller={scrollRef.current}
+          slot={progressSlot}
+          mode={progress}
+          layout={continuous ? layout : null}
+          first={start}
+          shown={hasRight ? 2 : 1}
+        />
+      )}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
       <div
         {...focusBar}

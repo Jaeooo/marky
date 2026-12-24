@@ -3,12 +3,14 @@ import {
   LINE_SPACINGS,
   PAPER_TONES,
   READING_FONTS,
+  READING_PROGRESSES,
   READING_WIDTHS,
   TEXT_ALIGNMENTS,
   type AppSettings,
   type LineSpacing,
   type PaperTone,
   type ReadingFont,
+  type ReadingProgress,
   type ReadingWidth,
   type TextAlignment
 } from '../../../../shared/settings'
@@ -185,6 +187,27 @@ export default function ReadingSettings({
             aria-describedby="sidebar-visible-hint"
           />
         </SettingsRow>
+        <div className="mt-6">
+          <SettingsRow
+            label={t('settings.readingProgress')}
+            description={t('settings.readingProgressHint')}
+            controlId="reading-progress"
+          >
+            <Select
+              id="reading-progress"
+              className="w-28"
+              value={settings.readingProgress}
+              aria-describedby="reading-progress-hint"
+              onChange={(e) => update({ readingProgress: e.target.value as ReadingProgress })}
+            >
+              {READING_PROGRESSES.map((progress) => (
+                <option key={progress} value={progress}>
+                  {t(`settings.readingProgresses.${progress}`)}
+                </option>
+              ))}
+            </Select>
+          </SettingsRow>
+        </div>
       </div>
     </>
   )

@@ -150,6 +150,10 @@
     "copyRegionFailed": "Could not copy the picture",
     "invertPdf": "Dark pages (dark theme)",
     "continuous": "Continuous scroll",
+    "percentRead": "{{percent}}% read",
+    "minutesLeft": "About {{minutes}} min left",
+    "hoursLeft": "About {{hours}} hr left",
+    "hoursMinutesLeft": "About {{hours}} hr {{minutes}} min left",
     "goToPage": "Go to page",
     "fileMissing": "This file was deleted or moved. Showing the last copy.",
     "password": {
@@ -327,6 +331,13 @@
     },
     "sidebar": "Show table of contents",
     "sidebarHint": "For Markdown documents with headings.",
+    "readingProgress": "Reading progress",
+    "readingProgressHint": "At the top left of long documents and PDFs.",
+    "readingProgresses": {
+      "off": "Off",
+      "percent": "Percent",
+      "time": "Time left"
+    },
     "autoSave": "Changes are saved automatically.",
     "saveFailed": "Could not save settings. Please try again.",
     "search": "Search settings",
