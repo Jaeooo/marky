@@ -24,6 +24,25 @@ export interface AgentQuestion {
   quote?: string
 }
 
+/** How much of the model's context window a conversation fills, in tokens. */
+export interface AgentContext {
+  used: number
+  limit: number
+}
+
+/** One limit of the user's subscription. */
+export interface AgentPlanLimit {
+  /** Percent left. */
+  left: number
+  /** Epoch ms at which it starts over. */
+  resetsAt: number
+}
+
+export interface AgentPlan {
+  fiveHours?: AgentPlanLimit
+  week?: AgentPlanLimit
+}
+
 export interface AgentAnswer {
   role: 'assistant'
   text: string
@@ -37,6 +56,8 @@ export interface AgentAnswer {
   provider: AgentProvider
   /** The folder that was searched along with the document. */
   folder?: string
+  /** After this answer. Codex doesn't report its models' limits. */
+  context?: AgentContext
 }
 
 export type AgentMessage = AgentQuestion | AgentAnswer
@@ -45,6 +66,11 @@ export type AgentMessage = AgentQuestion | AgentAnswer
 export interface AgentChat {
   messages: AgentMessage[]
   pending: string | null
+}
+
+/** What the panel loads: the conversation, and Claude's limits as last reported since the start. */
+export interface AgentPanelState extends AgentChat {
+  plan: AgentPlan | null
 }
 
 /** One of the document's conversations, in the title's menu. */
@@ -99,6 +125,8 @@ export function parseAgentRequest(value: unknown): AgentRequest | null {
 export type AgentEvent =
   | { id: string; type: 'delta'; text: string }
   | { id: string; type: 'step'; step: AgentStep }
+  | { id: string; type: 'context'; context: AgentContext }
+  | { id: string; type: 'plan'; plan: AgentPlan }
   | { id: string; type: 'done' }
   | { id: string; type: 'error'; code: AgentErrorCode; detail?: string }
 

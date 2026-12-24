@@ -5,11 +5,13 @@ import {
   type AgentAnswer,
   type AgentChatEntry,
   type AgentMessage as Message,
-  type AgentModel
+  type AgentModel,
+  type AgentPlan
 } from '../../../shared/agent'
 import { chatAge } from '../chat-age'
 import AgentMessage from './AgentMessage'
 import AgentModelLabel from './AgentModelLabel'
+import AgentTokens from './AgentTokens'
 import ChatTitle from './ChatTitle'
 import { IconButton, Menu } from './ui'
 import { Select } from './ui/Controls'
@@ -66,6 +68,7 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
     pendingRef.current = id
     setPending(id)
   }
+  const [plan, setPlan] = useState<AgentPlan | null>(null)
   // Off for every new panel: the model reads other files only when asked to.
   const [searchFolder, setSearchFolder] = useState(false)
   // Codex can't read files on Windows, so it can't search a folder.
@@ -88,6 +91,8 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
   useEffect(() => {
     let current = true
     const offEvents = window.marky.onAgentEvent((event) => {
+      // The subscription's limits are the same for every conversation.
+      if (event.type === 'plan') return setPlan(event.plan)
       if (event.id !== pendingRef.current) return
       const update = (change: (answer: AgentAnswer) => Partial<AgentAnswer>): void =>
         setMessages((all) => {
@@ -96,6 +101,7 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
           return [...all.slice(0, -1), { ...last, ...change(last) }]
         })
       if (event.type === 'delta') update((last) => ({ text: last.text + event.text }))
+      else if (event.type === 'context') update(() => ({ context: event.context }))
       else if (event.type === 'step') update((last) => ({ steps: [...last.steps, event.step] }))
       else {
         const endedAt = Date.now()
@@ -109,6 +115,7 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
         follow.current = true
         setPendingId(chat.pending)
         setMessages(chat.messages)
+        setPlan(chat.plan)
       })
     // Another conversation was chosen, or settings deleted them.
     const offChanged = window.marky.onAgentChatChanged((focus) => {
@@ -190,6 +197,10 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
     })
     onQuoteDone()
   }
+  // As of the last answer that says; it stays while the next one is written.
+  const context = messages?.findLast(
+    (message): message is AgentAnswer => message.role === 'assistant' && Boolean(message.context)
+  )?.context
   const placeholder = scope
     ? t('agent.folderPlaceholder', { folder: folderName })
     : t('agent.placeholder')
@@ -343,6 +354,9 @@ function AgentPanel({ quote, onQuoteDone, section, folder, onPage }: Props): JSX
             </IconButton>
           )}
           <span className="flex-1" />
+          {context && model?.provider === 'claude-code' && (
+            <AgentTokens context={context} plan={plan} />
+          )}
           {pending ? (
             <button
               type="button"

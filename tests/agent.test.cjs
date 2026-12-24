@@ -109,6 +109,42 @@ test('a tool call becomes a step that says what was searched or which lines were
   )
 })
 
+test("a conversation's size is its last request, against the answering model's limit", () => {
+  const { contextOf, planOf } = loadTs(
+    resolve('src/main/agent.ts'),
+    { ...stubs, './document-text': { documentText: async () => '' } },
+    { process }
+  )
+  const plain = (value) => value && JSON.parse(JSON.stringify(value))
+  const last = {
+    input_tokens: 2,
+    cache_creation_input_tokens: 3872,
+    cache_read_input_tokens: 3028,
+    output_tokens: 4
+  }
+  const models = {
+    'claude-haiku-5-5': { contextWindow: 200000 },
+    'claude-opus-5-5[1m]': { contextWindow: 1000000, canonicalModel: 'claude-opus-5-5' }
+  }
+  assert.deepEqual(plain(contextOf(last, 'claude-opus-5-5', models)), {
+    used: 6906,
+    limit: 1000000
+  })
+  assert.equal(contextOf(last, 'unknown', models), undefined)
+  assert.equal(contextOf(undefined, 'claude-opus-5-5', models), undefined)
+  assert.deepEqual(
+    plain(
+      planOf({
+        five_hour: { utilization: 0.07, resetsAt: 100 },
+        seven_day: { utilization: 1.2, resetsAt: 200 }
+      })
+    ),
+    { fiveHours: { left: 93, resetsAt: 100000 }, week: { left: 0, resetsAt: 200000 } }
+  )
+  // An API key has no such limits.
+  assert.equal(planOf(undefined), null)
+})
+
 test('page citations in an answer become links, except in code and links', () => {
   const { rehypePageLinks } = loadTs(resolve('src/renderer/src/markdown/page-links.ts'))
   const text = (value) => ({ type: 'text', value })

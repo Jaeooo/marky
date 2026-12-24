@@ -11,7 +11,7 @@ import type { FolderEntry, FolderMatch } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
 import type {
-  AgentChat,
+  AgentPanelState,
   AgentChatEntry,
   AgentEvent,
   AgentModel,
@@ -344,7 +344,7 @@ const api = {
   /** Ask about this tab's document; the answer streams back through onAgentEvent. */
   agentAsk: (request: AgentRequest): void => ipcRenderer.send('agent:ask', request),
   /** The open document's saved conversation. */
-  agentChat: (): Promise<AgentChat> => ipcRenderer.invoke('agent:chat'),
+  agentChat: (): Promise<AgentPanelState> => ipcRenderer.invoke('agent:chat'),
   /** Another conversation is open; `focus` when this document's question box gets the keys. */
   onAgentChatChanged: (cb: (focus: boolean) => void): Unsubscribe => {
     const listener = (_e: unknown, focus: boolean): void => cb(focus)

@@ -349,6 +349,11 @@
       "yesterday": "어제",
       "week": "지난 7일",
       "older": "이전"
+    },
+    "tokens": {
+      "chat": "이 대화에 남은 토큰 {{percent}}% ({{limit}} 중 {{free}})",
+      "fiveHours": "Claude 5시간 한도 {{percent}}% 남음",
+      "week": "Claude 주간 한도 {{percent}}% 남음"
     }
   }
 }

@@ -352,6 +352,11 @@
       "yesterday": "Yesterday",
       "week": "Previous 7 days",
       "older": "Older"
+    },
+    "tokens": {
+      "chat": "Tokens left in this chat: {{percent}}% ({{free}} of {{limit}})",
+      "fiveHours": "Claude 5-hour limit: {{percent}}% left",
+      "week": "Claude weekly limit: {{percent}}% left"
     }
   }
 }

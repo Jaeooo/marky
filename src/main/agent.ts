@@ -11,12 +11,15 @@ import {
   parseAgentModel,
   parseAgentRequest,
   type AgentAnswer,
-  type AgentChat,
   type AgentChatEntry,
   type AgentErrorCode,
   type AgentEvent,
   type AgentMessage,
+  type AgentContext,
   type AgentModel,
+  type AgentPanelState,
+  type AgentPlan,
+  type AgentPlanLimit,
   type AgentProvider,
   type AgentQuestion,
   type AgentRequest,
@@ -194,6 +197,55 @@ export function toolStep(name: string, input: Record<string, unknown> = {}): Age
   return { kind: 'read', detail: count ? `${from}–${from + count - 1}` : `${from}–` }
 }
 
+interface TokenUsage {
+  input_tokens?: number
+  cache_creation_input_tokens?: number
+  cache_read_input_tokens?: number
+  output_tokens?: number
+}
+
+/**
+ * What a conversation fills after Claude Code's last request of a turn. Not the turn's own
+ * total, which counts the conversation again for every request.
+ */
+export function contextOf(
+  last: TokenUsage | undefined,
+  model: string | undefined,
+  models: Record<string, { contextWindow?: number; canonicalModel?: string }> = {}
+): AgentContext | undefined {
+  // Claude Code may use other models on the side; the limit is the answering model's.
+  const limit = Object.entries(models).find(
+    ([name, used]) => name === model || used.canonicalModel === model
+  )?.[1].contextWindow
+  if (!last || !limit) return undefined
+  const used =
+    (last.input_tokens ?? 0) +
+    (last.cache_creation_input_tokens ?? 0) +
+    (last.cache_read_input_tokens ?? 0) +
+    (last.output_tokens ?? 0)
+  return { used, limit }
+}
+
+type PlanWindow = { utilization?: number; resetsAt?: number } | undefined
+
+/** The subscription's limits in a rate_limit_event; null without one, as with an API key. */
+export function planOf(
+  windows: { five_hour?: PlanWindow; seven_day?: PlanWindow } | undefined
+): AgentPlan | null {
+  const limit = (window: PlanWindow): AgentPlanLimit | undefined =>
+    typeof window?.utilization === 'number' && typeof window.resetsAt === 'number'
+      ? {
+          left: Math.max(0, Math.round(100 - window.utilization * 100)),
+          resetsAt: window.resetsAt * 1000
+        }
+      : undefined
+  const plan = { fiveHours: limit(windows?.five_hour), week: limit(windows?.seven_day) }
+  return plan.fiveHours || plan.week ? plan : null
+}
+
+/** Claude's limits as last reported; the same for every conversation. */
+let claudePlan: AgentPlan | null = null
+
 /**
  * Text copies of the folder's documents for the model to search, when the question covers
  * the folder. Never the folder itself: it may hold files Muni doesn't show.
@@ -286,17 +338,24 @@ async function askClaude(
   args.push(resumed ? '--resume' : '--session-id', chat.sessionId)
   let error: string | null = null
   let sent = false
+  let lastUsage: TokenUsage | undefined
+  let answeredBy: string | undefined
   const prompt = promptFor(question, place, resumed ? [] : earlier)
   const { code, stderr } = await run(id, command, args, dir, prompt, (line) => {
     let event: {
       type?: string
       is_error?: boolean
       result?: string
+      parent_tool_use_id?: string | null
+      modelUsage?: Parameters<typeof contextOf>[2]
+      rate_limit_info?: { unifiedWindows?: Parameters<typeof planOf>[0] }
       message?: {
+        model?: string
         content?: { type?: string; name?: string; input?: Record<string, unknown> }[]
       }
       event?: {
         type?: string
+        usage?: TokenUsage
         delta?: { type?: string; text?: string }
         content_block?: { type?: string }
       }
@@ -314,6 +373,16 @@ async function askClaude(
       sent = true
       send(stream.delta.text)
     }
+    if (stream?.type === 'message_delta' && !event.parent_tool_use_id) lastUsage = stream.usage
+    if (event.type === 'assistant' && !event.parent_tool_use_id) answeredBy = event.message?.model
+    if (event.type === 'rate_limit_event') {
+      const plan = planOf(event.rate_limit_info?.unifiedWindows)
+      if (plan) {
+        claudePlan = plan
+        broadcast('agent:event', { id, type: 'plan', plan } satisfies AgentEvent)
+      }
+    }
+    if (event.type === 'result') answer.context = contextOf(lastUsage, answeredBy, event.modelUsage)
     if (event.type === 'assistant')
       for (const block of event.message?.content ?? [])
         if (block.type === 'tool_use' && block.name) step(toolStep(block.name, block.input))
@@ -472,6 +541,7 @@ async function ask(
   answer.endedAt = Date.now()
   chat.pending = null
   chats.save(path, chat)
+  if (answer.context) emit({ id, type: 'context', context: answer.context })
   emit(end)
 }
 
@@ -626,11 +696,11 @@ export function registerAgentHandlers(): void {
   ipcMain.handle('agent:status', () => statuses())
   ipcMain.handle('agent:clear', () => clearAgentData())
   ipcMain.handle('agent:models', () => availableModels())
-  ipcMain.handle('agent:chat', (e): AgentChat => {
+  ipcMain.handle('agent:chat', (e): AgentPanelState => {
     const doc = senderDoc(e)
     const path = doc && openDocs.get(doc.id)
     const { messages, pending } = path ? chats.list(path)[0] : { messages: [], pending: null }
-    return { messages, pending }
+    return { messages, pending, plan: claudePlan }
   })
   // shortcut: the 50 used last; give the list a search if documents collect more.
   ipcMain.handle('agent:chats', (e): AgentChatEntry[] => {
