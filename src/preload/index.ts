@@ -63,6 +63,7 @@ export type TabCommand =
   | 'sidebar'
   | 'open-folder'
   | 'quick-open'
+  | 'agent'
   | 'theme'
   | 'settings'
   | 'minimize'

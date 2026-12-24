@@ -27,6 +27,7 @@ test('every tab bar command runs its own action', () => {
   assert.deepEqual(run('back'), ['navigate:back', 'focusDocument'])
   assert.deepEqual(run('forward'), ['navigate:forward', 'focusDocument'])
   assert.deepEqual(run('sidebar'), ['toggleSidebar', 'focusDocument'])
+  assert.deepEqual(run('agent'), ['toggleAgent', 'focusDocument'])
   assert.deepEqual(run('open-folder'), ['pickFolder', 'focusDocument'])
   assert.deepEqual(run('quick-open'), ['quickOpen', 'focusDocument'])
   assert.deepEqual(run('theme'), ['toggleTheme', 'focusDocument'])

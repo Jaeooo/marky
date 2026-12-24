@@ -858,6 +858,7 @@ app.whenReady().then(() => {
       newTab: () => addTab(win),
       navigate: (direction) => navigateDocument(doc, direction),
       toggleSidebar: () => doc.send('sidebar:toggle'),
+      toggleAgent: () => doc.send('agent:toggle'),
       pickFolder: () => ready && doc.send('folder:pick-request'),
       quickOpen: () => ready && doc.send('recent:quick-open'),
       toggleTheme,

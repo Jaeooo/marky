@@ -3,6 +3,7 @@ export interface TabCommandActions {
   newTab: () => void
   navigate: (direction: 'back' | 'forward') => void
   toggleSidebar: () => void
+  toggleAgent: () => void
   pickFolder: () => void
   quickOpen: () => void
   toggleTheme: () => void
@@ -24,6 +25,7 @@ const COMMANDS: Record<string, [run: (actions: TabCommandActions) => void, refoc
   back: [(a) => a.navigate('back'), true],
   forward: [(a) => a.navigate('forward'), true],
   sidebar: [(a) => a.toggleSidebar(), true],
+  agent: [(a) => a.toggleAgent(), true],
   'open-folder': [(a) => a.pickFolder(), true],
   'quick-open': [(a) => a.quickOpen(), true],
   theme: [(a) => a.toggleTheme(), true],

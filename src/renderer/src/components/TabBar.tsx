@@ -263,6 +263,16 @@ export default function TabBar(): JSX.Element {
           >
             <SettingsIcon />
           </IconButton>
+          {/* Last, beside the panel it opens, as the sidebar's button is on the left. */}
+          {!home && (
+            <IconButton
+              label={t('menu.toggleAgent')}
+              title={`${t('menu.toggleAgent')} (${formatShortcut(SHORTCUTS.agent, false)})`}
+              onClick={() => window.marky.tabCommand('agent')}
+            >
+              <SidebarIcon className="-scale-x-100" />
+            </IconButton>
+          )}
         </div>
       </div>
 
