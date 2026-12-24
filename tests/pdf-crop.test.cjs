@@ -66,12 +66,14 @@ test('ink is found to the pixel, and an empty page has none', () => {
 test('pages share one box, and one with ink outside it is not cut', async () => {
   const text = [0.2, 0.2, 0.8, 0.8]
   const inks = Array.from({ length: 40 }, () => text)
+  inks[0] = [0.02, 0.2, 0.8, 0.8] // One odd page of the sample keeps its margin to itself.
   inks[1] = [0.05, 0.3, 0.95, 0.6] // Page 2 is not in the sample.
   inks[2] = undefined // Nor is page 3, an empty one.
   const boxOf = cropper(documentOf(inks))
   const usual = await boxOf(20)
   assert.ok(usual[0] > 90 && usual[0] < 120 && usual[2] > 480 && usual[2] < 510)
   assert.deepEqual([...(await boxOf(3))], [...usual])
+  assert.ok((await boxOf(1))[0] <= 12)
   const wide = await boxOf(2)
   assert.ok(wide[0] <= 30 && wide[2] >= 570)
   assert.deepEqual([wide[1], wide[3]], [usual[1], usual[3]])

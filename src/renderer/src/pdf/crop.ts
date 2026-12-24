@@ -42,6 +42,17 @@ export function unite(boxes: PageBox[]): PageBox {
   ]
 }
 
+/**
+ * The box most of these pages fit in: each edge without the page that goes furthest, as one
+ * odd page (a stamp beside a paper's first) would give all the others its margin.
+ */
+export function usualBox(boxes: PageBox[]): PageBox {
+  const skip = boxes.length > 3 ? 1 : 0
+  const edge = (i: number, sign: number): number =>
+    boxes.map((box) => box[i]).sort((a, b) => (a - b) * sign)[skip]
+  return [edge(0, 1), edge(1, 1), edge(2, -1), edge(3, -1)]
+}
+
 /** Where a page has ink, with a little paper around it; null for an empty page. */
 export async function pageInk(page: PDFPageProxy): Promise<PageBox | null> {
   const viewport = pageViewport(page, LOOK_WIDTH / pageViewport(page, 1).width)
@@ -93,7 +104,7 @@ export function cropper(doc: PDFDocumentProxy): BoxOf {
       numbers.map(async (n) => (shape(await doc.getPage(n)) === middle ? inkOf(n) : null))
     )
     const found = boxes.filter((box) => box !== null)
-    return { shape: middle, box: found.length ? unite(found) : null }
+    return { shape: middle, box: found.length ? usualBox(found) : null }
   }
   return async (number) => {
     const [page, ink, common] = await Promise.all([
