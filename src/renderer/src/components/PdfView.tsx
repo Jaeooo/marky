@@ -7,6 +7,8 @@ import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { keepSelectionSteady } from '../pdf/steady-selection'
+import { placeIn, rotatedBoxes, viewAbove } from '../pdf/rotation'
+import { usePdfRotation } from '../pdf/usePdfRotation'
 import { usePdfSearch } from '../pdf/usePdfSearch'
 import { pageViewport } from '../pdf/viewport'
 import { cropper } from '../pdf/crop'
@@ -115,13 +117,20 @@ export default function PdfView({
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
-  const boxOf = useMemo(() => (doc && crop ? cropper(doc) : undefined), [doc, crop])
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const { rotation, settle } = usePdfRotation(path, scrollRef, suspended)
+  const cropOf = useMemo(() => (doc && crop ? cropper(doc) : undefined), [doc, crop])
+  const boxOf = useMemo(
+    () => (doc ? rotatedBoxes(doc, cropOf, rotation) : undefined),
+    [doc, cropOf, rotation]
+  )
   const [pageNum, setPageNum] = useState(1)
   const [pagePosition, setPagePosition] = useState(initialPosition)
   // What is drawn: the first page shown, the zoom, and each page's text layer.
   const [drawn, setDrawn] = useState<{
     start: number
     zoom: number
+    rotation: number
     layers: Record<number, TextLayer>
   } | null>(null)
   // Continuous mode: each drawn page's text layer, and where each row sits.
@@ -137,25 +146,24 @@ export default function PdfView({
   const textRef = useRef<HTMLDivElement>(null)
   const canvas2Ref = useRef<HTMLCanvasElement>(null)
   const text2Ref = useRef<HTMLDivElement>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLElement>(null)
   // Size of the reading area; 100% zoom fits a whole page inside it.
   const [area, setArea] = useState<{ width: number; height: number } | null>(null)
   // What the drawn pages were fitted to, so a resize can scale them until they redraw.
   const drawnFit = useRef<DrawnFit | null>(null)
-  const shownRef = useRef({ doc, pageNum, zoom })
-  shownRef.current = { doc, pageNum, zoom }
+  const shownRef = useRef({ doc, pageNum, zoom, rotation })
+  shownRef.current = { doc, pageNum, zoom, rotation }
   const savePosition = useCallback(
     (position: ReadingPosition) => {
-      window.marky.saveReadingPosition(path, { ...position, page: pageNum })
+      window.marky.saveReadingPosition(path, { ...position, page: pageNum, rotation })
     },
-    [path, pageNum]
+    [path, pageNum, rotation]
   )
 
   // In a spread the left page is the odd one; pageNum may be either (search lands on the right).
   const start = spread && pageNum % 2 === 0 ? pageNum - 1 : pageNum
   const hasRight = spread && doc !== null && start + 1 <= doc.numPages
-  const isDrawn = drawn?.start === start && drawn.zoom === zoom
+  const isDrawn = drawn?.start === start && drawn.zoom === zoom && drawn.rotation === rotation
 
   // Continuous: restore once the rows are laid out. A position saved page by page, or with
   // the pages laid out another way, is not in its page's row: it lands on that row's top.
@@ -193,6 +201,14 @@ export default function PdfView({
     ready: continuous ? contPosition !== null : isDrawn,
     onChange: savePosition
   })
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller || !(continuous || isDrawn) || !settle(PAGE_MARGIN)) return
+    const { scrollTop, scrollLeft } = scroller
+    // The place to restore too, or useReadingScroll would go back to the one before.
+    setPagePosition({ zoom, scrollTop, scrollLeft, page: pageNum, rotation })
+    savePosition({ zoom, scrollTop, scrollLeft })
+  }, [continuous, isDrawn, rotation, settle, savePosition, zoom, pageNum])
 
   const navigate = useCallback(
     (page: number) => {
@@ -214,7 +230,7 @@ export default function PdfView({
     const scroller = scrollRef.current
     if (!doc || !scroller) return
     const { scrollTop, scrollLeft } = scroller
-    window.marky.rememberPlace(path, { zoom, scrollTop, scrollLeft, page: pageNum })
+    window.marky.rememberPlace(path, { zoom, scrollTop, scrollLeft, page: pageNum, rotation })
     const target = restoredPage(page, doc.numPages)
     if (continuous) {
       continuousRef.current?.scrollToPage(target, top)
@@ -232,22 +248,25 @@ export default function PdfView({
     const page = pageRef.current?.querySelector<HTMLElement>(`[data-pdf-page="${jump.page}"]`)
     if (page) {
       const above = page.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-      scroller.scrollTop += above + jump.top * page.offsetHeight - PAGE_MARGIN / 2
+      const view = viewAbove(rotation, scroller.clientHeight - PAGE_MARGIN)
+      const down = Math.max(0, jump.top * page.offsetHeight - view)
+      scroller.scrollTop += above + down - PAGE_MARGIN / 2
     }
     setJump(null)
-  }, [jump, isDrawn])
+  }, [jump, isDrawn, rotation])
 
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     if (!goTo || !doc || !scroller) return
+    const place = placeIn(rotation, goTo)
     if (continuous) {
-      continuousRef.current?.restore(goTo)
+      continuousRef.current?.restore(place)
       return
     }
     // Saved in continuous view, the scroll is down the whole document, not down this page.
     const height = (scroller.scrollHeight * goTo.zoom) / (drawn?.zoom ?? zoom)
     setJump(null)
-    setPagePosition(goTo.scrollTop > height ? { ...goTo, scrollTop: 0 } : goTo)
+    setPagePosition(place.scrollTop > height ? { ...place, scrollTop: 0 } : place)
     setPageNum(restoredPage(goTo.page, doc.numPages))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each place
   }, [goTo])
@@ -306,9 +325,10 @@ export default function PdfView({
             zoom: shown.zoom,
             scrollTop: scroller.scrollTop,
             scrollLeft: scroller.scrollLeft,
-            page: shown.pageNum
+            page: shown.pageNum,
+            rotation: shown.rotation
           }
-        : initialPosition
+        : initialPosition && placeIn(shown.rotation, initialPosition)
     setDoc(null)
     setError(null)
     setLocked(undefined)
@@ -398,8 +418,8 @@ export default function PdfView({
   useEffect(() => {
     if (continuous) drawnFit.current = null
     if (!doc || !area || continuous) return
-    // Only the area changed: draw off screen and swap, so the scaled pages stay up
-    // instead of blanking. A new page or zoom blanks to its shimmer as before.
+    // Only the area or the rotation changed: draw off screen and swap, so the pages shown
+    // stay up instead of blanking. A new page or zoom blanks to its shimmer as before.
     const view = `${start} ${hasRight} ${zoom} ${fitMode} ${crop}`
     const keep = drawnFit.current?.view === view
     if (!keep) setStandIn(pageRef.current, scrollRef.current, '')
@@ -416,8 +436,10 @@ export default function PdfView({
         selection.removeAllRanges()
     }
     clearSelection()
-    textRef.current?.replaceChildren()
-    text2Ref.current?.replaceChildren()
+    if (!keep) {
+      textRef.current?.replaceChildren()
+      text2Ref.current?.replaceChildren()
+    }
     void (async () => {
       try {
         const numbers = hasRight ? [start, start + 1] : [start]
@@ -442,8 +464,12 @@ export default function PdfView({
         const surfaces = pages.map((_, index) =>
           keep ? document.createElement('canvas') : targets[index][0]!
         )
+        // Text for a turned page would stick out of the old one.
+        const texts = pages.map((_, index) =>
+          keep ? document.createElement('div') : targets[index][1]!
+        )
         pages.forEach((page, index) => {
-          tasks.push(renderPdfPage(page, surfaces[index], targets[index][1]!, scale, boxes[index]))
+          tasks.push(renderPdfPage(page, surfaces[index], texts[index], scale, boxes[index]))
         })
         const layers = await Promise.all(tasks.map((task) => task.promise))
         if (cancelled || layers.some((layer) => !layer)) return
@@ -455,6 +481,7 @@ export default function PdfView({
             canvas.style.width = surface.style.width
             canvas.style.height = surface.style.height
             canvas.getContext('2d')?.drawImage(surface, 0, 0)
+            targets[index][1]!.replaceChildren(texts[index])
           })
         // In the same frame as the swap, so the pages never show at twice the scale.
         setStandIn(pageRef.current, scrollRef.current, '')
@@ -469,6 +496,7 @@ export default function PdfView({
         setDrawn({
           start,
           zoom,
+          rotation,
           layers: Object.fromEntries(numbers.map((n, index) => [n, layers[index]!]))
         })
       } catch (err) {
@@ -480,7 +508,7 @@ export default function PdfView({
       tasks.forEach((task) => task.cancel())
       clearSelection()
     }
-  }, [doc, start, hasRight, zoom, area, fitMode, continuous, crop, boxOf])
+  }, [doc, start, hasRight, zoom, area, fitMode, continuous, crop, rotation, boxOf])
 
   const changePage = (delta: number): void => {
     navigate(start + delta * (spread ? 2 : 1))
@@ -565,6 +593,7 @@ export default function PdfView({
             doc={doc}
             scroller={pagesSlot}
             current={hasRight ? [start, start + 1] : [start]}
+            rotation={rotation}
             boxOf={boxOf}
             invert={invert}
             onGo={jumpTo}
@@ -656,6 +685,7 @@ export default function PdfView({
             <PdfContinuous
               key={String(crop)}
               ref={continuousRef}
+              rotation={rotation}
               boxOf={boxOf}
               doc={doc}
               scrollRef={scrollRef}

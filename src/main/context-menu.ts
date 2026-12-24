@@ -3,6 +3,7 @@ import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'ele
 import type { DocumentViewState, HighlightMenuState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
+import { SHORTCUTS } from '../shared/shortcuts'
 import { AGENT_QUOTE_LIMIT } from '../shared/agent'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -129,6 +130,13 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
         checked: pdf.spread,
         click: () => contents.send('pdf:spread', !pdf.spread)
       },
+      {
+        label: t('context.rotateRight'),
+        accelerator: SHORTCUTS.rotatePdf,
+        registerAccelerator: false,
+        click: () => contents.send('pdf:rotate', 90)
+      },
+      { label: t('context.rotateLeft'), click: () => contents.send('pdf:rotate', 270) },
       { type: 'separator' }
     )
   }

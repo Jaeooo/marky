@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { pageInk } from '../pdf/crop'
+import { pageInk, type BoxOf } from '../pdf/crop'
 import { destinationTop, resolveDestination, type PdfLink } from '../pdf/links'
-import { pageViewport } from '../pdf/viewport'
+import { viewAbove } from '../pdf/rotation'
+import { pageViewport, type PageBox } from '../pdf/viewport'
 
 const WIDTH = 560
 const HEIGHT = 260
@@ -12,6 +13,7 @@ const GAP = 6
 export default function PdfLinkCard({
   doc,
   link,
+  boxOf,
   at,
   area,
   onEnter,
@@ -19,6 +21,8 @@ export default function PdfLinkCard({
 }: {
   doc: PDFDocumentProxy
   link: PdfLink
+  /** How the pages show: the card turns with them. */
+  boxOf?: BoxOf
   /** The link, and the part of the window the card has to stay in. */
   at: DOMRect
   area: DOMRect
@@ -39,7 +43,10 @@ export default function PdfLinkCard({
       if (!place || cancelled) return
       const page = await doc.getPage(place.page)
       // Without the margins, so the text is about as big as in the document.
-      const box = (await pageInk(page)) ?? undefined
+      const [ink, shown] = await Promise.all([pageInk(page), boxOf?.(place.page)])
+      const rotation = shown?.[4] ?? 0
+      const [left, bottom, right, top] = ink ?? page.view
+      const box: PageBox = [left, bottom, right, top, rotation]
       const canvas = canvasRef.current
       const context = canvas?.getContext('2d')
       if (cancelled || !canvas || !context) return
@@ -57,14 +64,16 @@ export default function PdfLinkCard({
       cancel = () => task.cancel()
       await task.promise
       if (cancelled || !scrollRef.current) return
-      scrollRef.current.scrollTop = destinationTop(place, viewport) * viewport.height - 2 * GAP
+      const above = viewAbove(rotation, HEIGHT - 4 * GAP)
+      scrollRef.current.scrollTop =
+        destinationTop(place, viewport) * viewport.height - above - 2 * GAP
       setShown(true)
     })().catch(() => undefined) // Closed meanwhile, or a page that cannot be drawn: no card.
     return () => {
       cancelled = true
       cancel?.()
     }
-  }, [doc, link, width])
+  }, [doc, link, boxOf, width])
 
   const below = area.bottom - at.bottom > HEIGHT + GAP || at.top - area.top < HEIGHT + GAP
   const side = below ? { top: at.bottom + GAP } : { bottom: window.innerHeight - at.top + GAP }

@@ -225,6 +225,10 @@ function requestDocumentOutput(doc: WebContents, action: DocumentOutputAction): 
   })
 }
 
+function canRotatePdf(doc: WebContents | undefined): boolean {
+  return canFindDocument(doc) && PDF_EXT.test(openDocs.get(doc!.id)!)
+}
+
 function navigationState(doc: WebContents | undefined): NavigationState {
   return doc && !documentViews.get(doc.id)?.settingsOpen
     ? (navigation.get(doc.id)?.state ?? EMPTY_NAVIGATION)
@@ -235,6 +239,8 @@ function syncDocumentMenu(): void {
   const doc = focusedDoc()
   const item = Menu.getApplicationMenu()?.getMenuItemById('find-document')
   if (item) item.enabled = canFindDocument(doc)
+  const rotate = Menu.getApplicationMenu()?.getMenuItemById('rotate-pdf')
+  if (rotate) rotate.enabled = canRotatePdf(doc)
   for (const id of ['print-document', 'export-document-pdf']) {
     const outputItem = Menu.getApplicationMenu()?.getMenuItemById(id)
     if (outputItem) outputItem.enabled = canOutputDocument(doc)
@@ -755,6 +761,7 @@ function rebuildMenu(): void {
       focusedDoc,
       focusedOrNewDoc,
       canFindDocument,
+      canRotatePdf,
       canOutputDocument,
       requestDocumentOutput,
       navigateDocument,

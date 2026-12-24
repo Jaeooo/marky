@@ -48,7 +48,7 @@ export function unite(boxes: PageBox[]): PageBox {
  */
 export function usualBox(boxes: PageBox[]): PageBox {
   const skip = boxes.length > 3 ? 1 : 0
-  const edge = (i: number, sign: number): number =>
+  const edge = (i: 0 | 1 | 2 | 3, sign: number): number =>
     boxes.map((box) => box[i]).sort((a, b) => (a - b) * sign)[skip]
   return [edge(0, 1), edge(1, 1), edge(2, -1), edge(3, -1)]
 }

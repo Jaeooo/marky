@@ -14,7 +14,9 @@ import { renderPdfPage } from '../pdf/render-page'
 import { setStandIn, standInTransform } from '../pdf/stand-in'
 import { pageViewport } from '../pdf/viewport'
 import type { BoxOf } from '../pdf/crop'
-import type { ReadingPosition } from '../../../shared/reading-position'
+import { turnSize, viewAbove } from '../pdf/rotation'
+import { useTurnedCanvas } from '../pdf/usePdfRotation'
+import type { PdfRotation, ReadingPosition } from '../../../shared/reading-position'
 
 /** The page's p-6 breathing room on both sides. */
 export const PAGE_MARGIN = 48
@@ -45,6 +47,8 @@ interface Props {
   zoom: number
   fit: 'page' | 'width'
   spread: boolean
+  /** How far the reader has turned the pages; boxOf turns them the same. */
+  rotation: PdfRotation
   /** The part of each page to show; all of it without. */
   boxOf?: BoxOf
   onPage: (page: number) => void
@@ -59,6 +63,7 @@ function PageSlot({
   doc,
   page,
   scale,
+  rotation,
   boxOf,
   onSize,
   onLayer
@@ -66,6 +71,7 @@ function PageSlot({
   doc: PDFDocumentProxy
   page: number
   scale: number
+  rotation: PdfRotation
   boxOf?: BoxOf
   onSize: (page: number, size: Size) => void
   onLayer: (page: number, layer: TextLayer | null) => void
@@ -76,6 +82,7 @@ function PageSlot({
   const layerRef = useRef(onLayer)
   sizeRef.current = onSize
   layerRef.current = onLayer
+  useTurnedCanvas(canvasRef, rotation, textRef)
 
   useEffect(() => {
     let cancelled = false
@@ -125,9 +132,23 @@ function PageSlot({
 
 /** Every page in one scrolling column. Placeholders are sized up front; only rows near the window draw. */
 const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinuous(
-  { doc, scrollRef, contentRef, area, zoom, fit, spread, boxOf, onPage, onLayer, onLayout },
+  {
+    doc,
+    scrollRef,
+    contentRef,
+    area,
+    zoom,
+    fit,
+    spread,
+    rotation,
+    boxOf,
+    onPage,
+    onLayer,
+    onLayout
+  },
   handle
 ) {
+  /** As the file has the pages, so a turn changes the layout at once. */
   const [sizes, setSizes] = useState<Record<number, Size>>({})
   const [visible, setVisible] = useState<ReadonlySet<number>>(new Set([0]))
   const perRow = spread ? 2 : 1
@@ -146,7 +167,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
         const next = { ...prev }
         pages.forEach(([page, box], i) => {
           const v = pageViewport(page, 1, box)
-          next[i + 1] = [v.width, v.height]
+          next[i + 1] = turnSize([v.width, v.height], rotation)
         })
         return next
       })
@@ -154,9 +175,12 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     return () => {
       cancelled = true
     }
-  }, [doc, perRow, boxOf])
+  }, [doc, perRow, rotation, boxOf])
 
-  const sizeOf = useCallback((page: number): Size => sizes[page] ?? sizes[1] ?? [612, 792], [sizes])
+  const sizeOf = useCallback(
+    (page: number): Size => turnSize(sizes[page] ?? sizes[1] ?? [612, 792], rotation),
+    [sizes, rotation]
+  )
   const pagesOf = useCallback(
     (row: number): number[] =>
       Array.from({ length: perRow }, (_, i) => row * perRow + i + 1).filter(
@@ -256,7 +280,9 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     () => ({
       scrollToPage: (page, top = 0) => {
         const row = layout.rowOf(page)
-        const down = top * sizeOf(page)[1] * scale
+        const { clientHeight = 0 } = scrollRef.current ?? {}
+        const above = viewAbove(rotation, clientHeight - PAGE_MARGIN)
+        const down = Math.max(0, top * sizeOf(page)[1] * scale - above)
         scrollRef.current?.scrollTo({ top: Math.max(0, tops[row] + down - PAD) })
       },
       restore: ({ page = 1, scrollTop, scrollLeft }) => {
@@ -270,7 +296,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
         })
       }
     }),
-    [layout, sizeOf, scale, tops, rowAt, scrollRef]
+    [layout, sizeOf, scale, rotation, tops, rowAt, scrollRef]
   )
 
   // The current page is the one a third of the way down the window.
@@ -315,14 +341,15 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     return () => observer.disconnect()
   }, [scrollRef, contentRef, rows])
 
-  const onSize = useCallback((page: number, size: Size) => {
+  const onSize = (page: number, shown: Size): void => {
+    const size = turnSize(shown, rotation)
     setSizes((prev) => {
       const old = prev[page]
       return old && Math.abs(old[0] - size[0]) < 0.5 && Math.abs(old[1] - size[1]) < 0.5
         ? prev
         : { ...prev, [page]: size }
     })
-  }, [])
+  }
 
   return (
     <article
@@ -354,6 +381,7 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
                     doc={doc}
                     page={page}
                     scale={scale}
+                    rotation={rotation}
                     boxOf={boxOf}
                     onSize={onSize}
                     onLayer={onLayer}

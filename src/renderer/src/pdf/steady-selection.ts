@@ -202,9 +202,15 @@ export function keepSelectionSteady(): () => void {
     const place = desk && page && nearestText(page, desk.x, desk.y)
     if (!desk || !page || !place) return
     const sheet = sheetOf(page)
-    const { left, top } = page.getBoundingClientRect()
+    const { left, right, top, bottom } = page.getBoundingClientRect()
+    // The page's own way up: the dot is placed inside the layer, which turns as a whole.
+    const [x, y] = {
+      '90': [desk.y - top, right - desk.x],
+      '180': [right - desk.x, bottom - desk.y],
+      '270': [bottom - desk.y, desk.x - left]
+    }[(page as HTMLElement).dataset.mainRotation ?? ''] ?? [desk.x - left, desk.y - top]
     ;(page as HTMLElement).style.overflow = 'visible'
-    sheet.style.inset = `${desk.y - top - 2}px auto auto ${desk.x - left - 2}px`
+    sheet.style.inset = `${y - 2}px auto auto ${x - 2}px`
     sheet.style.width = sheet.style.height = '4px'
     put(sheet, place.piece, place.side ?? 'after')
   }

@@ -58,3 +58,15 @@ test('a footer drawn before its page goes last', () => {
     'Title/text/7Guide/'
   )
 })
+
+test('the first words of a page whose text runs up the paper are no footer', () => {
+  const up = (str, x, y) => ({ ...item(str, x, y, 40), transform: [0, 10, -10, 0, x, y] })
+  assert.equal(
+    read([up('Table', 20, 50), up('3', 20, 95), up('next', 40, 50), up('line', 40, 95)]),
+    'Table3nextline'
+  )
+  assert.equal(
+    read([item('7', 0, 10, 10, true), up('Table', 20, 50), up('3', 20, 95)]),
+    'Table3/7/'
+  )
+})

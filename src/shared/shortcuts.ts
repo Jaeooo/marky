@@ -25,7 +25,8 @@ export const SHORTCUTS = {
   lessTransparent: 'CmdOrCtrl+Alt+=',
   zoomReset: 'CmdOrCtrl+0',
   zoomIn: 'CmdOrCtrl+Plus',
-  zoomOut: 'CmdOrCtrl+-'
+  zoomOut: 'CmdOrCtrl+-',
+  rotatePdf: 'CmdOrCtrl+Shift+R'
 } as const
 
 export function formatShortcut(accelerator: string, isMac: boolean): string {

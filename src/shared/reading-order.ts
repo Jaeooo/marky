@@ -132,6 +132,8 @@ function footerLast<T extends object>(items: T[]): T[] {
   let highest = -Infinity
   let end = 0
   for (let i = 0; i < items.length && lowest[i + 1] < Infinity; i++) {
+    // Text that runs up the paper starts low without being a footer.
+    if (baseline(items[i]) !== undefined && !upright(items[i] as unknown as PlacedText)) break
     highest = Math.max(highest, baseline(items[i]) ?? -Infinity)
     if (highest - lowest[0] > FOOTER) break
     // Up to the end of its line, so its line break moves with it.

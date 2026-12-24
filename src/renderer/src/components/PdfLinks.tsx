@@ -135,6 +135,7 @@ export default function PdfLinks({
       <PdfLinkCard
         key={`${card.at.x} ${card.at.y}`}
         doc={doc}
+        boxOf={boxOf}
         {...card}
         onEnter={keepCard}
         onLeave={leaveCard}
