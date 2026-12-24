@@ -10,6 +10,7 @@ import Mermaid from './Mermaid'
 import CodeBlock from './CodeBlock'
 import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
+import MarkdownTable from '../table/MarkdownTable'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
 import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
@@ -60,7 +61,9 @@ function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): C
           {children}
         </CodeBlock>
       )
-    }
+    },
+    // Print shows the table as it is written.
+    ...(codeTools && { table: MarkdownTable })
   }
 }
 

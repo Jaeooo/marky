@@ -16,6 +16,7 @@ import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
 import { useHighlights } from './highlights/useHighlights'
+import { clickedTable } from './table/table-copy'
 import { linkAt } from './pdf/links'
 import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
@@ -768,7 +769,8 @@ export default function App(): JSX.Element {
       pdfSpread: pdf ? pdfSpread : undefined,
       pdfContinuous: pdf ? pdfContinuous : undefined,
       pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
-      highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined
+      highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined,
+      table: file ? clickedTable(e.target) : undefined
     })
   }
 

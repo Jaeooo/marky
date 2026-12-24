@@ -106,6 +106,7 @@
     "lightModeHint": "라이트 모드 ({{shortcut}})",
     "darkModeHint": "다크 모드 ({{shortcut}})",
     "untitledHeading": "(제목 없음)",
+    "sortColumn": "정렬",
     "sidebarFiles": "파일",
     "sidebarOutline": "목차",
     "openFolderButton": "폴더 열기…",
@@ -176,6 +177,7 @@
   },
   "context": {
     "copy": "복사",
+    "copyTable": "표 복사",
     "selectAll": "모두 선택",
     "openLink": "링크 열기",
     "copyLink": "링크 주소 복사",

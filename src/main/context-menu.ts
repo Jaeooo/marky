@@ -1,6 +1,6 @@
 import { clipboard, Menu, shell } from 'electron'
 import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'electron'
-import type { DocumentViewState, HighlightMenuState } from '../shared/context-menu'
+import type { CopiedTable, DocumentViewState, HighlightMenuState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
 import { AGENT_QUOTE_LIMIT } from '../shared/agent'
@@ -25,6 +25,7 @@ interface DocumentMenuOptions extends FileMenuOptions {
   pdf?: { spread: boolean; continuous: boolean }
   link?: { url: string; open?: () => void }
   highlight?: HighlightMenuState
+  table?: CopiedTable
   /**
    * Set when the document can be bookmarked. `page`: the PDF page right-clicked, which
    * the item marks; `here`: that spot (or the reader's) already has a bookmark.
@@ -57,6 +58,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     pdf,
     link,
     highlight,
+    table,
     bookmark,
     close,
     output,
@@ -94,6 +96,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       click: () => contents.send('highlight:request', 'remove')
     })
   }
+  if (table) items.push({ label: t('context.copyTable'), click: () => clipboard.write(table) })
   if (selectAll) {
     items.push({
       label: t('context.selectAll'),

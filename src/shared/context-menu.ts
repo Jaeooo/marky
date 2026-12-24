@@ -26,6 +26,11 @@ export interface HighlightMenuState {
   canRemove: boolean
 }
 
+export interface CopiedTable {
+  html: string
+  text: string
+}
+
 export type ContextMenuRequest =
   | {
       type: 'document'
@@ -36,5 +41,7 @@ export type ContextMenuRequest =
       /** The PDF page right-clicked. */
       pdfPage?: number
       highlight?: HighlightMenuState
+      /** The table right-clicked, ready to copy. */
+      table?: CopiedTable
     }
   | { type: 'recent'; path: string }

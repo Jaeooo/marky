@@ -109,6 +109,7 @@
     "lightModeHint": "Light mode ({{shortcut}})",
     "darkModeHint": "Dark mode ({{shortcut}})",
     "untitledHeading": "(untitled)",
+    "sortColumn": "Sort",
     "sidebarFiles": "Files",
     "sidebarOutline": "Outline",
     "openFolderButton": "Open Folder…",
@@ -179,6 +180,7 @@
   },
   "context": {
     "copy": "Copy",
+    "copyTable": "Copy Table",
     "selectAll": "Select All",
     "openLink": "Open Link",
     "copyLink": "Copy Link Address",

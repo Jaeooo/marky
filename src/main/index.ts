@@ -8,6 +8,7 @@ import appIcon from '../../build/icon.ico?asset'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
 import type {
   ContextMenuRequest,
+  CopiedTable,
   DocumentViewState,
   HighlightMenuState,
   PaneSide,
@@ -309,7 +310,8 @@ function showDocumentContextMenu(
   guest?: WebContents,
   pdf?: { spread: boolean; continuous: boolean },
   highlight?: HighlightMenuState,
-  pdfPage?: number
+  pdfPage?: number,
+  table?: CopiedTable
 ): void {
   const path = openDocs.get(doc.id)
   const win = docWindows.get(doc)
@@ -338,6 +340,7 @@ function showDocumentContextMenu(
     },
     link: documentLink(doc, path, href, guest),
     highlight: highlight && !HTML_EXT.test(path) ? highlight : undefined,
+    table,
     output:
       !PDF_EXT.test(path) && !HTML_EXT.test(path)
         ? (action) => requestDocumentOutput(doc, action)
@@ -946,7 +949,9 @@ app.whenReady().then(() => {
       (request.pdfPage === undefined || Number.isSafeInteger(request.pdfPage)) &&
       (request.highlight === undefined ||
         (typeof request.highlight.canAdd === 'boolean' &&
-          typeof request.highlight.canRemove === 'boolean'))
+          typeof request.highlight.canRemove === 'boolean')) &&
+      (request.table === undefined ||
+        (typeof request.table.html === 'string' && typeof request.table.text === 'string'))
     ) {
       showDocumentContextMenu(
         doc,
@@ -957,7 +962,8 @@ app.whenReady().then(() => {
           ? undefined
           : { spread: request.pdfSpread, continuous: request.pdfContinuous !== false },
         request.highlight,
-        request.pdfPage
+        request.pdfPage,
+        request.table && { html: request.table.html, text: request.table.text }
       )
     } else if (request.type === 'recent') {
       const path = request.path
