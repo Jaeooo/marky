@@ -19,6 +19,8 @@ export const SHORTCUTS = {
   matchCase: 'Alt+C',
   wholeWord: 'Alt+W',
   goToLine: 'CmdOrCtrl+G',
+  nextChange: 'F7',
+  previousChange: 'Shift+F7',
   back: 'CmdOrCtrl+[',
   forward: 'CmdOrCtrl+]',
   sidebar: 'CmdOrCtrl+B',

@@ -30,6 +30,8 @@ const groups = [
       ['goToLine.menu', SHORTCUTS.goToLine],
       ['navigation.back', SHORTCUTS.back],
       ['navigation.forward', SHORTCUTS.forward],
+      ['changes.next', SHORTCUTS.nextChange],
+      ['changes.previous', SHORTCUTS.previousChange],
       ['viewer.zoomIn', SHORTCUTS.zoomIn],
       ['viewer.zoomOut', SHORTCUTS.zoomOut],
       ['viewer.zoomReset', SHORTCUTS.zoomReset],

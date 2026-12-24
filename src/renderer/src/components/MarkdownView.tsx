@@ -16,6 +16,7 @@ import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
 import { rehypeMediaImages } from '../markdown/media-images'
+import { rehypeSourceLines } from '../markdown/source-lines'
 import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
 import { rehypeFoldButtons } from '../folding/fold-buttons'
 import { useSectionFolds } from '../folding/useSectionFolds'
@@ -41,7 +42,8 @@ const rehypePlugins = [
   rehypeCodeBlocks,
   rehypeMediaImages,
   rehypeSlug,
-  [rehypeAutolinkHeadings, { behavior: 'wrap' }]
+  [rehypeAutolinkHeadings, { behavior: 'wrap' }],
+  rehypeSourceLines
 ] as const
 
 /** An address or a name in code that Chromium will not break, so it can leave half a line empty. */
@@ -80,7 +82,13 @@ function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): C
     pre({ node, children, ...props }) {
       const block = node?.data?.markyCodeBlock
       if (block?.language === 'mermaid')
-        return <Mermaid chart={block.text.trim()} onPreview={onPreview} />
+        return (
+          <Mermaid
+            chart={block.text.trim()}
+            sourceLines={node?.properties.dataSourceLines}
+            onPreview={onPreview}
+          />
+        )
       if (!codeTools || !block) return <pre {...props}>{children}</pre>
       return (
         <CodeBlock {...props} {...block}>

@@ -1,0 +1,57 @@
+.change-mark {
+  position: absolute;
+  z-index: 1;
+  width: 3px;
+  padding: 0;
+  border-radius: 2px;
+  background: var(--change);
+  --change: rgb(59 130 246 / 0.75);
+}
+
+/* Easier to hit than it is wide. */
+.change-mark::after {
+  content: '';
+  position: absolute;
+  inset: -2px -7px;
+}
+
+.change-mark[data-kind='added'] {
+  --change: rgb(34 160 90 / 0.75);
+}
+
+.change-mark[data-kind='removed'] {
+  --change: rgb(220 70 70 / 0.85);
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.change-mark[aria-current='true']:not([data-kind='removed']) {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--change) 45%, transparent);
+}
+
+.change-mark[aria-current='true'][data-kind='removed'] {
+  scale: 1.4;
+}
+
+::highlight(muni-change) {
+  background-color: rgb(59 130 246 / 0.16);
+}
+
+.dark ::highlight(muni-change) {
+  background-color: rgb(96 165 250 / 0.26);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .change-note {
+    animation: change-note-in var(--duration-slide) var(--ease-ui);
+  }
+}
+
+@keyframes change-note-in {
+  from {
+    opacity: 0;
+  }
+}

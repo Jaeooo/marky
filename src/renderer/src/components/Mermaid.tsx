@@ -60,9 +60,11 @@ function useIsDark(): boolean {
 
 export default function Mermaid({
   chart,
+  sourceLines,
   onPreview
 }: {
   chart: string
+  sourceLines?: unknown
   onPreview?: OpenMediaPreview
 }): JSX.Element {
   const { t } = useTranslation()
@@ -104,7 +106,11 @@ export default function Mermaid({
   }, [chart, id, dark])
 
   if (error) {
-    return <pre className="text-ui-body text-danger">{error}</pre>
+    return (
+      <pre data-source-lines={sourceLines} className="text-ui-body text-danger">
+        {error}
+      </pre>
+    )
   }
   const ready = Boolean(onPreview && svg && !pending)
   const open = (): void => {
@@ -118,6 +124,7 @@ export default function Mermaid({
     <div
       ref={containerRef}
       data-render-pending={pending}
+      data-source-lines={sourceLines}
       className={`my-4 flex justify-center ${ready ? 'media-preview-trigger' : ''} ${pending && !svg ? 'skeleton mx-auto h-48 max-w-xl' : ''}`}
       role={ready ? 'button' : undefined}
       tabIndex={ready ? 0 : undefined}

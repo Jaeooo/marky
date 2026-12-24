@@ -12,6 +12,7 @@ import EmptyState from './components/EmptyState'
 import type { PreviewMedia, OpenMediaPreview } from './media/media-preview'
 import DocumentSearchBar from './components/DocumentSearchBar'
 import GoToLine from './components/GoToLine'
+import ChangeMarks from './components/ChangeMarks'
 import { useDocumentSearch } from './search/useDocumentSearch'
 import type { PdfOutlineItem } from './pdf/outline'
 import type { PagePoint } from './pdf/heading-guess'
@@ -1115,6 +1116,18 @@ export default function App(): JSX.Element {
               </div>
             )}
           </div>
+
+          {file && (
+            <ChangeMarks
+              key={file.path}
+              path={file.path}
+              content={file.content}
+              zoom={zoom}
+              articleRef={articleRef}
+              scrollRef={scrollRef}
+              suspended={settingsOpen || mediaPreview !== null || quickOpen !== null}
+            />
+          )}
         </div>
 
         {hasDocument && (

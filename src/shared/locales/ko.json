@@ -185,6 +185,17 @@
     "close": "검색 닫기",
     "closeHint": "검색 닫기 (Esc)"
   },
+  "changes": {
+    "count_other": "{{count}}곳 바뀜",
+    "added": "새로 추가됨",
+    "changed": "바뀜",
+    "removed_other": "{{count}}줄 삭제됨",
+    "previous": "이전 바뀐 곳",
+    "previousHint": "이전 바뀐 곳 (Shift+F7)",
+    "next": "다음 바뀐 곳",
+    "nextHint": "다음 바뀐 곳 (F7)",
+    "close": "바뀐 표시 지우기"
+  },
   "code": {
     "copy": "코드 복사",
     "copied": "코드를 복사했어요",
