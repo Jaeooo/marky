@@ -3,6 +3,7 @@ import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'ele
 import type { DocumentViewState, HighlightMenuState } from '../shared/context-menu'
 import { DOCUMENT_ZOOM_STEPS, type ZoomAction } from '../shared/zoom'
 import type { DocumentOutputAction } from '../shared/document-output'
+import { pageNameAndPlace } from '../shared/page-labels'
 import { AGENT_QUOTE_LIMIT } from '../shared/agent'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -21,8 +22,8 @@ interface DocumentMenuOptions extends FileMenuOptions {
   defaultZoom: number
   selectionText: string
   selectAll?: () => void
-  /** Set for a PDF: how it is laid out. */
-  pdf?: { spread: boolean; continuous: boolean }
+  /** Set for a PDF: how it is laid out, and its own names for its pages if it has any. */
+  pdf?: { spread: boolean; continuous: boolean; labels?: string[] }
   link?: { url: string; open?: () => void }
   highlight?: HighlightMenuState
   /**
@@ -77,8 +78,10 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     })
   } else if (pdf && bookmark?.page) {
     const { page } = bookmark
+    // In a menu, a single & would mark the next letter instead of showing.
+    const name = pageNameAndPlace(pdf.labels, page).replace(/&/g, '&&')
     items.push({
-      label: t('context.askPage', { page }),
+      label: t('context.askPage', { page: name }),
       click: () => contents.send('agent:subject', { page })
     })
   }

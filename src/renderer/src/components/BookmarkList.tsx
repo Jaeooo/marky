@@ -35,7 +35,10 @@ export default function BookmarkList(): JSX.Element {
               <span className="block truncate">{basename(bookmark.path)}</span>
               {(bookmark.label || bookmark.position.page) && (
                 <span className="block truncate text-ui-caption text-muted">
-                  {[bookmark.position.page && `p. ${bookmark.position.page}`, bookmark.label]
+                  {[
+                    bookmark.position.page && `p. ${bookmark.pageLabel ?? bookmark.position.page}`,
+                    bookmark.label
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>

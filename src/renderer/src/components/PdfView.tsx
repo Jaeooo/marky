@@ -2,6 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
+import {
+  findPage,
+  pageName,
+  pageNameAndPlace,
+  pagePlace,
+  usefulPageLabels
+} from '../../../shared/page-labels'
 import { restoredPage, type ReadingPosition } from '../../../shared/reading-position'
 import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
@@ -16,6 +23,7 @@ import { guessPdfOutline, topOnPage } from '../pdf/guess-outline'
 import type { PagePoint } from '../pdf/heading-guess'
 import type { DocumentSearchController } from '../search/search-controller'
 import PdfLinks from './PdfLinks'
+import PdfPageRoom, { NAME_ROOM } from './PdfPageRoom'
 import PdfPassword from './PdfPassword'
 import PdfThumbnails from './PdfThumbnails'
 import PdfContinuous, {
@@ -117,6 +125,8 @@ export default function PdfView({
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
+  // The PDF's own names for its pages; null when it has none.
+  const [labels, setLabels] = useState<string[] | null>(null)
   const boxOf = useMemo(() => (doc && crop ? cropper(doc) : undefined), [doc, crop])
   const [pageNum, setPageNum] = useState(1)
   const [pagePosition, setPagePosition] = useState(initialPosition)
@@ -366,6 +376,11 @@ export default function PdfView({
           passwordRef.current = typed
           window.marky.reportPdfPassword(path, typed)
         }
+        // Before the document shows, so its first page number is already the right one.
+        const names = usefulPageLabels(await loaded.getPageLabels().catch(() => null))
+        if (cancelled) return
+        window.marky.reportPageLabels(path, names)
+        setLabels(names)
         setPageNum(restoredPage(position?.page, loaded.numPages))
         setDoc(loaded)
       } catch (err) {
@@ -584,6 +599,7 @@ export default function PdfView({
           <PdfThumbnails
             key={path}
             doc={doc}
+            labels={labels}
             scroller={pagesSlot}
             current={hasRight ? [start, start + 1] : [start]}
             boxOf={boxOf}
@@ -602,17 +618,26 @@ export default function PdfView({
         >
           <ChevronLeftIcon />
         </IconButton>
-        <span className="flex items-center tabular-nums">
-          <PageField
-            page={start}
-            disabled={!doc}
-            label={t('viewer.goToPage')}
-            onGo={(page) => navigate(page)}
-          />
-          {/* Both pages on screen read in the field's colour; the total stays muted. */}
-          {hasRight && <span className="text-ink">–{start + 1}</span>}
-          <span className="ml-1">/ {doc?.numPages ?? '–'}</span>
-        </span>
+        <PdfPageRoom labels={labels} spread={spread}>
+          <span className="flex items-center tabular-nums">
+            <PageField
+              name={pageName(labels, start)}
+              find={labels ? (text) => findPage(labels, text, lastShown) : undefined}
+              disabled={!doc}
+              label={t('viewer.goToPage')}
+              onGo={(page) => navigate(page)}
+            />
+            {/* Both pages on screen read in the field's colour; the total stays muted. */}
+            {hasRight && (
+              <span className={`text-ink ${labels ? `truncate ${NAME_ROOM}` : ''}`}>
+                –{pageName(labels, start + 1)}
+              </span>
+            )}
+            <span className="ml-1 shrink-0">
+              {pagePlace(labels, hasRight ? [start, start + 1] : [start], doc?.numPages)}
+            </span>
+          </span>
+        </PdfPageRoom>
         <IconButton
           size="sm"
           disabled={!doc || lastShown >= doc.numPages}
@@ -696,7 +721,7 @@ export default function PdfView({
               ref={pageRef}
               className="flex h-fit shrink-0 origin-top gap-1 outline-none"
               tabIndex={-1}
-              aria-label={t('viewer.pdfPage', { page: start })}
+              aria-label={t('viewer.pdfPage', { page: pageNameAndPlace(labels, start) })}
             >
               <div className="relative bg-white shadow-md" data-pdf-page={start}>
                 <canvas ref={canvasRef} className="block" aria-hidden="true" />
@@ -718,12 +743,15 @@ export default function PdfView({
 
 /** The page number, typed over to jump: Enter goes, Esc or leaving puts it back. */
 function PageField({
-  page,
+  name,
+  find,
   disabled,
   label,
   onGo
 }: {
-  page: number
+  name: string
+  /** For a PDF that names its pages: the page meant by any text. Without it only numbers go in. */
+  find?: (text: string) => number | undefined
   disabled: boolean
   label: string
   onGo: (page: number) => void
@@ -731,20 +759,29 @@ function PageField({
   const [text, setText] = useState<string | null>(null)
   return (
     <input
-      inputMode="numeric"
+      inputMode={find ? 'text' : 'numeric'}
       aria-label={label}
       title={label}
       disabled={disabled}
-      value={text ?? String(page)}
+      value={text ?? name}
       // As wide as the number shown, so "1–2 / 26" reads as one run, not a gap after a box.
-      style={{ width: `calc(${Math.max(1, (text ?? String(page)).length)}ch + 0.25rem + 1px)` }}
+      style={
+        find
+          ? undefined
+          : { width: `calc(${Math.max(1, (text ?? name).length)}ch + 0.25rem + 1px)` }
+      }
       onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => setText(e.currentTarget.value.replace(/\D/g, ''))}
+      onChange={(e) => {
+        const { value } = e.currentTarget
+        setText(find ? value : value.replace(/\D/g, ''))
+      }}
       onBlur={() => setText(null)}
       onKeyDown={(e) => {
+        // Enter also ends the writing of a Korean syllable.
+        if (e.nativeEvent.isComposing) return
         if (e.key === 'Enter') {
-          const target = Number(text)
-          if (target >= 1) onGo(target)
+          const target = find ? find(text ?? name) : Number(text)
+          if (target) onGo(target)
           setText(null)
           e.currentTarget.blur()
         } else if (e.key === 'Escape') {
@@ -753,7 +790,7 @@ function PageField({
           e.currentTarget.blur()
         }
       }}
-      className="rounded-field bg-transparent pl-1 pr-px text-right text-ink outline-none hover:bg-ink/[0.06] focus:bg-ink/[0.06] focus-visible:ring-1 focus-visible:ring-focus disabled:text-muted"
+      className={`rounded-field bg-transparent pl-1 pr-px text-right text-ink outline-none hover:bg-ink/[0.06] focus:bg-ink/[0.06] focus-visible:ring-1 focus-visible:ring-focus disabled:text-muted ${find ? `min-w-3 text-ellipsis [field-sizing:content] ${NAME_ROOM}` : ''}`}
     />
   )
 }

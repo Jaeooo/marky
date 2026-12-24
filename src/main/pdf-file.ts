@@ -5,3 +5,6 @@ export function isCompletePdf(data: Buffer): boolean {
 
 /** Passwords that opened a PDF, by path, so it is asked for once. In memory only. */
 export const pdfPasswords = new Map<string, string>()
+
+/** The page names of PDFs opened in this run, by path; none for a PDF that only counts. */
+export const pdfPageLabels = new Map<string, string[]>()

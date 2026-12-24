@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
+import { pageName, pageNameAndPlace } from '../../../shared/page-labels'
 import type { BoxOf } from '../pdf/crop'
 import { pageViewport } from '../pdf/viewport'
 
@@ -51,6 +52,7 @@ function Thumbnail({
 /** The sidebar's list of page pictures; a press goes to the page. */
 export default function PdfThumbnails({
   doc,
+  labels,
   scroller,
   current,
   boxOf,
@@ -58,6 +60,8 @@ export default function PdfThumbnails({
   onGo
 }: {
   doc: PDFDocumentProxy
+  /** The PDF's own names for its pages. */
+  labels: string[] | null
   /** The element this list is in, which scrolls it. */
   scroller: HTMLElement
   /** The pages on screen. */
@@ -111,7 +115,7 @@ export default function PdfThumbnails({
           key={page}
           type="button"
           data-thumbnail={page}
-          aria-label={t('viewer.pdfPage', { page })}
+          aria-label={t('viewer.pdfPage', { page: pageNameAndPlace(labels, page) })}
           aria-current={current.includes(page) ? 'page' : undefined}
           onClick={() => onGo(page)}
           className="group flex flex-col items-center gap-1 self-end text-ui-caption tabular-nums text-muted outline-none aria-[current]:text-ink"
@@ -131,7 +135,7 @@ export default function PdfThumbnails({
               />
             )}
           </span>
-          {page}
+          <span className="max-w-full truncate">{pageName(labels, page)}</span>
         </button>
       ))}
     </div>

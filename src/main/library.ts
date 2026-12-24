@@ -2,7 +2,7 @@ import { app, dialog, ipcMain } from 'electron'
 import type { WebContents } from 'electron'
 import { join, resolve } from 'path'
 import type { Bookmark } from '../shared/bookmark'
-import { normalizeNewHighlight } from '../shared/highlight'
+import { normalizeNewHighlight, type Highlight } from '../shared/highlight'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import { Bookmarks } from './bookmarks'
@@ -20,6 +20,7 @@ import {
 import { listFolder } from './folder-listing'
 import { searchFolder } from './folder-search'
 import { Highlights } from './highlights'
+import { pdfPageLabels } from './pdf-file'
 import { ReadingPositions } from './reading-positions'
 import { RecentFiles } from './recent-files'
 
@@ -147,10 +148,26 @@ export function registerLibraryIpc(): void {
     folderSearches.set(id, run)
     return searchFolder(resolve(dir), query, () => folderSearches.get(id) === run).catch(() => [])
   })
+  const listHighlights = (path: string): Highlight[] => {
+    const labels = pdfPageLabels.get(path)
+    return highlights
+      .list(path)
+      .map((item) => ({ ...item, pageLabel: labels?.[(item.page ?? 0) - 1] || undefined }))
+  }
   const sendHighlights = (path: string): void =>
-    broadcast('highlights:updated', { path, list: highlights.list(path) })
+    broadcast('highlights:updated', { path, list: listHighlights(path) })
+  ipcMain.on('pdf:page-labels', (e, path: unknown, labels: unknown) => {
+    const doc = senderDoc(e)
+    if (!doc || typeof path !== 'string' || openDocs.get(doc.id) !== path) return
+    const names =
+      Array.isArray(labels) && labels.every((label) => typeof label === 'string') ? labels : []
+    const had = pdfPageLabels.delete(path)
+    if (names.length) pdfPageLabels.set(path, names)
+    if (bookmarks.setPageLabels(path, names)) bookmarksChanged()
+    if ((had || names.length) && highlights.list(path).length) sendHighlights(path)
+  })
   ipcMain.handle('highlights:list', (_e, path: unknown) =>
-    typeof path === 'string' ? highlights.list(path) : []
+    typeof path === 'string' ? listHighlights(path) : []
   )
   ipcMain.handle('highlights:add', (e, value: unknown) => {
     const doc = senderDoc(e)
@@ -180,10 +197,12 @@ export function registerLibraryIpc(): void {
     const position = bookmarkSpot(path, page)
     // The toolbar shows filled for either page of a spread; pressing it removes that one.
     const existing = bookmarkOnScreen(doc, path, page)
+    const pageLabel = pdfPageLabels.get(path)?.[(position.page ?? 0) - 1]
     // The section name belongs to where the reader is, not to another page.
     const elsewhere = position.page !== readingPositions.get(path)?.page
     if (existing) bookmarks.remove(existing.id)
-    else bookmarks.add(path, position, !elsewhere && typeof label === 'string' ? label : '')
+    else
+      bookmarks.add(path, position, !elsewhere && typeof label === 'string' ? label : '', pageLabel)
     bookmarksChanged()
     return existing ? 'removed' : 'added'
   })
