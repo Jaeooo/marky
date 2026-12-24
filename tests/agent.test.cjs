@@ -209,6 +209,8 @@ test("a question about what is on screen carries those pages' text", () => {
   assert.equal(screenText({ text: '이 쪽 요약해줘' }, text, []), '')
   // A page picked from the menu goes along whatever the words.
   assert.equal(screenText({ text: '요약해줘', page: 3 }, text, [3]), '[Page 3]\n셋')
+  // So does the page around a marked part.
+  assert.equal(screenText({ text: '설명해줘', page: 2, quote: '둘' }, text, [2]), '[Page 2]\n둘')
 })
 
 test('a picture comes along only as a PNG or JPEG data URL of a bounded size', () => {

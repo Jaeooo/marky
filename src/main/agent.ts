@@ -68,7 +68,7 @@ const SYSTEM = [
   'Base answers on the document. When it does not say, tell the user so.',
   'Cite PDF pages as (p. N) when you use them.',
   'A line such as "[On screen now: page 3]" says where the user is reading: use it when they say "this page" or "here".',
-  'Text between <screen> tags is the page the user sees or asks about, straight from the document: no need to read it again.',
+  'Text between <screen> tags is the page the user sees or asks about, straight from the document: no need to read it again. Around a marked part it is context: the question is about the marked part.',
   'A question can come with a picture: the part of the document the user marked, sometimes across pages. Its text is in <selection> tags, but go by the picture for figures, tables and formulas.',
   'Text between <selection> tags is a passage the user picked in the document and is asking about.',
   'The .txt files are copies the user does not know about: say "the document" or the original name, never "document.txt".',
@@ -153,15 +153,16 @@ const ABOUT_SCREEN =
   /(이|현재|지금)\s*(쪽|페이지|화면|부분|그림|표|그래프|식)|여기|지금 보|보고 있는|\b(this|current) (page|part|figure|table|graph|section)\b|\bhere\b|on (the |my )?screen/i
 
 /**
- * The text of the pages on screen, or the one picked, when the question points at them: the model needn't look
- * it up first. Not with every question, as it stays in the conversation.
+ * The text of the pages on screen, or of the page picked or marked on, when the question points at
+ * them: the model needn't look it up first. Not with every question, as it stays in the conversation.
  */
 export function screenText(
   question: Pick<AgentQuestion, 'text' | 'quote' | 'page'>,
   text: string,
   pages: number[]
 ): string {
-  if (question.quote || !(question.page || ABOUT_SCREEN.test(question.text))) return ''
+  // Selected text is what "here" means then; a picked page always comes along.
+  if (!question.page && (question.quote || !ABOUT_SCREEN.test(question.text))) return ''
   return text
     .split(/^(?=\[Page \d+\]$)/m)
     .filter((part) => pages.includes(Number(/^\[Page (\d+)\]/.exec(part)?.[1])))
@@ -624,9 +625,12 @@ async function ask(
     const command = findCommand(COMMANDS[provider])
     if (!command) fail('not-installed')
     const onScreen = pagesOnScreen(doc, path)
+    const { page, lastPage = page } = request
     const view: ReaderView = {
       place: placeOf(onScreen, request.section),
-      pages: request.page ? [request.page] : onScreen,
+      pages: page
+        ? Array.from({ length: Math.min(lastPage! - page, 9) + 1 }, (_, i) => page + i)
+        : onScreen,
       image: request.image
     }
     if (provider === 'claude-code')
