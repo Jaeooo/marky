@@ -150,7 +150,7 @@ export default function MediaPreview({ media, trigger, onClose }: Props): JSX.El
           <CloseIcon />
         </IconButton>
       </div>
-      <div ref={viewportRef} className="media-preview-viewport">
+      <div ref={viewportRef} data-pan className="media-preview-viewport">
         <div
           className="media-preview-canvas"
           style={{
