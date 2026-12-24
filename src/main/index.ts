@@ -307,7 +307,7 @@ function showDocumentContextMenu(
   selectionText: string,
   href?: string,
   guest?: WebContents,
-  pdf?: { spread: boolean; continuous: boolean },
+  pdf?: { spread: boolean; continuous: boolean; zoomed: boolean },
   highlight?: HighlightMenuState,
   pdfPage?: number
 ): void {
@@ -943,6 +943,7 @@ app.whenReady().then(() => {
       (request.href === undefined || typeof request.href === 'string') &&
       (request.pdfSpread === undefined || typeof request.pdfSpread === 'boolean') &&
       (request.pdfContinuous === undefined || typeof request.pdfContinuous === 'boolean') &&
+      (request.pdfZoomed === undefined || typeof request.pdfZoomed === 'boolean') &&
       (request.pdfPage === undefined || Number.isSafeInteger(request.pdfPage)) &&
       (request.highlight === undefined ||
         (typeof request.highlight.canAdd === 'boolean' &&
@@ -955,7 +956,11 @@ app.whenReady().then(() => {
         undefined,
         request.pdfSpread === undefined
           ? undefined
-          : { spread: request.pdfSpread, continuous: request.pdfContinuous !== false },
+          : {
+              spread: request.pdfSpread,
+              continuous: request.pdfContinuous !== false,
+              zoomed: request.pdfZoomed === true
+            },
         request.highlight,
         request.pdfPage
       )

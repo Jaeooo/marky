@@ -32,6 +32,7 @@ const groups = [
       ['viewer.zoomIn', SHORTCUTS.zoomIn],
       ['viewer.zoomOut', SHORTCUTS.zoomOut],
       ['viewer.zoomReset', SHORTCUTS.zoomReset],
+      ['viewer.zoomArea', 'CmdOrCtrl+Click'],
       ['menu.addBookmark', SHORTCUTS.bookmark],
       ['menu.highlight', SHORTCUTS.highlight],
       ['menu.toggleSidebar', SHORTCUTS.sidebar],

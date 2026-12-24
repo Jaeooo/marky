@@ -11,7 +11,7 @@ import {
 } from 'react'
 import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
 import { renderPdfPage } from '../pdf/render-page'
-import { setStandIn, standInTransform } from '../pdf/stand-in'
+import { resizeWatch, setStandIn, standInTransform } from '../pdf/stand-in'
 import { pageViewport } from '../pdf/viewport'
 import type { BoxOf } from '../pdf/crop'
 import type { ReadingPosition } from '../../../shared/reading-position'
@@ -123,6 +123,18 @@ function PageSlot({
   )
 }
 
+/** The last row that starts at or above `y`. */
+function rowIn(tops: number[], y: number): number {
+  let low = 0
+  let high = tops.length - 1
+  while (low < high) {
+    const mid = (low + high + 1) >> 1
+    if (tops[mid] <= y) low = mid
+    else high = mid - 1
+  }
+  return low
+}
+
 /** Every page in one scrolling column. Placeholders are sized up front; only rows near the window draw. */
 const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinuous(
   { doc, scrollRef, contentRef, area, zoom, fit, spread, boxOf, onPage, onLayer, onLayout },
@@ -204,9 +216,10 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
+    const resized = resizeWatch(scroller)
     const observer = new ResizeObserver(() => {
       const content = contentRef.current
-      if (!content) return
+      if (!resized() || !content) return
       const live = { width: scroller.clientWidth, height: scroller.clientHeight }
       const ratio = fitRef.current(live) / fitRef.current(areaRef.current)
       content.style.transformOrigin = `50% ${scroller.scrollTop}px`
@@ -226,30 +239,26 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
     if (measured) onLayout(layout)
   }, [measured, layout, onLayout])
 
-  // Keep the reader's place when the scale changes (zoom, resize, fit mode).
-  const scaleRef = useRef(scale)
+  // Keep the reader's place when the scale changes (zoom, resize, fit mode). From its row's
+  // top: the gaps do not scale, and add up to pages in a long document.
+  const laidOut = useRef({ scale, tops })
   useLayoutEffect(() => {
     const scroller = scrollRef.current
-    const before = scaleRef.current
-    scaleRef.current = scale
-    if (scroller && before && before !== scale) scroller.scrollTop *= scale / before
+    const before = laidOut.current
+    if (scroller && before.scale !== scale) {
+      const row = rowIn(before.tops, scroller.scrollTop)
+      const into = scroller.scrollTop - before.tops[row]
+      scroller.scrollTop = tops[row] + (into > 0 ? into * (scale / before.scale) : into)
+    }
     // The pages now lay out at the new scale, in the same frame the stand-in scale goes.
     setStandIn(contentRef.current, scroller, '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a page's size alone moves nothing
   }, [scale, scrollRef, contentRef])
+  useLayoutEffect(() => {
+    laidOut.current = { scale, tops }
+  }, [scale, tops])
 
-  const rowAt = useCallback(
-    (y: number): number => {
-      let low = 0
-      let high = tops.length - 1
-      while (low < high) {
-        const mid = (low + high + 1) >> 1
-        if (tops[mid] <= y) low = mid
-        else high = mid - 1
-      }
-      return low
-    },
-    [tops]
-  )
+  const rowAt = useCallback((y: number): number => rowIn(tops, y), [tops])
 
   useImperativeHandle(
     handle,

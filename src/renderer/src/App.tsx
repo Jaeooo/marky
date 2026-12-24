@@ -25,6 +25,7 @@ import { applyRootTheme } from './theme'
 import {
   DEFAULT_DOCUMENT_ZOOM_INDEX,
   DOCUMENT_ZOOM_STEPS,
+  nextZoomIndex,
   type ZoomAction
 } from '../../shared/zoom'
 // Each viewer loads when a document needs it, so the home screen opens without the
@@ -141,6 +142,8 @@ export default function App(): JSX.Element {
   // The sidebar's Pages tab, while it shows; PdfView draws the list into it.
   const [pagesSlot, setPagesSlot] = useState<HTMLElement | null>(null)
   const [pdfGoTo, setPdfGoTo] = useState<ReadingPosition | null>(null)
+  // Set while a part of a page is fitted to the window: a zoom between the steps, never saved.
+  const [pdfAreaZoom, setPdfAreaZoom] = useState<number | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
   // HTML pages, office files and e-books keep a reading position (main follows their
   // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
@@ -383,6 +386,7 @@ export default function App(): JSX.Element {
       readingZoomAppliedRef.current = true
       setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(data.position?.zoom ?? defaultZoomRef.current))
       setPdf(data)
+      setPdfAreaZoom(null)
       setPdfGoTo(null)
       setFile(null)
       setHtml(null)
@@ -391,6 +395,7 @@ export default function App(): JSX.Element {
     const offPdfGo = window.marky.onPdfGo((_path, position) => {
       setQuickOpen(null)
       setZoomIndex(DOCUMENT_ZOOM_STEPS.indexOf(position.zoom))
+      setPdfAreaZoom(null)
       setPdfGoTo(position)
     })
     // PdfView keeps the reader's page, scroll and zoom across the reload.
@@ -603,6 +608,8 @@ export default function App(): JSX.Element {
     if (!hasDocument) window.marky.closeSelfTab()
   }, [settingsOpen, hasDocument])
   const zoom = DOCUMENT_ZOOM_STEPS[zoomIndex]
+  // What the reader sees; only the step is saved.
+  const shownZoom = (pdf && pdfAreaZoom) ?? zoom
   const saveReadingScroll = useCallback(
     (position: ReadingPosition) => {
       if (file) window.marky.saveReadingPosition(file.path, position)
@@ -655,16 +662,20 @@ export default function App(): JSX.Element {
     if (bookmarkPath) void window.marky.bookmarkHere().then(setBookmarkedHere)
     else setBookmarkedHere(false)
   }, [bookmarkPath])
-  const changeZoom = useCallback((action: ZoomAction) => {
-    setZoomIndex((index) => {
-      // Ctrl+0 goes back to the zoom chosen in settings, not always 100%.
-      if (action === 'reset') return DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current)
-      return Math.min(
-        DOCUMENT_ZOOM_STEPS.length - 1,
-        Math.max(0, index + (action === 'in' ? 1 : -1))
+  const changeZoom = useCallback(
+    (action: ZoomAction) => {
+      // Fitted to a part of a page, a PDF can be larger than the last step.
+      if (action === 'in' && pdfAreaZoom && pdfAreaZoom >= DOCUMENT_ZOOM_STEPS.at(-1)!) return
+      setPdfAreaZoom(null)
+      setZoomIndex((index) =>
+        // Ctrl+0 goes back to the zoom chosen in settings, not always 100%.
+        action === 'reset'
+          ? DOCUMENT_ZOOM_STEPS.indexOf(defaultZoomRef.current)
+          : nextZoomIndex(pdfAreaZoom ?? DOCUMENT_ZOOM_STEPS[index], action)
       )
-    })
-  }, [])
+    },
+    [pdfAreaZoom]
+  )
 
   useEffect(() => {
     return window.marky.onDocumentZoom((action) => {
@@ -767,6 +778,7 @@ export default function App(): JSX.Element {
       href: anchor?.getAttribute('href') ?? (link && 'url' in link ? link.url : undefined),
       pdfSpread: pdf ? pdfSpread : undefined,
       pdfContinuous: pdf ? pdfContinuous : undefined,
+      pdfZoomed: pdf ? pdfAreaZoom !== null : undefined,
       pdfPage: pdf && page ? Number(page.dataset.pdfPage) : undefined,
       highlight: file || pdf ? highlights.menuState(e.clientX, e.clientY) : undefined
     })
@@ -874,9 +886,9 @@ export default function App(): JSX.Element {
                   ? (direction) => void window.marky.navigateDocument(direction)
                   : undefined
               }
-              zoom={hasDocument ? zoom : undefined}
-              canZoomOut={zoomIndex > 0}
-              canZoomIn={zoomIndex < DOCUMENT_ZOOM_STEPS.length - 1}
+              zoom={hasDocument ? shownZoom : undefined}
+              canZoomOut={shownZoom > DOCUMENT_ZOOM_STEPS[0]}
+              canZoomIn={shownZoom < DOCUMENT_ZOOM_STEPS.at(-1)!}
               onZoom={changeZoom}
               onFind={hasDocument ? search.openSearch : undefined}
               onBookmark={file || pdf || htmlPage ? () => toggleBookmarkHere() : undefined}
@@ -934,6 +946,8 @@ export default function App(): JSX.Element {
                   pagesSlot={pagesSlot}
                   savedPassword={pdf.password}
                   zoom={zoom}
+                  areaZoom={pdfAreaZoom}
+                  onAreaZoom={setPdfAreaZoom}
                   spread={pdfSpread}
                   onSpreadChange={changeSpread}
                   continuous={pdfContinuous}
