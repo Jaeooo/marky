@@ -25,6 +25,7 @@ import { OpenTabs } from './open-tabs'
 import { pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
 import { OPEN_EXT, resolveDocumentLink } from './document-links'
+import { linkPreview } from './link-preview'
 import { registerSettingsResetHandler } from './settings-reset'
 import { notePainted, prepareThemeSweep } from './theme-sweep'
 import { clearConverted } from './convert'
@@ -869,6 +870,11 @@ app.whenReady().then(() => {
     if (!doc || typeof href !== 'string') return
     const path = openDocs.get(doc.id)
     if (path && !documentViews.get(doc.id)?.settingsOpen) documentLink(doc, path, href)?.open?.()
+  })
+  ipcMain.handle('document:preview-link', (e, href: unknown) => {
+    const doc = senderDoc(e)
+    const path = doc && openDocs.get(doc.id)
+    return path && typeof href === 'string' ? linkPreview(path, href) : null
   })
   ipcMain.on('navigation:jump', (e, path: unknown, from: unknown) => {
     const doc = senderDoc(e)

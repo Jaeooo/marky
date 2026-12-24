@@ -30,6 +30,7 @@ import {
 // Each viewer loads when a document needs it, so the home screen opens without the
 // Markdown, PDF and settings code.
 const MarkdownView = lazy(() => import('./components/MarkdownView'))
+const MarkdownLinks = lazy(() => import('./components/MarkdownLinks'))
 const MediaPreview = lazy(() => import('./components/MediaPreview'))
 const QuickOpen = lazy(() => import('./components/QuickOpen'))
 const PdfView = lazy(() => import('./components/PdfView'))
@@ -775,7 +776,8 @@ export default function App(): JSX.Element {
   const onDocumentLink = (event: React.MouseEvent<HTMLDivElement>): void => {
     if (!file || event.button === 2) return
     const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null
-    if (!anchor || !articleRef.current?.contains(anchor)) return
+    if (!anchor || !(articleRef.current?.contains(anchor) || anchor.closest('[data-link-card]')))
+      return
     event.preventDefault()
     // Save before dispatch so a click immediately after scrolling/zooming captures this visit.
     const scroller = scrollRef.current
@@ -981,6 +983,18 @@ export default function App(): JSX.Element {
                 <EmptyState />
               )}
             </Suspense>
+            {file && !settingsOpen && (
+              <Suspense fallback={null}>
+                <MarkdownLinks
+                  articleRef={articleRef}
+                  areaRef={scrollRef}
+                  source={file.content}
+                  baseUrl={file.baseUrl}
+                  zoom={zoom}
+                  lineSpacing={settings.lineSpacing}
+                />
+              </Suspense>
+            )}
 
             {pdf && !settingsOpen && (
               <RegionPicker

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type RefObject } from 'react'
+import type { Root } from 'hast'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -74,6 +75,8 @@ interface Props {
   baseUrl?: string
   codeTools?: boolean
   onPreview?: OpenMediaPreview
+  /** Runs after the others, on the finished tree. */
+  lastPlugin?: () => (tree: Root) => void
 }
 
 export default function MarkdownView({
@@ -85,7 +88,8 @@ export default function MarkdownView({
   lineSpacing,
   baseUrl,
   codeTools = true,
-  onPreview
+  onPreview,
+  lastPlugin
 }: Props): JSX.Element {
   const components = useMemo(() => markdownComponents(codeTools, onPreview), [codeTools, onPreview])
   const tree = useMemo(
@@ -93,7 +97,7 @@ export default function MarkdownView({
       <Markdown
         remarkPlugins={remarkPlugins}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        rehypePlugins={rehypePlugins as any}
+        rehypePlugins={[...rehypePlugins, ...(lastPlugin ? [lastPlugin] : [])] as any}
         components={components}
         urlTransform={(url, key) => {
           // File links are handled by the document API, never by browser navigation.
@@ -111,7 +115,7 @@ export default function MarkdownView({
         {source}
       </Markdown>
     ),
-    [source, baseUrl, components]
+    [source, baseUrl, components, lastPlugin]
   )
 
   // rehype-slug assigns ids to h1–h6 as they render; read them back off the
