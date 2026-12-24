@@ -240,6 +240,12 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
   })
   items.push(
     ...fileItems(options),
+    {
+      label: t('menu.documentInfo'),
+      accelerator: 'CmdOrCtrl+I',
+      registerAccelerator: false,
+      click: () => contents.send('document:info-request')
+    },
     { type: 'separator' },
     {
       label: t('context.zoom'),

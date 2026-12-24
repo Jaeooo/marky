@@ -11,6 +11,7 @@ import type { AppSettings, ThemeState } from '../shared/settings'
 import type { PdfRotation, ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import type { Cover } from '../shared/cover'
+import type { FileInfo } from '../shared/document-info'
 import type { OutputDocument, OutputProgress } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
 import type { Highlight, HighlightColor, NewHighlight } from '../shared/highlight'
@@ -295,6 +296,15 @@ const api = {
     ipcRenderer.on('sections:fold-all', listener)
     return () => ipcRenderer.removeListener('sections:fold-all', listener)
   },
+  onDocumentInfo: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('document:info-request', listener)
+    return () => ipcRenderer.removeListener('document:info-request', listener)
+  },
+  /** What the file system knows about the open document. */
+  getFileInfo: (): Promise<FileInfo | null> => ipcRenderer.invoke('document:info'),
+  /** Shows the open document in Explorer or Finder. */
+  showInFolder: (): void => ipcRenderer.send('document:show-in-folder'),
   onDocumentFind: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('document:find', listener)

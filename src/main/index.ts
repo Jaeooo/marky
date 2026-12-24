@@ -26,6 +26,7 @@ import {
 } from '../shared/navigation'
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { OpenTabs } from './open-tabs'
+import { registerDocumentInfo } from './document-info'
 import { pdfPageLabels, pdfPasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
 import { isCodeFile, OPEN_EXT, resolveDocumentLink } from './document-links'
@@ -284,6 +285,8 @@ function syncDocumentMenu(): void {
   if (region) region.enabled = canCopyRegion(doc)
   const goToLine = Menu.getApplicationMenu()?.getMenuItemById('go-to-line')
   if (goToLine) goToLine.enabled = canGoToLine(doc)
+  const info = Menu.getApplicationMenu()?.getMenuItemById('document-info')
+  if (info) info.enabled = canFindDocument(doc)
   const state = navigationState(doc)
   const back = Menu.getApplicationMenu()?.getMenuItemById('navigate-back')
   const forward = Menu.getApplicationMenu()?.getMenuItemById('navigate-forward')
@@ -1055,6 +1058,7 @@ app.whenReady().then(() => {
   ipcMain.handle('picture:copy', (e, png: unknown) => Boolean(senderDoc(e)) && copyPicture(png))
 
   registerLibraryIpc()
+  registerDocumentInfo()
   registerSettingsIpc()
   registerFocusIpc((win) => {
     syncDocumentMenu()

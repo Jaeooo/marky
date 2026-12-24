@@ -20,6 +20,7 @@ const groups = [
         : []),
       ['menu.close', SHORTCUTS.close],
       ['output.print', SHORTCUTS.print],
+      ['menu.documentInfo', SHORTCUTS.documentInfo],
       ['settings.title', SHORTCUTS.settings]
     ]
   },

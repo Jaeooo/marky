@@ -29,7 +29,7 @@ const contexts = new WeakMap<Range, MatchContext>()
 export const matchContext = (range: Range): MatchContext | undefined => contexts.get(range)
 
 /** Index visible text once; inline formatting joins, paragraphs and cells stay separate. */
-function collectDocumentText(article: HTMLElement): TextSegment[] {
+export function collectDocumentText(article: HTMLElement): TextSegment[] {
   const segments: TextSegment[] = []
   let parts: TextPart[] = []
   let text = ''

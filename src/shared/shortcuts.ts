@@ -11,6 +11,7 @@ export const SHORTCUTS = {
   bookmark: 'CmdOrCtrl+D',
   highlight: 'CmdOrCtrl+Shift+H',
   print: 'CmdOrCtrl+P',
+  documentInfo: 'CmdOrCtrl+I',
   close: 'CmdOrCtrl+W',
   find: 'CmdOrCtrl+F',
   findNext: 'F3',
