@@ -1,4 +1,5 @@
 import type { PDFPageProxy, TextLayer } from 'pdfjs-dist'
+import { inReadingOrder } from '../../../shared/reading-order'
 
 /** pdf.js's own viewer caps a page canvas at 2^25 pixels; so does Muni. */
 const MAX_CANVAS_PIXELS = 2 ** 25
@@ -51,7 +52,11 @@ export function renderPdfPage(
       page.getTextContent({ disableNormalization: true })
     ])
     if (cancelled) return
-    textLayer = new pdfjs.TextLayer({ textContentSource: content, container: textRoot, viewport })
+    textLayer = new pdfjs.TextLayer({
+      textContentSource: { ...content, items: inReadingOrder(content.items) },
+      container: textRoot,
+      viewport
+    })
     await textLayer.render()
   })()
   return {

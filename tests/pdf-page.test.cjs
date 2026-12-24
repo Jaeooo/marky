@@ -47,7 +47,18 @@ function setup({ ratio = 2, rotation = 0, contentPromise } = {}) {
       return element
     }
   }
-  const content = { items: [{ str: 'Selectable PDF text', hasEOL: true }], styles: {} }
+  const content = {
+    items: [
+      {
+        str: 'Selectable PDF text',
+        hasEOL: true,
+        transform: [10, 0, 0, 10, 0, 0],
+        width: 90,
+        height: 10
+      }
+    ],
+    styles: {}
+  }
   const pdfjs = {
     TextLayer: class {
       constructor(options) {
@@ -121,7 +132,12 @@ test('a superseded page cannot attach text after its extraction completes', asyn
   const h = setup({ contentPromise: content.promise })
   const task = h.renderPdfPage(h.page, h.canvas, h.container, 1)
   task.cancel()
-  content.resolve({ items: [{ str: 'Old page' }], styles: {} })
+  content.resolve({
+    items: [
+      { str: 'Old page', hasEOL: false, transform: [10, 0, 0, 10, 0, 0], width: 90, height: 10 }
+    ],
+    styles: {}
+  })
   await task.promise
   assert.equal(h.calls.canvasCancels, 1)
   assert.equal(h.calls.text.length, 0)

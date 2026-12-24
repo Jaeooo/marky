@@ -1,6 +1,7 @@
 import { readFile } from 'fs/promises'
 import { app } from 'electron'
 import { convertedPage } from './convert-cache'
+import { inReadingOrder } from '../shared/reading-order'
 import { CONVERT_EXT, MEDIA_EXT } from './document-links'
 import { PDF_EXT } from './docs'
 import { pdfPasswords } from './pdf-file'
@@ -34,7 +35,7 @@ async function pdfText(path: string): Promise<string> {
     let out = ''
     for (let i = 1; i <= doc.numPages && out.length < DOCUMENT_TEXT_LIMIT; i++) {
       const content = await (await doc.getPage(i)).getTextContent()
-      const line = content.items.map((item) =>
+      const line = inReadingOrder(content.items).map((item) =>
         'str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''
       )
       out += `\n[Page ${i}]\n${line.join('')}`
