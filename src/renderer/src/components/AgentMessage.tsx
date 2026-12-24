@@ -43,7 +43,7 @@ export default function AgentMessage({
         : t('agent.thinking')
 
   return (
-    <div className="flex flex-col gap-2 text-sm text-ink">
+    <div className="flex flex-col gap-2 text-ui-chat text-ink">
       {steps.length > 0 ? (
         <details className="group text-muted">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-field outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-focus">

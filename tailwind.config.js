@@ -25,9 +25,13 @@ module.exports = {
       ),
       fontFamily: { sans: ['var(--font-ui)'] },
       fontSize: {
-        // UI type scale (documents use the prose scale instead): 12 / 13 / 20 px.
+        // UI type scale, one role each (documents use the prose scale instead).
+        // caption 12px: times, page numbers, hints. body 13px: what is scanned and clicked,
+        // such as menus, buttons, tabs and lists. chat 14px: what is read, the conversation.
+        // title 20px: a screen's heading.
         'ui-caption': ['0.75rem', '1rem'],
         'ui-body': ['0.8125rem', '1.25rem'],
+        'ui-chat': ['0.875rem', '1.5rem'],
         'ui-title': ['1.25rem', '1.75rem']
       },
       lineHeight: { 'ui-text': 'var(--ui-line-height-text)' },

@@ -12,8 +12,7 @@
   padding: 4px 10px 0 16px;
   color: rgb(var(--color-muted));
   font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 16px;
+  @apply text-ui-caption;
   user-select: none;
 }
 

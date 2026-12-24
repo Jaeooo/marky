@@ -59,7 +59,7 @@ export default function AgentAnswer({
 }): JSX.Element {
   const components = useMemo(() => answerComponents(folder, onPage), [folder, onPage])
   return (
-    <div className="prose prose-sm prose-neutral max-w-none break-words dark:prose-invert prose-code:before:content-none prose-code:after:content-none prose-headings:mb-2 prose-headings:mt-5 prose-headings:text-sm prose-p:my-3 prose-pre:bg-ink/[0.06] prose-pre:text-ink prose-ul:my-3 prose-li:my-1.5 [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&_table]:block [&_table]:overflow-x-auto">
+    <div className="prose prose-sm prose-neutral max-w-none break-words dark:prose-invert prose-code:before:content-none prose-code:after:content-none prose-headings:mb-2 prose-headings:mt-5 prose-headings:text-ui-chat prose-p:my-3 prose-pre:bg-ink/[0.06] prose-pre:text-ink prose-ul:my-3 prose-li:my-1.5 [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&_table]:block [&_table]:overflow-x-auto">
       <Markdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[

@@ -5,7 +5,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  font-size: 12px;
+  @apply text-ui-caption;
   box-shadow: none;
 }
 

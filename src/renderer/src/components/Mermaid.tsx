@@ -104,7 +104,7 @@ export default function Mermaid({
   }, [chart, id, dark])
 
   if (error) {
-    return <pre className="text-sm text-red-500">{error}</pre>
+    return <pre className="text-ui-body text-danger">{error}</pre>
   }
   const ready = Boolean(onPreview && svg && !pending)
   const open = (): void => {

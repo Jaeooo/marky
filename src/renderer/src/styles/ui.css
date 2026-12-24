@@ -319,6 +319,7 @@
     @apply bg-accent-ink/10 text-accent-ink/70;
   }
 
+  /* A file type such as DOCX, drawn as an icon: its size fits the box, not the type scale. */
   .ui-badge {
     @apply flex h-8 w-10 shrink-0 items-center justify-center rounded-field border border-control-line/80 font-mono text-[10px] tracking-wide text-muted;
   }

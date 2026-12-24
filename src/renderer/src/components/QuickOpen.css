@@ -68,7 +68,7 @@
 .quick-open-group {
   padding: 8px 10px 4px;
   color: rgb(var(--color-muted));
-  font-size: 11px;
+  @apply text-ui-caption;
 }
 
 .quick-open-option {
@@ -93,7 +93,7 @@
   padding: 20px 10px;
   color: rgb(var(--color-muted));
   text-align: center;
-  font-size: 12px;
+  @apply text-ui-caption;
 }
 
 .quick-open-status {

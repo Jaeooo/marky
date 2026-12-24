@@ -308,7 +308,7 @@ function AgentPanel({
           message.role === 'user' ? (
             <div
               key={i}
-              className="flex max-w-[85%] flex-col gap-2 self-end rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-sm text-ink"
+              className="flex max-w-[85%] flex-col gap-2 self-end rounded-[1.25rem] bg-ink/[0.08] px-4 py-2 text-ui-chat text-ink"
             >
               <Subject {...message} text={message.quote} />
               <p className="whitespace-pre-wrap break-words">{message.text}</p>
@@ -365,7 +365,7 @@ function AgentPanel({
               sendDraft()
             }
           }}
-          className="resize-none bg-transparent px-1 text-ui-body text-ink outline-none placeholder:text-muted"
+          className="resize-none bg-transparent px-1 text-ui-chat text-ink outline-none placeholder:text-muted"
         />
         {/* The model list is wider than its button: it grows into the panel, not past its left edge. */}
         <div className="flex items-center gap-1 [&_.ui-select-list]:left-0 [&_.ui-select-list]:right-auto">

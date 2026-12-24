@@ -923,7 +923,7 @@ export default function App(): JSX.Element {
             )}
 
             {dragging && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-indigo-400 bg-indigo-50/70 text-lg font-medium text-indigo-600 dark:bg-indigo-950/40">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-muted bg-canvas/80 text-ui-body font-medium text-ink">
                 {t('viewer.dropHere')}
               </div>
             )}
