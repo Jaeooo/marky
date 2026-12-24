@@ -133,6 +133,10 @@
     "fitPage": "Fit to page",
     "cropPdf": "Cut off the margins",
     "pdfLink": "Link to a place in this PDF",
+    "copyRegionHint": "Drag over what you want to copy as a picture · Esc to cancel",
+    "copyingRegion": "Copying as a picture…",
+    "copiedRegion": "Copied as a picture",
+    "copyRegionFailed": "Could not copy the picture",
     "invertPdf": "Dark pages (dark theme)",
     "continuous": "Continuous scroll",
     "goToPage": "Go to page",
@@ -179,6 +183,7 @@
   },
   "context": {
     "copy": "Copy",
+    "copyRegion": "Copy Area as Picture…",
     "selectAll": "Select All",
     "openLink": "Open Link",
     "copyLink": "Copy Link Address",

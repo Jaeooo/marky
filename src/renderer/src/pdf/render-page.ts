@@ -1,10 +1,20 @@
-import type { PDFPageProxy, TextLayer } from 'pdfjs-dist'
+import type { PageViewport, PDFPageProxy, TextLayer } from 'pdfjs-dist'
 import { inReadingOrder } from '../../../shared/reading-order'
 import { addPdfLinks } from './links'
 import { pageViewport, type PageBox } from './viewport'
 
 /** pdf.js's own viewer caps a page canvas at 2^25 pixels; so does Muni. */
 const MAX_CANVAS_PIXELS = 2 ** 25
+
+const drawnPages = new WeakMap<Element, { page: PDFPageProxy; viewport: PageViewport }>()
+
+/** What a page on screen was drawn from; its text layer goes with each drawing. */
+export function drawnPage(
+  element: HTMLElement
+): { page: PDFPageProxy; viewport: PageViewport } | undefined {
+  const layer = element.querySelector('.pdf-text-layer')
+  return layer ? drawnPages.get(layer) : undefined
+}
 
 /**
  * One element for each line. The document styles have rules for "what follows", so a change
@@ -58,6 +68,7 @@ export function renderPdfPage(
   textRoot.className = 'pdf-text-layer'
   textRoot.style.setProperty('--scale-factor', String(viewport.scale))
   container.replaceChildren(textRoot)
+  drawnPages.set(textRoot, { page, viewport })
   const canvasTask = page.render({
     canvasContext: ctx,
     viewport,

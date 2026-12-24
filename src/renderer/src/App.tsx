@@ -984,6 +984,7 @@ export default function App(): JSX.Element {
 
             {pdf && !settingsOpen && (
               <RegionPicker
+                key={pdf.path}
                 armed={pickingRegion}
                 onDisarm={stopPickingRegion}
                 onPick={(subject) => {

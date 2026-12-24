@@ -82,6 +82,12 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       click: () => contents.send('agent:subject', { page })
     })
   }
+  if (pdf) {
+    items.push({
+      label: t('context.copyRegion'),
+      click: () => contents.send('pdf:copy-region')
+    })
+  }
   if (highlight?.canAdd) {
     items.push({
       label: t('context.highlight'),

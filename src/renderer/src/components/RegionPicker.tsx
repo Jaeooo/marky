@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AgentSubject } from '../../../shared/agent'
-import { boxBetween, pageRegion, type Box } from '../pdf/page-region'
+import { boxBetween, MIN_REGION, pageRegion, type Box } from '../pdf/page-region'
+import { regionPicture } from '../pdf/region-picture'
 
-/** Smaller than this, in px, is a click rather than a region. */
-const MIN_SIZE = 8
+const NOTE =
+  'pointer-events-none absolute left-1/2 top-12 z-20 -translate-x-1/2 rounded-full bg-ink px-3 py-1 text-ui-caption text-canvas shadow-lg'
 
 interface Drag {
   bounds: Box
   start: [number, number]
+  /** Began beside the pages. */
+  outside: boolean
   box: Box
 }
 
@@ -34,7 +37,8 @@ function pagesArea(): Box | null {
 
 /**
  * Marks a part of the PDF pages on screen to ask about: by dragging with Alt held, or once after
- * `armed` is set. Covers the document meanwhile, so the drag selects no text.
+ * `armed` is set. From the menu, the part is copied as a picture instead. Covers the document
+ * meanwhile, so the drag selects no text.
  */
 export default function RegionPicker({
   armed,
@@ -49,7 +53,24 @@ export default function RegionPicker({
   const [alt, setAlt] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
   const cover = useRef<HTMLDivElement>(null)
-  const active = armed || alt || drag !== null
+  const [copying, setCopying] = useState(false)
+  const [note, setNote] = useState<'copyingRegion' | 'copiedRegion' | 'copyRegionFailed'>()
+  const lastCopy = useRef(0)
+  const active = armed || copying || alt || drag !== null
+
+  // The menu and the panel's button: what was chosen last counts.
+  useEffect(
+    () =>
+      window.marky.onPdfCopyRegion(() => {
+        onDisarm()
+        setNote(undefined)
+        setCopying(true)
+      }),
+    [onDisarm]
+  )
+  useEffect(() => {
+    if (armed) setCopying(false)
+  }, [armed])
 
   useEffect(() => {
     // Pointer events tell of Alt too, when the keys go to the tab bar's page. With Ctrl it
@@ -80,6 +101,7 @@ export default function RegionPicker({
         e.stopPropagation()
         setDrag(null)
         setAlt(false)
+        setCopying(false)
         onDisarm()
       }
     }
@@ -95,18 +117,50 @@ export default function RegionPicker({
     }
   }, [active, onDisarm])
 
-  if (!active) return null
+  if (!active)
+    return note ? (
+      <p
+        key={note}
+        role="status"
+        className={`${NOTE} ${note === 'copyingRegion' ? 'late-note' : 'passing-note'}`}
+        onAnimationEnd={() => note !== 'copyingRegion' && setNote(undefined)}
+      >
+        {t(`viewer.${note}`)}
+      </p>
+    ) : null
+
+  const disarm = (): void => {
+    setCopying(false)
+    onDisarm()
+  }
+  const copy = async (box: Box): Promise<void> => {
+    const turn = ++lastCopy.current
+    setNote('copyingRegion')
+    let copied = false
+    try {
+      const png = await regionPicture(pdfPages(), box)
+      // A later copy is not replaced by a slower one before it.
+      if (turn !== lastCopy.current) return
+      if (!png) return setNote(undefined)
+      copied = await window.marky.copyPicture(png)
+    } catch {
+      // The file closed or changed meanwhile, or the page cannot be drawn.
+    }
+    if (turn === lastCopy.current) setNote(copied ? 'copiedRegion' : 'copyRegionFailed')
+  }
 
   const down = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return
     e.preventDefault()
     const { clientX: x, clientY: y } = e
     const bounds = pagesArea()
-    if (!bounds || x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom)
-      return onDisarm()
+    if (!bounds) return disarm()
+    const outside = x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom
+    // To copy, a drag may come in from beside the page, to get all of its edge.
+    if (outside && !copying) return disarm()
     e.currentTarget.setPointerCapture(e.pointerId)
     const start: [number, number] = [x, y]
-    setDrag({ bounds, start, box: boxBetween(start, start, bounds) })
+    setDrag({ bounds, start, outside, box: boxBetween(start, start, bounds) })
   }
   const move = (e: PointerEvent): void => {
     if (!drag) return
@@ -116,7 +170,15 @@ export default function RegionPicker({
     if (!drag) return
     const { box } = drag
     setDrag(null)
-    if (box.right - box.left < MIN_SIZE || box.bottom - box.top < MIN_SIZE) return
+    if (box.right - box.left < MIN_REGION || box.bottom - box.top < MIN_REGION) {
+      if (drag.outside) disarm()
+      return
+    }
+    if (copying) {
+      disarm()
+      void copy(box)
+      return
+    }
     const subject = pageRegion(pdfPages(), box)
     onDisarm()
     if (subject) onPick(subject)
@@ -132,10 +194,8 @@ export default function RegionPicker({
       onPointerUp={up}
       onPointerCancel={() => setDrag(null)}
     >
-      {armed && !drag && (
-        <p className="pointer-events-none absolute left-1/2 top-12 -translate-x-1/2 rounded-full bg-ink px-3 py-1 text-ui-caption text-canvas shadow-lg">
-          {t('agent.regionHint')}
-        </p>
+      {(armed || copying) && !drag && (
+        <p className={NOTE}>{t(copying ? 'viewer.copyRegionHint' : 'agent.regionHint')}</p>
       )}
       {drag && origin && (
         <div

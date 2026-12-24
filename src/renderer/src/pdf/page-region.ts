@@ -7,6 +7,9 @@ export interface Box {
   bottom: number
 }
 
+/** Smaller than this, in px, is a click rather than a region. */
+export const MIN_REGION = 8
+
 /** The box between two corners, kept inside `bounds`. */
 export function boxBetween(a: [number, number], b: [number, number], bounds: Box): Box {
   const x = (value: number): number => Math.min(bounds.right, Math.max(bounds.left, value))

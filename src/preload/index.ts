@@ -227,6 +227,14 @@ const api = {
     ipcRenderer.on('pdf:spread', listener)
     return () => ipcRenderer.removeListener('pdf:spread', listener)
   },
+  /** The menu: mark a part of the PDF to copy as a picture. */
+  onPdfCopyRegion: (cb: () => void): Unsubscribe => {
+    const listener = (): void => cb()
+    ipcRenderer.on('pdf:copy-region', listener)
+    return () => ipcRenderer.removeListener('pdf:copy-region', listener)
+  },
+  /** Puts a PNG on the clipboard; false when it could not. */
+  copyPicture: (png: Uint8Array): Promise<boolean> => ipcRenderer.invoke('picture:copy', png),
   onDocumentSelectAll: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('document:select-all', listener)

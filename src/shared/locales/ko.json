@@ -130,6 +130,10 @@
     "fitPage": "페이지에 맞추기",
     "cropPdf": "여백 잘라 보기",
     "pdfLink": "이 PDF 안의 링크",
+    "copyRegionHint": "그림으로 복사할 부분을 끌어서 고르세요 · Esc로 취소",
+    "copyingRegion": "그림으로 복사하는 중…",
+    "copiedRegion": "그림으로 복사했습니다",
+    "copyRegionFailed": "그림으로 복사하지 못했습니다",
     "invertPdf": "어두운 페이지 (다크 테마)",
     "continuous": "연속 스크롤",
     "goToPage": "페이지로 이동",
@@ -176,6 +180,7 @@
   },
   "context": {
     "copy": "복사",
+    "copyRegion": "영역을 그림으로 복사…",
     "selectAll": "모두 선택",
     "openLink": "링크 열기",
     "copyLink": "링크 주소 복사",
