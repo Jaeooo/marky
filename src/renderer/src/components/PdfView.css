@@ -77,6 +77,11 @@
   outline: 2px solid rgb(var(--color-focus));
 }
 
+/* A figure's or table's number under the mouse: see pdf/reference-at.ts. */
+.pdf-text-layer ::highlight(muni-pdf-reference) {
+  text-decoration: underline 1px rgb(var(--color-focus));
+}
+
 /* See pdf/steady-selection.ts. Under the text, over the rest of the page. */
 .pdf-text-layer .pdf-selection-sheet {
   position: absolute;
@@ -130,6 +135,11 @@
 /* Dark theme, "invert" on: turn the white paper dark and keep hues roughly as they were. */
 .dark .pdf-invert canvas {
   filter: invert(1) hue-rotate(180deg);
+}
+
+/* Beside the canvas, under the scroll bar. */
+.dark .pdf-invert [data-link-card] {
+  background-color: #000;
 }
 
 /* A page on screen whose pixels are not there yet: a soft band sweeps across the blank
