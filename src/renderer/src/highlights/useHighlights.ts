@@ -12,6 +12,8 @@ import {
 } from '../../../shared/highlight'
 import type { HighlightMenuState } from '../../../shared/context-menu'
 import { byLayer, visibleParts, type Placed } from './layers'
+import { markLanding } from '../landing/landing'
+import { placeOfRange } from '../landing/places'
 import { buildTextIndex, offsetIn, rangeAt } from './text-index'
 import { openFolds } from '../folding/fold-view'
 import './highlights.css'
@@ -91,9 +93,9 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
   /** Scrolls to a highlight that is in the document as drawn now. */
   const reveal = useCallback((id: string): boolean => {
     const range = located.current.find(({ highlight }) => highlight.id === id)?.range
-    let scroller = range?.startContainer.parentElement
-    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY))
-      scroller = scroller.parentElement
+    const element = range?.startContainer.parentElement
+    const scroller =
+      element?.closest<HTMLElement>('[data-scroller]') ?? element?.closest('article')?.parentElement
     if (!range || !scroller) return false
     openFolds(range.startContainer)
     const at = range.getBoundingClientRect()
@@ -101,6 +103,7 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
     // A long one shows from its start.
     const height = Math.min(at.height, view.height / 2)
     scroller.scrollTo({ top: scroller.scrollTop + at.top - view.top - (view.height - height) / 2 })
+    markLanding(scroller, () => placeOfRange(range))
     return true
   }, [])
 
@@ -152,9 +155,10 @@ export function useHighlights({ containerRef, articleRef, path, pdf, goToPage }:
     }
     paint()
     const observer = new MutationObserver((records) => {
-      // A drag moves its sheet (pdf/steady-selection.ts) at every step; the text stays.
+      // A drag moves its sheet (pdf/steady-selection.ts) at every step, and a jump puts its
+      // mark over the text (landing/landing.ts); the text stays.
       const isSheet = (node: Node): boolean =>
-        node instanceof Element && node.classList.contains('pdf-selection-sheet')
+        node instanceof Element && node.matches('.pdf-selection-sheet, .landing-mark')
       const isDrag = ({ type, addedNodes, removedNodes }: MutationRecord): boolean =>
         type === 'childList' && [...addedNodes, ...removedNodes].every(isSheet)
       if (!records.every(isDrag)) schedule()

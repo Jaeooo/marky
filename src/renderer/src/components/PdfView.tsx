@@ -35,6 +35,9 @@ import { useZoomArea } from '../pdf/useZoomArea'
 import { pageViewport } from '../pdf/viewport'
 import { cropper } from '../pdf/crop'
 import { wheelTurner } from '../pdf/wheel-turn'
+import { cancelLanding, markLanding } from '../landing/landing'
+import { leaveBy, linkLeftBy } from '../landing/left'
+import { headingOnPage, placeAtTop, placeOnPage, type PagePlace } from '../landing/places'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import { guessPdfOutline, topOnPage } from '../pdf/guess-outline'
 import type { PagePoint } from '../pdf/heading-guess'
@@ -113,6 +116,8 @@ interface Props {
   invert: boolean
   onInvertChange: (invert: boolean) => void
   initialPosition?: ReadingPosition
+  /** Back, forward or a bookmark led to that position. */
+  arrived?: boolean
   /** Set anew for each place that back, forward or a bookmark leads to in this PDF. */
   goTo: ReadingPosition | null
   /** Where the sidebar wants the list of pages; none while it shows something else. */
@@ -128,7 +133,10 @@ interface Props {
   suspended: boolean
   onSearchChange: (path: string, search: DocumentSearchController) => void
   /** The PDF's bookmarks or the headings in its text, with the function that jumps to them. */
-  onOutline: (items: PdfOutlineItem[], go: (page: number, at?: PagePoint) => void) => void
+  onOutline: (
+    items: PdfOutlineItem[],
+    go: (page: number, at?: PagePoint, title?: string) => void
+  ) => void
   /** Holds the loaded document while it is open, for the information window. */
   docRef: MutableRefObject<PDFDocumentProxy | null>
 }
@@ -153,6 +161,7 @@ export default function PdfView({
   invert,
   onInvertChange,
   initialPosition,
+  arrived,
   goTo,
   pagesSlot,
   commentsSlot,
@@ -291,6 +300,7 @@ export default function PdfView({
   const navigate = useCallback(
     (page: number) => {
       if (!doc || page === pageNum) return
+      cancelLanding()
       const target = restoredPage(page, doc.numPages)
       if (continuous) {
         // Scrolling reports the new current page back.
@@ -304,14 +314,25 @@ export default function PdfView({
   )
   // A link or an outline entry: unlike turning pages, back returns from it.
   const [jump, setJump] = useState<{ page: number; top: number } | null>(null)
-  const jumpTo = (page: number, top = 0): void => {
+  const jumpTo = (
+    page: number,
+    top = 0,
+    { left = 0, title, from }: { left?: number; title?: string; from?: PagePlace | null } = {}
+  ): void => {
     const scroller = scrollRef.current
     if (!doc || !scroller) return
     const { scrollTop, scrollLeft } = scroller
     const place = { zoom, scrollTop, scrollLeft, page: pageNum, rotation }
-    window.marky.rememberPlace(path, zoomAreaRef.current?.toSaved(place) ?? place)
+    const position = zoomAreaRef.current?.toSaved(place) ?? place
+    window.marky.rememberPlace(path, position)
+    if (from) leaveBy(path, position, from)
     zoomAreaRef.current?.end()
     const target = restoredPage(page, doc.numPages)
+    // What gives only a page has no line to show.
+    markLanding(scroller, () => {
+      if (top) return placeOnPage(scroller, { page: target, top, left })
+      return title ? headingOnPage(scroller, target, title) : null
+    })
     if (continuous) {
       continuousRef.current?.scrollToPage(target, top)
       return
@@ -322,8 +343,8 @@ export default function PdfView({
   }
   const jumpRef = useRef(jumpTo)
   jumpRef.current = jumpTo
-  const jumpToHeading = (page: number, at?: PagePoint): void => {
-    if (!doc || !at) return jumpTo(page)
+  const jumpToHeading = (page: number, at?: PagePoint, title?: string): void => {
+    if (!doc || !at) return jumpTo(page, 0, { title })
     void topOnPage(doc, page, at, boxOf).then(
       (top) => jumpRef.current(page, top),
       () => undefined // The document closed meanwhile.
@@ -344,9 +365,27 @@ export default function PdfView({
     setJump(null)
   }, [jump, isDrawn, rotation])
 
+  const restoredRef = useRef(false)
+  restoredRef.current = continuous ? contPosition !== null : isDrawn
+  /** Back, forward or a bookmark: the link the reader had left by glows, or the first line. */
+  const markReturn = (position: ReadingPosition): void => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const from = linkLeftBy<PagePlace>(path, position)
+    markLanding(scroller, () => {
+      if (!restoredRef.current) return
+      return from ? placeOnPage(scroller, from) : placeAtTop(scroller)
+    })
+  }
+  useEffect(() => {
+    if (arrived && initialPosition) markReturn(initialPosition)
+    return cancelLanding
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each opening
+  }, [initialPosition])
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     if (!goTo || !doc || !scroller) return
+    markReturn(goTo)
     const place = placeIn(rotation, goTo)
     if (continuous) {
       continuousRef.current?.restore(place)
@@ -366,7 +405,8 @@ export default function PdfView({
     if (!doc) return
     const closed = new AbortController()
     const publish = (items: PdfOutlineItem[]): void => {
-      if (!closed.signal.aborted) onOutline(items, (page, at) => jumpToHeadingRef.current(page, at))
+      if (!closed.signal.aborted)
+        onOutline(items, (page, at, title) => jumpToHeadingRef.current(page, at, title))
     }
     void loadPdfOutline(doc).then(async (items) => {
       // After a change on disk the old guess stays up until the new one is ready.
@@ -864,7 +904,8 @@ export default function PdfView({
         data-scroller
         tabIndex={-1}
         className="min-h-0 flex-1 overflow-auto bg-line outline-none dark:bg-transparent"
-        style={continuous ? { scrollbarGutter: 'stable' } : undefined}
+        // As wide as the window, a page can just fit without the scrollbar and not with it.
+        style={continuous || fitMode === 'width' ? { scrollbarGutter: 'stable' } : undefined}
       >
         {continuous ? (
           doc &&

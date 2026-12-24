@@ -210,9 +210,11 @@ const PdfContinuous = forwardRef<PdfContinuousHandle, Props>(function PdfContinu
   const fitOf = useCallback(
     (box: { width: number; height: number }): number => {
       const pages = pagesOf(0).map(sizeOf)
-      const width = pages.reduce((sum, [w]) => sum + w, 0) + (pages.length - 1) * PAIR_GAP
+      const width = pages.reduce((sum, [w]) => sum + w, 0)
       const height = Math.max(...pages.map(([, h]) => h))
-      const toWidth = (box.width - PAGE_MARGIN) / width
+      // The gap does not scale. A row even 1px too wide brings a scrollbar, which makes the
+      // window lower and the pages smaller, and the scrollbar goes again: they would shake.
+      const toWidth = (box.width - PAGE_MARGIN - (pages.length - 1) * PAIR_GAP) / width
       return Math.max(
         fit === 'width' ? toWidth : Math.min(toWidth, (box.height - PAGE_MARGIN) / height),
         0.1

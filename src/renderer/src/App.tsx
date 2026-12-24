@@ -27,6 +27,10 @@ import { useHighlights } from './highlights/useHighlights'
 import { cleanSelection, copyClean } from './pdf/copy'
 import { clickedTable } from './table/table-copy'
 import { useDocumentInfo } from './info/useDocumentInfo'
+import { linkNumber, placeOfArrival } from './landing/arrival'
+import { cancelLanding, markLanding } from './landing/landing'
+import { leaveBy } from './landing/left'
+import { placeOf } from './landing/places'
 import { linkAt } from './pdf/links'
 import FocusHint from './focus/FocusHint'
 import { inFocusMode, leaveFocusMode, useFocusMode } from './focus/focus-mode'
@@ -80,6 +84,7 @@ interface OpenFile {
   code?: boolean
   baseUrl?: string
   position?: ReadingPosition
+  arrived?: boolean
   hash?: string
 }
 
@@ -87,6 +92,7 @@ interface OpenPdf {
   path: string
   data: Uint8Array
   position?: ReadingPosition
+  arrived?: boolean
   password?: string
 }
 
@@ -514,7 +520,7 @@ export default function App(): JSX.Element {
   const toggleTheme = useCallback(() => void window.marky.toggleTheme(), [])
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
-  type GoInPdf = (page: number, at?: PagePoint) => void
+  type GoInPdf = (page: number, at?: PagePoint, title?: string) => void
   const pdfNavRef = useRef<{ items: Map<string, PdfOutlineItem>; go: GoInPdf } | null>(null)
   const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: GoInPdf) => {
     pdfNavRef.current = { items: new Map(items.map((item) => [item.id, item])), go }
@@ -523,12 +529,14 @@ export default function App(): JSX.Element {
   const scrollToHeading = useCallback((id: string) => {
     const item = pdfNavRef.current?.items.get(id)
     if (item) {
-      pdfNavRef.current?.go(item.page, item.at)
+      pdfNavRef.current?.go(item.page, item.at, item.text)
       return
     }
-    const target = document.getElementById(id)
-    openFolds(target)
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const heading = document.getElementById(id)
+    if (!heading || !scrollRef.current) return
+    openFolds(heading)
+    heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    markLanding(scrollRef.current, () => placeOf(heading))
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -686,6 +694,15 @@ export default function App(): JSX.Element {
     zoom,
     onChange: saveReadingScroll
   })
+  // Opened by a link to a place in it, or by back, forward or a bookmark: that line glows.
+  useEffect(() => {
+    if (file && scrollRef.current && (file.hash || file.arrived)) {
+      const scroller = scrollRef.current
+      markLanding(scroller, () => placeOfArrival(scroller, file))
+    }
+    return cancelLanding
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each opening, not each save
+  }, [file?.position])
   const activeHeadingId = useActiveHeading({
     articleRef,
     scrollRef,
@@ -857,13 +874,16 @@ export default function App(): JSX.Element {
     event.preventDefault()
     // Save before dispatch so a click immediately after scrolling/zooming captures this visit.
     const scroller = scrollRef.current
-    if (scroller)
-      window.marky.saveReadingPosition(file.path, {
+    if (scroller) {
+      const position = {
         zoom,
         scrollTop: unfoldedTop(articleRef.current, scroller.scrollTop),
         scrollLeft: scroller.scrollLeft,
         end: scrollEnd(scroller, articleRef.current)
-      })
+      }
+      window.marky.saveReadingPosition(file.path, position)
+      if (articleRef.current) leaveBy(file.path, position, linkNumber(articleRef.current, anchor))
+    }
     void window.marky.openDocumentLink(anchor.getAttribute('href') ?? '')
   }
 
@@ -1033,6 +1053,7 @@ export default function App(): JSX.Element {
                   data={pdf.data}
                   path={pdf.path}
                   initialPosition={pdf.position}
+                  arrived={pdf.arrived}
                   goTo={pdfGoTo}
                   pagesSlot={pagesSlot}
                   commentsSlot={commentsSlot}
