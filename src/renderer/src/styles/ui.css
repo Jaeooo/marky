@@ -26,6 +26,35 @@
     }
   }
 
+  /* Work in progress: a band of light passes over muted text. The band is 6em wide and
+     starts and ends just outside the text, whatever its length. */
+  .text-shimmer {
+    color: transparent;
+    background: linear-gradient(
+        90deg,
+        transparent calc(50% - 3em),
+        rgb(var(--color-ink)),
+        transparent calc(50% + 3em)
+      )
+      100% 0 / calc(200% + 6em) 100% no-repeat rgb(var(--color-muted));
+    background-clip: text;
+    animation: text-shimmer 2s linear infinite;
+  }
+
+  @keyframes text-shimmer {
+    to {
+      background-position-x: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .text-shimmer {
+      color: rgb(var(--color-muted));
+      background: none;
+      animation: none;
+    }
+  }
+
   /* Waits 150ms before showing, so what loads at once never flashes a skeleton. */
   .skeleton-appear {
     animation: skeleton-appear 150ms ease-out 150ms both;

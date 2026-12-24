@@ -51,12 +51,15 @@ export default function AgentMessage({
         ? stepText(last)
         : t('agent.thinking')
 
+  // One line at a time: a change being written has its own, below.
+  const shimmer = endedAt || writing ? '' : 'text-shimmer'
+
   return (
     <div className="flex flex-col gap-2 text-ui-chat text-ink">
       {steps.length > 0 ? (
         <details className="group text-muted">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-field outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-focus">
-            <span className="truncate">{status}</span>
+            <span className={`truncate ${shimmer}`}>{status}</span>
             <ChevronLeftIcon className="shrink-0 rotate-180 group-open:-rotate-90" />
           </summary>
           <ul className="mt-2 space-y-1 border-l border-line pl-3 text-ui-caption">
@@ -68,7 +71,7 @@ export default function AgentMessage({
           </ul>
         </details>
       ) : (
-        <p className="text-muted">{status}</p>
+        <p className={`w-fit ${shimmer || 'text-muted'}`}>{status}</p>
       )}
       {parts.map((part, i) =>
         typeof part === 'string' ? (
@@ -86,7 +89,7 @@ export default function AgentMessage({
           />
         )
       )}
-      {writing && !endedAt && <p className="text-muted">{t('agent.edits.writing')}</p>}
+      {writing && !endedAt && <p className="text-shimmer w-fit">{t('agent.edits.writing')}</p>}
       {(writing || broken) && endedAt && <p className="text-muted">{t('agent.edits.broken')}</p>}
       {error && (
         <p className="text-danger">
