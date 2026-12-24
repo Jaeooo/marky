@@ -29,6 +29,7 @@ export interface MenuActions {
   canFindDocument: (doc: WebContents | undefined) => boolean
   canRotatePdf: (doc: WebContents | undefined) => boolean
   canOutputDocument: (doc: WebContents | undefined, action: DocumentOutputAction) => boolean
+  canCopyRegion: (doc: WebContents | undefined) => boolean
   requestDocumentOutput: (doc: WebContents, action: DocumentOutputAction) => void
   navigateDocument: (doc: WebContents, direction: NavigationDirection) => void
   openFileDialog: (doc: WebContents) => Promise<void>
@@ -59,6 +60,7 @@ export function buildMenu(actions: MenuActions): Menu {
     canFindDocument,
     canRotatePdf,
     canOutputDocument,
+    canCopyRegion,
     requestDocumentOutput,
     navigateDocument,
     openFileDialog,
@@ -228,6 +230,18 @@ export function buildMenu(actions: MenuActions): Menu {
         { role: 'copy', label: t('menu.copy'), accelerator: 'CmdOrCtrl+C' },
         { role: 'paste', label: t('menu.paste'), accelerator: 'CmdOrCtrl+V' },
         { role: 'selectAll', label: t('menu.selectAll'), accelerator: 'CmdOrCtrl+A' },
+        {
+          id: 'copy-region',
+          label: t('context.copyRegion'),
+          enabled: canCopyRegion(focusedDoc()),
+          click: () => {
+            const doc = focusedDoc()
+            if (!doc || !canCopyRegion(doc)) return
+            // From the tab bar's menu: Esc has to reach the document.
+            doc.focus()
+            doc.send('pdf:copy-region')
+          }
+        },
         { type: 'separator' },
         {
           id: 'find-document',

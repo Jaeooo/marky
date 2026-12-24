@@ -6,6 +6,7 @@ import { initUpdater } from './updater'
 import { buildMenu } from './menu'
 import appIcon from '../../build/icon.ico?asset'
 import { showDocumentMenu, showRecentMenu } from './context-menu'
+import { copyPicture } from './copy-picture'
 import type {
   ContextMenuRequest,
   DocumentViewState,
@@ -211,6 +212,10 @@ function canOutputDocument(doc: WebContents | undefined, action: DocumentOutputA
   )
 }
 
+function canCopyRegion(doc: WebContents | undefined): boolean {
+  return Boolean(doc && canFindDocument(doc) && PDF_EXT.test(openDocs.get(doc.id) ?? ''))
+}
+
 function requestDocumentOutput(doc: WebContents, action: DocumentOutputAction): void {
   const path = openDocs.get(doc.id)
   const owner = docWindows.get(doc)
@@ -247,6 +252,8 @@ function syncDocumentMenu(): void {
   if (exportPdf) exportPdf.enabled = canOutputDocument(doc, 'pdf')
   const rotate = Menu.getApplicationMenu()?.getMenuItemById('rotate-pdf')
   if (rotate) rotate.enabled = canRotatePdf(doc)
+  const region = Menu.getApplicationMenu()?.getMenuItemById('copy-region')
+  if (region) region.enabled = canCopyRegion(doc)
   const state = navigationState(doc)
   const back = Menu.getApplicationMenu()?.getMenuItemById('navigate-back')
   const forward = Menu.getApplicationMenu()?.getMenuItemById('navigate-forward')
@@ -764,6 +771,7 @@ function rebuildMenu(): void {
       canFindDocument,
       canRotatePdf,
       canOutputDocument,
+      canCopyRegion,
       requestDocumentOutput,
       navigateDocument,
       openFileDialog: (doc) => openFileDialog(doc, openFiles),
@@ -989,6 +997,8 @@ app.whenReady().then(() => {
       })
     }
   })
+
+  ipcMain.handle('picture:copy', (e, png: unknown) => Boolean(senderDoc(e)) && copyPicture(png))
 
   registerLibraryIpc()
   registerSettingsIpc()
