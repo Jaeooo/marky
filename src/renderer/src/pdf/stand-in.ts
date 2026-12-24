@@ -29,3 +29,32 @@ export function setStandIn(
   if (box) box.style.transform = transform
   if (scroller) scroller.style.overflowX = transform ? 'hidden' : ''
 }
+
+/** Lays the drawn pages out larger or smaller, with the same line at the top of the view. */
+export function scalePages(
+  box: HTMLElement | null,
+  scroller: HTMLElement | null,
+  ratio: number
+): void {
+  const { scrollTop = 0 } = scroller ?? {}
+  for (const canvas of box?.querySelectorAll('canvas') ?? []) {
+    canvas.style.width = `${parseFloat(canvas.style.width) * ratio}px`
+    canvas.style.height = `${parseFloat(canvas.style.height) * ratio}px`
+  }
+  if (scroller) scroller.scrollTop = scrollTop * ratio
+}
+
+/**
+ * Tells whether the area itself has a new size since the last call. Its inner size also
+ * changes with its scrollbars, which the stand-in hides: following that too, enlarged pages
+ * would shake for good.
+ */
+export function resizeWatch(area: HTMLElement): () => boolean {
+  let { offsetWidth: width, offsetHeight: height } = area
+  return () => {
+    const same = area.offsetWidth === width && area.offsetHeight === height
+    width = area.offsetWidth
+    height = area.offsetHeight
+    return !same
+  }
+}

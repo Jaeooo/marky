@@ -25,8 +25,11 @@ interface DocumentMenuOptions extends FileMenuOptions {
   /** A PDF's selection in whole paragraphs; `first`: what Copy gives. */
   cleanCopy?: { text: string; first: boolean }
   selectAll?: () => void
-  /** Set for a PDF: how it is laid out, and its own names for its pages if it has any. */
-  pdf?: { spread: boolean; continuous: boolean; labels?: string[] }
+  /**
+   * Set for a PDF: how it is laid out, whether a part of a page fills the window, and its own
+   * names for its pages if it has any.
+   */
+  pdf?: { spread: boolean; continuous: boolean; zoomed: boolean; labels?: string[] }
   link?: { url: string; open?: () => void }
   highlight?: HighlightMenuState
   /**
@@ -141,7 +144,19 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     )
   }
   if (pdf) {
+    items.push({
+      label: t('context.zoomArea'),
+      click: () => contents.send('pdf:zoom-area', 'here')
+    })
+    if (pdf.zoomed)
+      items.push({
+        label: t('context.zoomAreaBack'),
+        accelerator: 'Esc',
+        registerAccelerator: false,
+        click: () => contents.send('pdf:zoom-area', 'back')
+      })
     items.push(
+      { type: 'separator' },
       {
         type: 'checkbox',
         label: t('context.continuous'),

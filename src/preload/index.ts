@@ -256,6 +256,12 @@ const api = {
   },
   /** Puts a PNG on the clipboard; false when it could not. */
   copyPicture: (png: Uint8Array): Promise<boolean> => ipcRenderer.invoke('picture:copy', png),
+  /** The context menu: fit the column, figure or table right-clicked to the window, or return. */
+  onPdfZoomArea: (cb: (action: 'here' | 'back') => void): Unsubscribe => {
+    const listener = (_e: unknown, action: 'here' | 'back'): void => cb(action)
+    ipcRenderer.on('pdf:zoom-area', listener)
+    return () => ipcRenderer.removeListener('pdf:zoom-area', listener)
+  },
   onDocumentSelectAll: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('document:select-all', listener)

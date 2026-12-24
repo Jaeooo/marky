@@ -2,13 +2,18 @@ import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { pageViewport, type PageBox } from './viewport'
 
 /** Pages are looked at this wide, in pixels: enough to see where the ink is. */
-const LOOK_WIDTH = 240
+export const LOOK_WIDTH = 240
 /** Lighter than this in every color is paper. */
 const PAPER = 250
 /** Pages that tell the document's own margins. */
 const SAMPLES = 10
 /** Paper left around the ink, as a part of the page's width. */
 const PADDING = 0.02
+
+/** Whether the pixel whose colors start at `i` is not paper. */
+export function hasInk(pixels: Uint8ClampedArray, i: number): boolean {
+  return pixels[i] < PAPER || pixels[i + 1] < PAPER || pixels[i + 2] < PAPER
+}
 
 /** The pixels with ink: left, top, right, bottom, the last two just past it. */
 export function inkBounds(
@@ -22,8 +27,7 @@ export function inkBounds(
   let bottom = 0
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4
-      if (pixels[i] >= PAPER && pixels[i + 1] >= PAPER && pixels[i + 2] >= PAPER) continue
+      if (!hasInk(pixels, (y * width + x) * 4)) continue
       if (x < left) left = x
       if (x >= right) right = x + 1
       if (y < top) top = y

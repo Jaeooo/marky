@@ -9,14 +9,19 @@ import {
   pagePlace,
   usefulPageLabels
 } from '../../../shared/page-labels'
-import { restoredPage, type ReadingPosition } from '../../../shared/reading-position'
+import {
+  restoredPage,
+  type PdfRotation,
+  type ReadingPosition
+} from '../../../shared/reading-position'
 import { useReadingScroll } from '../reading/useReadingScroll'
 import { renderPdfPage } from '../pdf/render-page'
-import { setStandIn, standInTransform } from '../pdf/stand-in'
+import { resizeWatch, scalePages, setStandIn, standInTransform } from '../pdf/stand-in'
 import { keepSelectionSteady } from '../pdf/steady-selection'
 import { placeIn, rotatedBoxes, viewAbove } from '../pdf/rotation'
 import { usePdfRotation } from '../pdf/usePdfRotation'
 import { usePdfSearch } from '../pdf/usePdfSearch'
+import { useZoomArea } from '../pdf/useZoomArea'
 import { pageViewport } from '../pdf/viewport'
 import { cropper } from '../pdf/crop'
 import { wheelTurner } from '../pdf/wheel-turn'
@@ -50,8 +55,12 @@ import './PdfView.css'
 const RESIZE_SETTLE_MS = 150
 
 interface DrawnFit {
-  /** Pages, zoom and fit mode drawn; a redraw for the same view only changed size. */
+  /** Pages and fit mode drawn; a redraw for the same view only changed size. */
   view: string
+  start: number
+  /** The zoom the pages are laid out at; a redraw at it may still be on its way. */
+  zoom: number
+  rotation: PdfRotation
   area: { width: number; height: number }
   mode: string
   /** The drawn pages' natural size at scale 1, side by side. */
@@ -73,6 +82,9 @@ interface Props {
   data: Uint8Array
   path: string
   zoom: number
+  /** The zoom while a part of a page is fitted to the window, in place of `zoom`. */
+  areaZoom: number | null
+  onAreaZoom: (zoom: number | null) => void
   /** Show two pages side by side, (1, 2), (3, 4)... */
   spread: boolean
   onSpreadChange: (spread: boolean) => void
@@ -110,7 +122,9 @@ const PAGE_GAP = 4
 export default function PdfView({
   data,
   path,
-  zoom,
+  zoom: stepZoom,
+  areaZoom,
+  onAreaZoom,
   spread,
   onSpreadChange,
   continuous,
@@ -132,6 +146,7 @@ export default function PdfView({
   onOutline
 }: Props): JSX.Element {
   const { t } = useTranslation()
+  const zoom = areaZoom ?? stepZoom
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   // The PDF's own names for its pages; null when it has none.
   const [labels, setLabels] = useState<string[] | null>(null)
@@ -169,11 +184,13 @@ export default function PdfView({
   const [area, setArea] = useState<{ width: number; height: number } | null>(null)
   // What the drawn pages were fitted to, so a resize can scale them until they redraw.
   const drawnFit = useRef<DrawnFit | null>(null)
-  const shownRef = useRef({ doc, pageNum, zoom, rotation })
-  shownRef.current = { doc, pageNum, zoom, rotation }
+  const shownRef = useRef({ doc, pageNum, zoom, area, rotation })
+  shownRef.current = { doc, pageNum, zoom, area, rotation }
+  const zoomAreaRef = useRef<ReturnType<typeof useZoomArea>>()
   const savePosition = useCallback(
     (position: ReadingPosition) => {
-      window.marky.saveReadingPosition(path, { ...position, page: pageNum, rotation })
+      const place = { ...position, page: pageNum, rotation }
+      window.marky.saveReadingPosition(path, zoomAreaRef.current?.toSaved(place) ?? place)
     },
     [path, pageNum, rotation]
   )
@@ -182,6 +199,17 @@ export default function PdfView({
   const start = spread && pageNum % 2 === 0 ? pageNum - 1 : pageNum
   const hasRight = spread && doc !== null && start + 1 <= doc.numPages
   const isDrawn = drawn?.start === start && drawn.zoom === zoom && drawn.rotation === rotation
+  // On screen, though maybe scaled until it is drawn at the zoom.
+  const isPlaced = drawnFit.current?.start === start && drawnFit.current.rotation === rotation
+
+  // Page by page, a new zoom scales what is drawn until the sharp drawing is ready.
+  useLayoutEffect(() => {
+    const fit = drawnFit.current
+    if (!fit || fit.start !== start || fit.zoom === zoom) return
+    scalePages(pageRef.current, scrollRef.current, zoom / fit.zoom)
+    fit.zoom = zoom
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- another page is drawn anew
+  }, [zoom])
 
   // Continuous: restore once the rows are laid out. A position saved page by page, or with
   // the pages laid out another way, is not in its page's row: it lands on that row's top.
@@ -204,7 +232,7 @@ export default function PdfView({
       firstContinuous.current = false
       return
     }
-    setPagePosition({ zoom, scrollTop: 0, scrollLeft: 0, page: pageNum })
+    setPagePosition({ zoom: stepZoom, scrollTop: 0, scrollLeft: 0, page: pageNum })
     setContPosition(null)
     setLayout(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a layout switch resets this
@@ -216,7 +244,7 @@ export default function PdfView({
     documentKey: continuous ? `${path}:all` : `${path}:${start}`,
     initialPosition: continuous ? (contPosition ?? undefined) : pagePosition,
     zoom,
-    ready: continuous ? contPosition !== null : isDrawn,
+    ready: continuous ? contPosition !== null : isPlaced,
     onChange: savePosition
   })
   useLayoutEffect(() => {
@@ -248,7 +276,9 @@ export default function PdfView({
     const scroller = scrollRef.current
     if (!doc || !scroller) return
     const { scrollTop, scrollLeft } = scroller
-    window.marky.rememberPlace(path, { zoom, scrollTop, scrollLeft, page: pageNum, rotation })
+    const place = { zoom, scrollTop, scrollLeft, page: pageNum, rotation }
+    window.marky.rememberPlace(path, zoomAreaRef.current?.toSaved(place) ?? place)
+    zoomAreaRef.current?.end()
     const target = restoredPage(page, doc.numPages)
     if (continuous) {
       continuousRef.current?.scrollToPage(target, top)
@@ -291,7 +321,7 @@ export default function PdfView({
       return
     }
     // Saved in continuous view, the scroll is down the whole document, not down this page.
-    const height = (scroller.scrollHeight * goTo.zoom) / (drawn?.zoom ?? zoom)
+    const height = (scroller.scrollHeight * goTo.zoom) / (drawnFit.current?.zoom ?? zoom)
     setJump(null)
     setPagePosition(place.scrollTop > height ? { ...place, scrollTop: 0 } : place)
     setPageNum(restoredPage(goTo.page, doc.numPages))
@@ -347,6 +377,24 @@ export default function PdfView({
     pageRef,
     scrollRef
   })
+  const zoomArea = useZoomArea({
+    doc,
+    boxOf,
+    scrollRef,
+    pageRef,
+    area,
+    stepZoom,
+    areaZoom,
+    onAreaZoom,
+    pageNum,
+    ready: continuous ? layout !== null : isPlaced,
+    drawn,
+    layout: `${continuous} ${spread} ${fitMode} ${crop} ${rotation}`,
+    showPage: navigate,
+    suspended,
+    searching: search.isOpen
+  })
+  zoomAreaRef.current = zoomArea
   // The panel is controlled by App: publish before React restores input values,
   // so fast keystrokes cannot be overwritten by the previous parent's query.
   useLayoutEffect(() => onSearchChange(path, search), [onSearchChange, path, search])
@@ -420,6 +468,7 @@ export default function PdfView({
     }
   }, [data, initialPosition, path])
 
+  const enlarged = zoom > 1
   useLayoutEffect(() => {
     const el = scrollRef.current
     if (!el) return
@@ -429,16 +478,21 @@ export default function PdfView({
           ? a
           : { width: el.clientWidth, height: el.clientHeight }
       )
-    measure()
+    const resized = resizeWatch(el)
     // Pages redraw at a new size only once a resize settles: a sliding side panel or a
     // dragged window edge resizes every frame, and pdf.js cannot draw that fast. Until
     // then the drawn pages stay centered and move with the edge.
+    // Enlarged pages do not refit for the scrollbars they bring; back at 100% they do.
     let timer: ReturnType<typeof setTimeout> | undefined
+    if (!shownRef.current.area) measure()
+    else if (!enlarged) timer = setTimeout(measure, RESIZE_SETTLE_MS)
     const observer = new ResizeObserver(() => {
+      const isResize = resized()
+      if (!isResize && enlarged) return
       // Meanwhile the pages scale with the area, so they grow or shrink with the edge.
       const fit = drawnFit.current
       const page = pageRef.current
-      if (fit && page) {
+      if (isResize && fit && page) {
         const ratio =
           fitScale(fit, { width: el.clientWidth, height: el.clientHeight }) /
           fitScale(fit, fit.area)
@@ -456,16 +510,21 @@ export default function PdfView({
       observer.disconnect()
       clearTimeout(timer)
     }
-  }, [])
+  }, [enlarged])
 
   useEffect(() => {
     if (continuous) drawnFit.current = null
     if (!doc || !area || continuous) return
-    // Only the area or the rotation changed: draw off screen and swap, so the pages shown
-    // stay up instead of blanking. A new page or zoom blanks to its shimmer as before.
-    const view = `${start} ${hasRight} ${zoom} ${fitMode} ${crop}`
-    const keep = drawnFit.current?.view === view
-    if (!keep) setStandIn(pageRef.current, scrollRef.current, '')
+    // Only the area, the zoom or the rotation changed: draw off screen and swap, so the pages
+    // shown stay up instead of blanking. A new page blanks to its shimmer, unless the reader
+    // goes to a part of it: then it appears there at once.
+    const view = `${start} ${hasRight} ${fitMode} ${crop}`
+    const keep =
+      drawnFit.current !== null && (drawnFit.current.view === view || zoomArea.moving.current)
+    if (!keep) {
+      drawnFit.current = null
+      setStandIn(pageRef.current, scrollRef.current, '')
+    }
     setDrawn(null)
     let cancelled = false
     const tasks: ReturnType<typeof renderPdfPage>[] = []
@@ -525,11 +584,15 @@ export default function PdfView({
             canvas.style.height = surface.style.height
             canvas.getContext('2d')?.drawImage(surface, 0, 0)
             targets[index][1]!.replaceChildren(texts[index])
+            canvas.setAttribute('data-drawn', '')
           })
         // In the same frame as the swap, so the pages never show at twice the scale.
         setStandIn(pageRef.current, scrollRef.current, '')
         drawnFit.current = {
           view,
+          start,
+          zoom,
+          rotation,
           area,
           mode: fitMode,
           width,
@@ -551,7 +614,19 @@ export default function PdfView({
       tasks.forEach((task) => task.cancel())
       clearSelection()
     }
-  }, [doc, start, hasRight, zoom, area, fitMode, continuous, crop, rotation, boxOf])
+  }, [
+    doc,
+    start,
+    hasRight,
+    zoom,
+    area,
+    fitMode,
+    continuous,
+    crop,
+    rotation,
+    boxOf,
+    zoomArea.moving
+  ])
 
   const changePage = (delta: number): void => {
     navigate(start + delta * (spread ? 2 : 1))
@@ -654,6 +729,7 @@ export default function PdfView({
           />,
           pagesSlot
         )}
+      {zoomArea.overlay}
       {locked && <PdfPassword wrong={locked.wrong} onSubmit={locked.unlock} />}
       <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-line py-1 text-ui-caption text-muted">
         <IconButton
