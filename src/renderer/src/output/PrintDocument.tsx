@@ -3,13 +3,21 @@ import type { OutputDocument, OutputPdf, OutputText } from '../../../shared/docu
 import MarkdownView from '../components/MarkdownView'
 import { preparePdfSheets } from './pdf-sheets'
 import { prepareOutputDocument } from './prepare-document'
+import { loadReadingFont } from '../reading/reading-font'
 import './print.css'
+
+/** With its font, so that the first layout is the one that is paginated. */
+async function loadOutputDocument(): Promise<OutputDocument> {
+  const document = await window.marky.getOutputDocument()
+  if ('source' in document) await loadReadingFont(document.readingFont, document.source)
+  return document
+}
 
 export default function PrintDocument(): JSX.Element {
   const [payload, setPayload] = useState<OutputDocument | null>(null)
   useEffect(() => {
     let cancelled = false
-    void window.marky.getOutputDocument().then(
+    void loadOutputDocument().then(
       (document) => {
         if (!cancelled) {
           window.document.title = document.title
@@ -66,6 +74,8 @@ function PrintText({ text }: { text: OutputText }): JSX.Element {
       zoom={1}
       readingWidth="standard"
       lineSpacing={text.lineSpacing}
+      readingFont={text.readingFont}
+      textAlignment={text.textAlignment}
       baseUrl={text.baseUrl}
       codeTools={false}
     />

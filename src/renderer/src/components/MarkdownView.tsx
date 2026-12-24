@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type RefObject } from 'react'
 import type { Root } from 'hast'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
+import type { Element } from 'hast'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeRaw from 'rehype-raw'
@@ -16,7 +17,14 @@ import { rehypeMediaImages } from '../markdown/media-images'
 import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
 import type { OpenMediaPreview } from '../media/media-preview'
 import type { Heading } from './Sidebar'
-import type { LineSpacing, ReadingWidth } from '../../../shared/settings'
+import { useReadingFont } from '../reading/reading-font'
+import type {
+  LineSpacing,
+  ReadingFont,
+  ReadingWidth,
+  TextAlignment
+} from '../../../shared/settings'
+import './MarkdownView.css'
 
 // rehype-raw keeps author HTML for layout; rehypeStripActiveHtml then removes anything
 // that could run code (a downloaded .md is not trusted).
@@ -32,8 +40,20 @@ const rehypePlugins = [
   [rehypeAutolinkHeadings, { behavior: 'wrap' }]
 ] as const
 
+/** An address or a name in code that Chromium will not break, so it can leave half a line empty. */
+const hasLongWord = (node?: Element): true | undefined =>
+  node?.children.some((child) => child.type === 'text' && /[!-~]{20}/.test(child.value)) ||
+  undefined
+
 function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): Components {
   return {
+    a({ node, children, ...props }) {
+      return (
+        <a {...props} data-long-word={hasLongWord(node)}>
+          {children}
+        </a>
+      )
+    },
     code({ node, children, ...props }) {
       const block = node?.data?.markyCodeBlock
       return block ? (
@@ -41,7 +61,9 @@ function markdownComponents(codeTools: boolean, onPreview?: OpenMediaPreview): C
           {children}
         </HighlightedCode>
       ) : (
-        <code {...props}>{children}</code>
+        <code {...props} data-long-word={hasLongWord(node)}>
+          {children}
+        </code>
       )
     },
     img({ node, ...props }) {
@@ -72,6 +94,8 @@ interface Props {
   zoom: number
   readingWidth: ReadingWidth
   lineSpacing: LineSpacing
+  readingFont: ReadingFont
+  textAlignment: TextAlignment
   baseUrl?: string
   codeTools?: boolean
   onPreview?: OpenMediaPreview
@@ -86,6 +110,8 @@ export default function MarkdownView({
   zoom,
   readingWidth,
   lineSpacing,
+  readingFont,
+  textAlignment,
   baseUrl,
   codeTools = true,
   onPreview,
@@ -118,6 +144,8 @@ export default function MarkdownView({
     [source, baseUrl, components, lastPlugin]
   )
 
+  const font = useReadingFont(readingFont, source)
+
   // rehype-slug assigns ids to h1–h6 as they render; read them back off the
   // DOM after paint rather than re-deriving slugs ourselves, so the sidebar
   // always links to exactly what's on screen.
@@ -139,7 +167,11 @@ export default function MarkdownView({
     <article
       ref={articleRef}
       tabIndex={-1}
+      data-font={font}
+      data-align={textAlignment}
       style={{
+        // Laid out once, in the right font, instead of first in another one.
+        display: font ? undefined : 'none',
         zoom,
         maxWidth: `calc(var(--document-width-${readingWidth}) * 1rem)`,
         lineHeight: `var(--document-line-height-${lineSpacing})`

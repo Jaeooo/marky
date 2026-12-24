@@ -8,6 +8,11 @@ export const READING_WIDTHS = ['narrow', 'standard', 'wide'] as const
 export type ReadingWidth = (typeof READING_WIDTHS)[number]
 export const LINE_SPACINGS = ['compact', 'standard', 'relaxed'] as const
 export type LineSpacing = (typeof LINE_SPACINGS)[number]
+/** Of Markdown and text documents, on screen and printed. */
+export const READING_FONTS = ['sans', 'serif'] as const
+export type ReadingFont = (typeof READING_FONTS)[number]
+export const TEXT_ALIGNMENTS = ['left', 'justify'] as const
+export type TextAlignment = (typeof TEXT_ALIGNMENTS)[number]
 export const LANGUAGE_MODES = ['system', 'ko', 'en'] as const
 export type LanguageMode = (typeof LANGUAGE_MODES)[number]
 /** How big a new window opens: the last window's size, or a share of the screen. */
@@ -29,6 +34,8 @@ export interface AppSettings {
   lineSpacing: LineSpacing
   /** Copy text from a PDF in whole paragraphs, not in the lines of its pages. */
   pdfCleanCopy: boolean
+  readingFont: ReadingFont
+  textAlignment: TextAlignment
   windowSize: WindowSize
 }
 
@@ -44,6 +51,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   readingWidth: 'standard',
   lineSpacing: 'standard',
   pdfCleanCopy: true,
+  readingFont: 'sans',
+  textAlignment: 'left',
   windowSize: 'remember'
 }
 
@@ -72,6 +81,12 @@ export function normalizeSettings(value: unknown): AppSettings {
       : DEFAULT_SETTINGS.lineSpacing,
     pdfCleanCopy:
       typeof saved.pdfCleanCopy === 'boolean' ? saved.pdfCleanCopy : DEFAULT_SETTINGS.pdfCleanCopy,
+    readingFont: READING_FONTS.includes(saved.readingFont!)
+      ? saved.readingFont!
+      : DEFAULT_SETTINGS.readingFont,
+    textAlignment: TEXT_ALIGNMENTS.includes(saved.textAlignment!)
+      ? saved.textAlignment!
+      : DEFAULT_SETTINGS.textAlignment,
     windowSize: WINDOW_SIZES.includes(saved.windowSize!)
       ? saved.windowSize!
       : DEFAULT_SETTINGS.windowSize
@@ -89,6 +104,8 @@ export function isSettingsPatch(value: unknown): value is Partial<AppSettings> {
     if (key === 'readingWidth') return READING_WIDTHS.includes(setting)
     if (key === 'lineSpacing') return LINE_SPACINGS.includes(setting)
     if (key === 'pdfCleanCopy') return typeof setting === 'boolean'
+    if (key === 'readingFont') return READING_FONTS.includes(setting)
+    if (key === 'textAlignment') return TEXT_ALIGNMENTS.includes(setting)
     if (key === 'windowSize') return WINDOW_SIZES.includes(setting)
     return false
   })

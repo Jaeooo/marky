@@ -6,9 +6,9 @@ import {
   OUTPUT_ERRORS,
   type DocumentOutputAction,
   type OutputDocument,
-  type OutputProgress
+  type OutputProgress,
+  type OutputStyle
 } from '../shared/document-output'
-import type { LineSpacing } from '../shared/settings'
 import { PDF_EXT } from './docs'
 import { errorText } from './error-text'
 import { pdfPasswords } from './pdf-file'
@@ -64,7 +64,7 @@ interface Options {
   contents: WebContents
   path: string
   action: DocumentOutputAction
-  lineSpacing: LineSpacing
+  style: OutputStyle
   locale: string
   t: (key: string, values?: Record<string, unknown>) => string
   onBusyChange: () => void
@@ -76,7 +76,7 @@ export async function outputDocument({
   contents,
   path,
   action,
-  lineSpacing,
+  style,
   locale,
   t,
   onBusyChange
@@ -109,7 +109,7 @@ export async function outputDocument({
     const title = basename(path)
     const document: OutputDocument = PDF_EXT.test(path)
       ? { title, data: await readFile(path), password: pdfPasswords.get(path) }
-      : { title, source: await readText(path), baseUrl: pathToFileURL(path).href, lineSpacing }
+      : { title, source: await readText(path), baseUrl: pathToFileURL(path).href, ...style }
     if (owner.isDestroyed()) return
     output = new BrowserWindow({
       parent: owner,

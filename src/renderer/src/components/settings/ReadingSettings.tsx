@@ -1,10 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import {
   LINE_SPACINGS,
+  READING_FONTS,
   READING_WIDTHS,
+  TEXT_ALIGNMENTS,
   type AppSettings,
   type LineSpacing,
-  type ReadingWidth
+  type ReadingFont,
+  type ReadingWidth,
+  type TextAlignment
 } from '../../../../shared/settings'
 import { DOCUMENT_ZOOM_STEPS } from '../../../../shared/zoom'
 import { Select, SettingsRow, Switch } from '../ui'
@@ -61,6 +65,40 @@ export default function ReadingSettings({
             {LINE_SPACINGS.map((spacing) => (
               <option key={spacing} value={spacing}>
                 {t(`settings.lineSpacings.${spacing}`)}
+              </option>
+            ))}
+          </Select>
+        </SettingsRow>
+      </div>
+
+      <div className="mt-6">
+        <SettingsRow label={t('settings.readingFont')} controlId="reading-font">
+          <Select
+            id="reading-font"
+            className="w-28"
+            value={settings.readingFont}
+            onChange={(e) => update({ readingFont: e.target.value as ReadingFont })}
+          >
+            {READING_FONTS.map((font) => (
+              <option key={font} value={font}>
+                {t(`settings.readingFonts.${font}`)}
+              </option>
+            ))}
+          </Select>
+        </SettingsRow>
+      </div>
+
+      <div className="mt-6">
+        <SettingsRow label={t('settings.textAlignment')} controlId="text-alignment">
+          <Select
+            id="text-alignment"
+            className="w-28"
+            value={settings.textAlignment}
+            onChange={(e) => update({ textAlignment: e.target.value as TextAlignment })}
+          >
+            {TEXT_ALIGNMENTS.map((alignment) => (
+              <option key={alignment} value={alignment}>
+                {t(`settings.textAlignments.${alignment}`)}
               </option>
             ))}
           </Select>

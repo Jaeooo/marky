@@ -237,7 +237,11 @@ function requestDocumentOutput(doc: WebContents, action: DocumentOutputAction): 
     contents: doc,
     path,
     action,
-    lineSpacing: settings.lineSpacing,
+    style: {
+      lineSpacing: settings.lineSpacing,
+      readingFont: settings.readingFont,
+      textAlignment: settings.textAlignment
+    },
     locale: i18n.language,
     t,
     onBusyChange: syncDocumentMenu

@@ -111,7 +111,10 @@ export default function MarkdownLinks({
       if (!(e.target instanceof Element && e.target.closest('[data-link-card]'))) hide()
     }
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') hide()
+      if (e.key !== 'Escape') return
+      // So that it closes only the card, and not focus mode too.
+      if (document.querySelector('[data-link-card]')) e.preventDefault()
+      hide()
     }
     area.addEventListener('pointermove', onMove)
     area.addEventListener('pointerleave', onLeave)

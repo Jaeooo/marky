@@ -1,12 +1,14 @@
-import type { LineSpacing } from './settings'
+import type { AppSettings } from './settings'
 
 export type DocumentOutputAction = 'print' | 'pdf'
 
-export interface OutputText {
+/** The reading settings that paper follows; the rest is for the screen. */
+export type OutputStyle = Pick<AppSettings, 'lineSpacing' | 'readingFont' | 'textAlignment'>
+
+export interface OutputText extends OutputStyle {
   title: string
   source: string
   baseUrl: string
-  lineSpacing: LineSpacing
 }
 
 export interface OutputPdf {

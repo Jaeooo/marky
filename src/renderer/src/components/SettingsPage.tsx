@@ -29,6 +29,8 @@ const SEARCHABLE: { page: Page; label: string; id?: string }[] = [
   { page: 'ai', label: 'settings.ai.clear', id: 'ai-clear' },
   { page: 'reading', label: 'settings.readingWidth', id: 'reading-width' },
   { page: 'reading', label: 'settings.lineSpacing', id: 'line-spacing' },
+  { page: 'reading', label: 'settings.readingFont', id: 'reading-font' },
+  { page: 'reading', label: 'settings.textAlignment', id: 'text-alignment' },
   { page: 'reading', label: 'settings.defaultZoom', id: 'default-zoom' },
   { page: 'reading', label: 'settings.pdfCleanCopy', id: 'pdf-clean-copy' },
   { page: 'reading', label: 'settings.sidebar', id: 'sidebar-visible' },

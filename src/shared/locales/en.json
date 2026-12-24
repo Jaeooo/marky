@@ -287,6 +287,16 @@
       "standard": "Default",
       "relaxed": "Relaxed"
     },
+    "readingFont": "Text font",
+    "readingFonts": {
+      "sans": "Sans serif",
+      "serif": "Serif"
+    },
+    "textAlignment": "Text alignment",
+    "textAlignments": {
+      "left": "Left",
+      "justify": "Justified"
+    },
     "preview": {
       "title": "Preview",
       "heading": "A little room to read",
