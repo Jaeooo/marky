@@ -151,6 +151,9 @@ const api = {
     ipcRenderer.send('pdf:password', path, password),
   pathForFile: (file: File): string => webUtils.getPathForFile(file),
   openDocumentLink: (href: string): Promise<void> => ipcRenderer.invoke('document:open-link', href),
+  /** Text of the Markdown or text file a link leads to, as Markdown; null for any other link. */
+  previewDocumentLink: (href: string): Promise<string | null> =>
+    ipcRenderer.invoke('document:preview-link', href),
   navigateDocument: (direction: NavigationDirection): Promise<void> =>
     ipcRenderer.invoke('navigation:move', direction),
   /** Before going elsewhere in the open PDF: back returns to this place. */
