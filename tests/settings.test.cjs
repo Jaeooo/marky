@@ -26,6 +26,8 @@ test('existing settings gain reading defaults without losing theme, opacity or z
     language: 'system',
     readingWidth: 'standard',
     lineSpacing: 'standard',
+    readingFont: 'sans',
+    textAlignment: 'left',
     windowSize: 'remember'
   })
 })
@@ -78,6 +80,19 @@ test('damaged reading preferences fall back independently while valid values sur
   )
   assert.equal(normalizeSettings({ ...saved, lineSpacing: 2 }).readingWidth, 'wide')
   assert.equal(normalizeSettings({ ...saved, readingWidth: [] }).lineSpacing, 'compact')
+})
+
+test('font and alignment are kept, and fall back one by one', () => {
+  const saved = { ...plain(DEFAULT_SETTINGS), readingFont: 'serif', textAlignment: 'justify' }
+  assert.deepEqual(plain(normalizeSettings(saved)), saved)
+  assert.deepEqual(plain(normalizeSettings({ ...saved, readingFont: 'batang' })), {
+    ...saved,
+    readingFont: 'sans'
+  })
+  assert.equal(normalizeSettings({ ...saved, textAlignment: true }).textAlignment, 'left')
+  assert.equal(isSettingsPatch({ readingFont: 'serif', textAlignment: 'justify' }), true)
+  assert.equal(isSettingsPatch({ readingFont: 'mono' }), false)
+  assert.equal(isSettingsPatch({ readingFont: 'serif', textAlignment: 'center' }), false)
 })
 
 test('settings IPC accepts reading changes and rejects an invalid patch as a whole', () => {

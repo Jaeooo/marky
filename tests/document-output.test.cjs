@@ -94,7 +94,7 @@ function setup({ save, printReason = '', writeError } = {}) {
     owner,
     path: '/tmp/source.md',
     action: 'pdf',
-    lineSpacing: 'relaxed',
+    style: { lineSpacing: 'relaxed', readingFont: 'serif', textAlignment: 'justify' },
     locale: 'en',
     t: (key, values) => (values ? `${key}: ${values.detail}` : key),
     onBusyChange: () => {}
@@ -141,6 +141,8 @@ test('only the output renderer can read its snapshot or release printing readine
   assert.equal(payload.source, '# Output snapshot')
   assert.equal(payload.baseUrl, require('node:url').pathToFileURL(resolve('/tmp/source.md')).href)
   assert.equal(payload.lineSpacing, 'relaxed')
+  assert.equal(payload.readingFont, 'serif')
+  assert.equal(payload.textAlignment, 'justify')
   assert.throws(() => h.handlers.get('output:document')({ sender: { id: 9 } }))
   assert.throws(() => h.handlers.get('output:document')({ ...event, senderFrame: {} }))
   h.listeners.get('output:ready')({ ...event, senderFrame: {} })

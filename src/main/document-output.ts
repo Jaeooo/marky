@@ -2,8 +2,7 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { writeFile } from 'fs/promises'
 import { basename, dirname, extname, join } from 'path'
 import { pathToFileURL } from 'url'
-import type { DocumentOutputAction, OutputDocument } from '../shared/document-output'
-import type { LineSpacing } from '../shared/settings'
+import type { DocumentOutputAction, OutputDocument, OutputStyle } from '../shared/document-output'
 import { errorText } from './error-text'
 import { readText } from './text-file'
 
@@ -42,7 +41,7 @@ interface Options {
   owner: BrowserWindow
   path: string
   action: DocumentOutputAction
-  lineSpacing: LineSpacing
+  style: OutputStyle
   locale: string
   t: (key: string, values?: Record<string, unknown>) => string
   onBusyChange: () => void
@@ -53,7 +52,7 @@ export async function outputDocument({
   owner,
   path,
   action,
-  lineSpacing,
+  style,
   locale,
   t,
   onBusyChange
@@ -104,7 +103,7 @@ export async function outputDocument({
         else resolve()
       }
       jobs.set(outputId!, {
-        document: { source, title: basename(path), baseUrl: pathToFileURL(path).href, lineSpacing },
+        document: { source, title: basename(path), baseUrl: pathToFileURL(path).href, ...style },
         finish
       })
       deadline = setTimeout(() => finish(t('output.prepareTimedOut')), 30_000)

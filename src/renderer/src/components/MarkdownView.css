@@ -1,0 +1,31 @@
+article[data-font='serif'] {
+  font-family: var(--font-serif);
+}
+
+/* A .txt file is one text block (asMarkdown in main/document-links.ts), but it is read,
+   not run: in the serif it is running text. */
+article[data-font='serif'] > .code-block[data-language='text']:only-child code {
+  font-family: var(--font-serif);
+  /* The size of the article again, which a code block takes 0.875 of. */
+  font-size: calc(1em / 0.875);
+}
+
+/* Only running text. What an author aligned (align="center") keeps its own way, and
+   Chromium breaks Korean between any two syllables, so the gaps stay small. */
+article[data-align='justify'] > :is(p, ul, ol, dl, blockquote, details, section, div):not([align]) {
+  text-align: justify;
+}
+
+article[data-align='justify'] :is(h1, h2, h3, h4, h5, h6, table, pre, summary):not([align]) {
+  text-align: start;
+}
+
+article[data-align='justify'] > .code-block[data-language='text']:only-child pre {
+  text-align: justify;
+}
+
+/* Without this, the line before a long address is stretched wide. In a table it would
+   make the column narrow. */
+article[data-align='justify'] [data-long-word]:not(:is(h1, h2, h3, h4, h5, h6, table) *) {
+  word-break: break-all;
+}

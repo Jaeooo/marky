@@ -5,7 +5,8 @@ const { test } = require('node:test')
 
 const ROOT = 'src/renderer/src'
 // Document text, which scales with the document.
-const DOCUMENT = /MarkdownView\.tsx$|ReadingPreview\.tsx$|fonts\.css$|print\.css$|globals\.css$/
+const DOCUMENT =
+  /MarkdownView\.(?:tsx|css)$|ReadingPreview\.tsx$|fonts\.css$|print\.css$|globals\.css$/
 
 test('UI text takes its size from the type scale in tailwind.config.js', () => {
   const stray = readdirSync(ROOT, { recursive: true })

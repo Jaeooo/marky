@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import type { OutputDocument } from '../../../shared/document-output'
 import MarkdownView from '../components/MarkdownView'
 import { prepareOutputDocument } from './prepare-document'
+import { loadReadingFont } from '../reading/reading-font'
 import './print.css'
+
+/** With its font, so that the first layout is the one that is paginated. */
+async function loadOutputDocument(): Promise<OutputDocument> {
+  const document = await window.marky.getOutputDocument()
+  await loadReadingFont(document.readingFont, document.source)
+  return document
+}
 
 export default function PrintDocument(): JSX.Element {
   const [payload, setPayload] = useState<OutputDocument | null>(null)
@@ -10,7 +18,7 @@ export default function PrintDocument(): JSX.Element {
 
   useEffect(() => {
     let cancelled = false
-    void window.marky.getOutputDocument().then(
+    void loadOutputDocument().then(
       (document) => {
         if (!cancelled) {
           window.document.title = document.title
@@ -47,6 +55,8 @@ export default function PrintDocument(): JSX.Element {
       zoom={1}
       readingWidth="standard"
       lineSpacing={payload.lineSpacing}
+      readingFont={payload.readingFont}
+      textAlignment={payload.textAlignment}
       baseUrl={payload.baseUrl}
       codeTools={false}
     />

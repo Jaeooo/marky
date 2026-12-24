@@ -3,6 +3,9 @@
     'Inter Variable', 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 
+  /* Loaded when chosen (reading/reading-font.ts); marks it lacks, such as ✓, come from the UI font. */
+  --font-serif: 'Noto Serif KR Variable', var(--font-ui);
+
   --color-canvas: 255 255 255;
   --color-panel: 247 247 247;
   --color-chrome: 242 242 242;

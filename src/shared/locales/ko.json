@@ -254,6 +254,16 @@
       "standard": "기본",
       "relaxed": "여유롭게"
     },
+    "readingFont": "본문 글꼴",
+    "readingFonts": {
+      "sans": "고딕",
+      "serif": "명조"
+    },
+    "textAlignment": "본문 정렬",
+    "textAlignments": {
+      "left": "왼쪽",
+      "justify": "양쪽"
+    },
     "preview": {
       "title": "미리보기",
       "heading": "편안하게 읽는 시간",

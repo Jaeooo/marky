@@ -974,6 +974,8 @@ export default function App(): JSX.Element {
                   zoom={zoom}
                   readingWidth={settings.readingWidth}
                   lineSpacing={settings.lineSpacing}
+                  readingFont={settings.readingFont}
+                  textAlignment={settings.textAlignment}
                   baseUrl={file.baseUrl}
                   onPreview={openMediaPreview}
                 />
