@@ -487,6 +487,14 @@ export function RefreshIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function SortIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5" {...stroke} />
+    </svg>
+  )
+}
+
 /** Quick Open: a page with a magnifier, so it reads differently from in-document find. */
 export function FileSearchIcon(props: IconProps): JSX.Element {
   return (

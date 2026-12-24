@@ -204,6 +204,15 @@
     padding-inline: var(--sidebar-row-inset);
   }
 
+  /* A file with its date, in a folder sorted by date. */
+  .ui-button.sidebar-row--dated {
+    @apply flex items-baseline;
+  }
+
+  .sidebar-date {
+    @apply shrink-0 text-ui-caption tabular-nums text-muted;
+  }
+
   .sidebar-note {
     @apply whitespace-pre-line py-2 text-ui-caption leading-ui-text text-muted;
     padding-inline: var(--sidebar-row-inset);

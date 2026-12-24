@@ -5,7 +5,9 @@ import BookmarkList from './BookmarkList'
 import HighlightList from './HighlightList'
 import OutlineList from './OutlineList'
 import FileTree from './FileTree'
+import FolderSortButton from './FolderSortButton'
 import ResizeEdge from './ResizeEdge'
+import { useFolderSort } from '../folder/useFolderSort'
 import {
   BookmarkIcon,
   CloseIcon,
@@ -176,6 +178,8 @@ export default function Sidebar({
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [refresh, setRefresh] = useState(0)
+  const [watching, setWatching] = useState(true)
+  const [folderSort, setFolderSort] = useFolderSort()
   const tabs = sidebarTabs(folder, headings, highlights, pdf, comments)
   const current = shownTab(tabs, tab, headings)
   const navRef = useRef<HTMLElement>(null)
@@ -254,14 +258,17 @@ export default function Sidebar({
         )}
         {current === 'files' && folder !== null && (
           <>
-            <IconButton
-              size="sm"
-              label={t('viewer.refreshFolder')}
-              title={t('viewer.refreshFolder')}
-              onClick={() => setRefresh((n) => n + 1)}
-            >
-              <RefreshIcon />
-            </IconButton>
+            {!watching && (
+              <IconButton
+                size="sm"
+                label={t('viewer.refreshFolder')}
+                title={t('viewer.refreshFolder')}
+                onClick={() => setRefresh((n) => n + 1)}
+              >
+                <RefreshIcon />
+              </IconButton>
+            )}
+            <FolderSortButton sort={folderSort} onSort={setFolderSort} />
             <IconButton
               size="sm"
               label={t('viewer.closeFolder')}
@@ -279,6 +286,8 @@ export default function Sidebar({
           root={folder}
           currentPath={currentPath}
           refresh={refresh}
+          sort={folderSort}
+          onWatching={setWatching}
           onOpen={(path) => void window.marky.openPath(path)}
         />
       ) : current === 'bookmarks' ? (

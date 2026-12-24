@@ -1,13 +1,17 @@
-import { readdir } from 'fs/promises'
+import { readdir, stat } from 'fs/promises'
 import { join } from 'path'
-import type { FolderEntry } from '../shared/folder'
+import type { FolderEntry, FolderSort } from '../shared/folder'
 import { OPEN_EXT } from './document-links'
 
 const MAX_ENTRIES = 2000
 const SKIPPED_FOLDERS = new Set(['node_modules'])
+const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
-/** One level of a folder: sub-folders first, then the files Muni can open. Hidden names are left out. */
-export async function listFolder(dir: string): Promise<FolderEntry[]> {
+/**
+ * One level of a folder: sub-folders first, then the files Muni can open, by name or the
+ * latest change first. Hidden names are left out.
+ */
+export async function listFolder(dir: string, sort: FolderSort = 'name'): Promise<FolderEntry[]> {
   const entries = await readdir(dir, { withFileTypes: true })
   const shown: FolderEntry[] = []
   for (const entry of entries) {
@@ -17,10 +21,22 @@ export async function listFolder(dir: string): Promise<FolderEntry[]> {
       continue
     shown.push({ name: entry.name, path: join(dir, entry.name), directory })
   }
+  if (sort === 'date') {
+    await Promise.all(
+      shown.map(async (entry) => {
+        // Gone since it was listed: the watcher brings a new list.
+        entry.modified = await stat(entry.path).then(
+          (s) => s.mtimeMs,
+          () => 0
+        )
+      })
+    )
+  }
   shown.sort(
     (a, b) =>
       Number(b.directory) - Number(a.directory) ||
-      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })
+      (b.modified ?? 0) - (a.modified ?? 0) ||
+      names.compare(a.name, b.name)
   )
   return shown.slice(0, MAX_ENTRIES)
 }

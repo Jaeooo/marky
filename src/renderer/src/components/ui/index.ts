@@ -20,6 +20,7 @@ export {
   UnfoldAllIcon,
   PagesIcon,
   RefreshIcon,
+  SortIcon,
   ChevronLeftIcon,
   CloseIcon,
   CommentIcon,

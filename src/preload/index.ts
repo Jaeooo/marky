@@ -15,7 +15,7 @@ import type { FileInfo } from '../shared/document-info'
 import type { OutputDocument, OutputProgress } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
 import type { Highlight, HighlightColor, NewHighlight } from '../shared/highlight'
-import type { FolderEntry, FolderMatch } from '../shared/folder'
+import type { FolderChange, FolderEntry, FolderMatch, FolderSort } from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
 import type {
@@ -329,8 +329,16 @@ const api = {
   /** Folder shown in the sidebar: pick one, list one level of it, hear File → Open Folder. */
   pickFolder: (): Promise<string | null> => ipcRenderer.invoke('folder:pick'),
   /** `null` when the folder is gone or unreadable. */
-  listFolder: (dir: string): Promise<FolderEntry[] | null> =>
-    ipcRenderer.invoke('folder:list', dir),
+  listFolder: (dir: string, sort: FolderSort): Promise<FolderEntry[] | null> =>
+    ipcRenderer.invoke('folder:list', dir, sort),
+  /** Hear changes in these folders (the root first; none to stop). False when that is not possible. */
+  watchFolders: (dirs: string[], sort: FolderSort): Promise<boolean> =>
+    ipcRenderer.invoke('folder:watch', dirs, sort),
+  onFolderChanged: (cb: (change: FolderChange) => void): Unsubscribe => {
+    const listener = (_e: unknown, change: FolderChange): void => cb(change)
+    ipcRenderer.on('folder:changed', listener)
+    return () => ipcRenderer.removeListener('folder:changed', listener)
+  },
   searchFolder: (dir: string, query: string): Promise<FolderMatch[]> =>
     ipcRenderer.invoke('folder:search', dir, query),
   onFolderPickRequest: (cb: () => void): Unsubscribe => {

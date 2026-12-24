@@ -21,6 +21,7 @@ import {
 } from './docs'
 import { listFolder } from './folder-listing'
 import { searchFolder } from './folder-search'
+import { FolderWatch } from './folder-watch'
 import { Highlights } from './highlights'
 import { pdfPageLabels, pdfPasswords } from './pdf-file'
 import { ReadingPositions } from './reading-positions'
@@ -35,6 +36,8 @@ let covers: Covers
 export let bookmarks: Bookmarks
 /** Latest folder search per document; each keystroke stops the walk before it. */
 const folderSearches = new Map<number, number>()
+/** The folders each document's sidebar shows, watched for changes. */
+const folderWatches = new Map<number, FolderWatch>()
 export let highlights: Highlights
 
 /**
@@ -79,6 +82,8 @@ export function openLibrary(userData: string): void {
 export function forgetDoc(id: number): void {
   bookmarkHereSent.delete(id)
   folderSearches.delete(id)
+  folderWatches.get(id)?.close()
+  folderWatches.delete(id)
 }
 
 /** Last "bookmarked here" each document was told, so a scroll sends only changes. */
@@ -151,13 +156,31 @@ export function registerLibraryIpc(): void {
     })
     return canceled || !filePaths[0] ? null : resolve(filePaths[0])
   })
-  ipcMain.handle('folder:list', async (_e, dir: unknown) => {
+  ipcMain.handle('folder:list', async (_e, dir: unknown, sort: unknown) => {
     if (typeof dir !== 'string') return []
     try {
-      return await listFolder(resolve(dir))
+      return await listFolder(resolve(dir), sort === 'date' ? 'date' : 'name')
     } catch {
       return null // gone or unreadable: the sidebar tells the reader
     }
+  })
+  // The folders on screen, the root first; none to stop. Replaces the ones before.
+  ipcMain.handle('folder:watch', (e, dirs: unknown, sort: unknown) => {
+    const doc = senderDoc(e)
+    if (!doc || !Array.isArray(dirs) || !dirs.every((dir) => typeof dir === 'string')) return false
+    let watch = folderWatches.get(doc.id)
+    if (!watch) {
+      watch = new FolderWatch((change) => doc.send('folder:changed', change))
+      folderWatches.set(doc.id, watch)
+    }
+    return watch.show(
+      dirs.map((dir) => resolve(dir)),
+      sort === 'date' ? 'date' : 'name'
+    )
+  })
+  // Back from another program, where the reader may have changed the folder.
+  app.on('browser-window-focus', (_e, win) => {
+    for (const [doc, owner] of docWindows) if (owner === win) folderWatches.get(doc.id)?.recheck()
   })
   ipcMain.handle('folder:search', (e, dir: unknown, query: unknown) => {
     if (typeof dir !== 'string' || typeof query !== 'string') return []
