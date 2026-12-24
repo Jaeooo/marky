@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { FolderEntry, FolderMatch } from '../../../shared/folder'
+import type { FolderMatch, FolderSort } from '../../../shared/folder'
+import { shortDates } from '../folder/folder-list'
+import { useFolderListing } from '../folder/useFolderListing'
 import TreeGuides, { treeIndent } from './TreeGuides'
 import { Button, TextInput } from './ui'
 
@@ -9,16 +11,24 @@ interface Props {
   currentPath: string | null
   /** Bumps when the reader asks for a refresh. */
   refresh: number
+  sort: FolderSort
+  /** Whether changes on disk are noticed; without that the reader needs a refresh button. */
+  onWatching: (watching: boolean) => void
   onOpen: (path: string) => void
 }
 
-// `null`: unreadable. Missing: not loaded yet.
-type Listing = Map<string, FolderEntry[] | null>
-
-export default function FileTree({ root, currentPath, refresh, onOpen }: Props): JSX.Element {
-  const { t } = useTranslation()
-  const [listing, setListing] = useState<Listing>(new Map())
-  const [open, setOpen] = useState<Set<string>>(new Set([root]))
+export default function FileTree({
+  root,
+  currentPath,
+  refresh,
+  sort,
+  onWatching,
+  onOpen
+}: Props): JSX.Element {
+  const { t, i18n } = useTranslation()
+  const list = useRef<HTMLUListElement>(null)
+  const { listing, open, toggle } = useFolderListing(root, sort, refresh, list, onWatching)
+  const date = shortDates(i18n.language)
   const [query, setQuery] = useState('')
   // `null` while a search is running.
   const [matches, setMatches] = useState<FolderMatch[] | null>([])
@@ -41,28 +51,6 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
     }
   }, [root, query, refresh])
 
-  const load = useCallback((dir: string) => {
-    void window.marky.listFolder(dir).then((entries) => {
-      setListing((current) => new Map(current).set(dir, entries))
-    })
-  }, [])
-
-  // A new folder or a refresh starts over from the top level and the folders still open.
-  useEffect(() => {
-    setListing(new Map())
-    setOpen((current) => (current.has(root) ? current : new Set([root])))
-  }, [root, refresh])
-  useEffect(() => {
-    for (const dir of open) if (!listing.has(dir)) load(dir)
-  }, [open, listing, load])
-
-  const toggle = (dir: string): void =>
-    setOpen((current) => {
-      const next = new Set(current)
-      if (!next.delete(dir)) next.add(dir)
-      return next
-    })
-
   // `chain`: whether each branch from depth 1 down goes on below, for the guide lines.
   const rows = (dir: string, depth: number, chain: boolean[]): JSX.Element[] => {
     const entries = listing.get(dir)
@@ -76,6 +64,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
     }
     return entries.flatMap((entry, index) => {
       const flags = depth === 0 ? [] : [...chain, index < entries.length - 1]
+      const dated = !entry.directory && entry.modified !== undefined
       return [
         <li key={entry.path}>
           <Button
@@ -84,12 +73,13 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
             aria-current={entry.path === currentPath ? 'location' : undefined}
             aria-expanded={entry.directory ? open.has(entry.path) : undefined}
             title={entry.path}
-            className="sidebar-row truncate"
+            className={`sidebar-row ${dated ? 'sidebar-row--dated' : 'truncate'}`}
             style={{ paddingLeft: treeIndent(depth) }}
           >
             <TreeGuides continues={flags} />
             {entry.directory ? (open.has(entry.path) ? '▾ ' : '▸ ') : ''}
-            {entry.name}
+            {dated ? <span className="min-w-0 flex-1 truncate">{entry.name}</span> : entry.name}
+            {dated && <span className="sidebar-date">{date(entry.modified!)}</span>}
           </Button>
         </li>,
         ...(entry.directory && open.has(entry.path) ? rows(entry.path, depth + 1, flags) : [])
@@ -109,7 +99,7 @@ export default function FileTree({ root, currentPath, refresh, onOpen }: Props):
           aria-label={t('viewer.searchFolder')}
         />
       </div>
-      <ul className="sidebar-list">
+      <ul ref={list} className="sidebar-list" style={{ overflowAnchor: 'none' }}>
         {!searching ? (
           rows(root, 0, [])
         ) : matches === null ? null : matches.length === 0 ? (

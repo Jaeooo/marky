@@ -15,6 +15,7 @@ export {
   OutlineIcon,
   PagesIcon,
   RefreshIcon,
+  SortIcon,
   ChevronLeftIcon,
   CloseIcon,
   ContinuousIcon,
