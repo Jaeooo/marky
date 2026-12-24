@@ -1,0 +1,45 @@
+/* Where a jump arrived: one soft glow over the line, in the tone of the ink (landing.ts). */
+.landing-mark {
+  --glow: rgb(var(--color-ink) / 0.13);
+  position: absolute;
+  z-index: 1;
+  box-sizing: content-box;
+  margin: -3px -5px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  background: var(--glow);
+  filter: blur(1.5px);
+  pointer-events: none;
+  animation: landing-glow 1.1s ease-in-out both;
+}
+
+.dark .landing-mark {
+  --glow: rgb(var(--color-ink) / 0.2);
+}
+
+/* A PDF page is white in the dark theme too, unless it is inverted. */
+.dark [data-pdf-page] > .landing-mark {
+  --glow: rgb(17 17 17 / 0.13);
+}
+
+.dark .pdf-invert [data-pdf-page] > .landing-mark {
+  --glow: rgb(var(--color-ink) / 0.2);
+}
+
+@keyframes landing-glow {
+  from,
+  to {
+    opacity: 0;
+  }
+  15%,
+  45% {
+    opacity: 1;
+  }
+}
+
+/* A still mark, which goes away after the same time. */
+@media (prefers-reduced-motion: reduce) {
+  .landing-mark {
+    animation-timing-function: step-end;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { destinationTop, linkAt, resolveDestination, type PdfLink } from '../pdf/links'
 import type { BoxOf } from '../pdf/crop'
+import { placeOfLink, type PagePlace } from '../landing/places'
 import { pageViewport } from '../pdf/viewport'
 import PdfLinkCard from './PdfLinkCard'
 
@@ -23,8 +24,8 @@ export default function PdfLinks({
   areaRef: RefObject<HTMLElement>
   /** The part of each page that shows. */
   boxOf?: BoxOf
-  /** `top`: how far down the page, from 0 to 1. */
-  onGo: (page: number, top: number) => void
+  /** `top` and `left`: where on the page, from 0 to 1; `from`: where the link is. */
+  onGo: (page: number, top: number, to: { left: number; from: PagePlace | null }) => void
 }): JSX.Element | null {
   const [card, setCard] = useState<{ link: PdfLink; at: DOMRect; area: DOMRect } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -99,12 +100,18 @@ export default function PdfLinks({
         return
       }
       const { dest } = over.link
+      const from = placeOfLink(over.element)
       void (async () => {
         const place = await resolveDestination(doc, dest)
         if (!place || !current) return
         const [page, box] = await Promise.all([doc.getPage(place.page), boxOf?.(place.page)])
         const viewport = pageViewport(page, 1, box)
-        if (current) goRef.current(place.page, destinationTop(place, viewport))
+        if (!current) return
+        const [x] = viewport.convertToViewportPoint(place.x, place.y ?? 0)
+        goRef.current(place.page, destinationTop(place, viewport), {
+          left: x / viewport.width,
+          from
+        })
       })().catch(() => undefined) // The document closed meanwhile.
     }
     const onOut = ({ relatedTarget }: PointerEvent): void => {

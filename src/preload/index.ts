@@ -32,6 +32,8 @@ export interface FilePayload {
   content: string
   baseUrl?: string
   position?: ReadingPosition
+  /** Back, forward or a bookmark led to the position; else it is where the file was left. */
+  arrived?: boolean
   hash?: string
 }
 
@@ -39,6 +41,7 @@ export interface PdfPayload {
   path: string
   data: Uint8Array
   position?: ReadingPosition
+  arrived?: boolean
   /** The one that opened this file earlier. */
   password?: string
 }

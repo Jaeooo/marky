@@ -80,6 +80,7 @@ export async function loadFile(
         path: filePath,
         data,
         position,
+        arrived: Boolean(target.position),
         password: pdfPasswords.get(filePath)
       })
       watchFile(doc, filePath)
@@ -134,6 +135,7 @@ export async function loadFile(
       content,
       baseUrl: pathToFileURL(filePath).href,
       position,
+      arrived: Boolean(target.position),
       // A new link targets its fragment; back/forward restores that visit's position.
       hash: target.position ? undefined : target.hash
     })

@@ -16,6 +16,10 @@ import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
 import { useReadingScroll } from './reading/useReadingScroll'
 import { useHighlights } from './highlights/useHighlights'
+import { linkNumber, placeOfArrival } from './landing/arrival'
+import { cancelLanding, markLanding } from './landing/landing'
+import { leaveBy } from './landing/left'
+import { placeOf } from './landing/places'
 import { linkAt } from './pdf/links'
 import type { ReadingPosition } from '../../shared/reading-position'
 import { EMPTY_NAVIGATION, type NavigationState } from '../../shared/navigation'
@@ -62,6 +66,7 @@ interface OpenFile {
   content: string
   baseUrl?: string
   position?: ReadingPosition
+  arrived?: boolean
   hash?: string
 }
 
@@ -69,6 +74,7 @@ interface OpenPdf {
   path: string
   data: Uint8Array
   position?: ReadingPosition
+  arrived?: boolean
   password?: string
 }
 
@@ -476,18 +482,22 @@ export default function App(): JSX.Element {
   const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), [])
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
-  const pdfNavRef = useRef<{ pages: Map<string, number>; go: (page: number) => void } | null>(null)
-  const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: (page: number) => void) => {
-    pdfNavRef.current = { pages: new Map(items.map((item) => [item.id, item.page])), go }
+  type GoInPdf = (page: number, title?: string) => void
+  const pdfNavRef = useRef<{ items: Map<string, PdfOutlineItem>; go: GoInPdf } | null>(null)
+  const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: GoInPdf) => {
+    pdfNavRef.current = { items: new Map(items.map((item) => [item.id, item])), go }
     setHeadings(items.map(({ id, text, level }) => ({ id, text, level })))
   }, [])
   const scrollToHeading = useCallback((id: string) => {
-    const page = pdfNavRef.current?.pages.get(id)
-    if (page) {
-      pdfNavRef.current?.go(page)
+    const item = pdfNavRef.current?.items.get(id)
+    if (item) {
+      pdfNavRef.current?.go(item.page, item.text)
       return
     }
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const heading = document.getElementById(id)
+    if (!heading || !scrollRef.current) return
+    heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    markLanding(scrollRef.current, () => placeOf(heading))
   }, [])
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -618,6 +628,15 @@ export default function App(): JSX.Element {
     zoom,
     onChange: saveReadingScroll
   })
+  // Opened by a link to a place in it, or by back, forward or a bookmark: that line glows.
+  useEffect(() => {
+    if (file && scrollRef.current && (file.hash || file.arrived)) {
+      const scroller = scrollRef.current
+      markLanding(scroller, () => placeOfArrival(scroller, file))
+    }
+    return cancelLanding
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each opening, not each save
+  }, [file?.position])
   const activeHeadingId = useActiveHeading({
     articleRef,
     scrollRef,
@@ -779,12 +798,11 @@ export default function App(): JSX.Element {
     event.preventDefault()
     // Save before dispatch so a click immediately after scrolling/zooming captures this visit.
     const scroller = scrollRef.current
-    if (scroller)
-      window.marky.saveReadingPosition(file.path, {
-        zoom,
-        scrollTop: scroller.scrollTop,
-        scrollLeft: scroller.scrollLeft
-      })
+    if (scroller) {
+      const position = { zoom, scrollTop: scroller.scrollTop, scrollLeft: scroller.scrollLeft }
+      window.marky.saveReadingPosition(file.path, position)
+      leaveBy(file.path, position, linkNumber(articleRef.current, anchor))
+    }
     void window.marky.openDocumentLink(anchor.getAttribute('href') ?? '')
   }
 
@@ -930,6 +948,7 @@ export default function App(): JSX.Element {
                   data={pdf.data}
                   path={pdf.path}
                   initialPosition={pdf.position}
+                  arrived={pdf.arrived}
                   goTo={pdfGoTo}
                   pagesSlot={pagesSlot}
                   savedPassword={pdf.password}
