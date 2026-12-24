@@ -11,6 +11,8 @@ export interface PdfOutlineItem {
   at?: PagePoint
   /** Made from the PDF's text (guess-outline.ts), not from its bookmarks. */
   guessed?: boolean
+  /** The file shows this entry folded: a negative count of the entries under it. */
+  folded?: boolean
 }
 
 const MAX_ITEMS = 2000
@@ -28,7 +30,13 @@ export async function loadPdfOutline(
       if (items.length >= MAX_ITEMS) return
       const page = await pageOf(doc, node.dest)
       if (page !== null)
-        items.push({ id: `pdf-outline-${items.length}`, text: node.title, level, page })
+        items.push({
+          id: `pdf-outline-${items.length}`,
+          text: node.title,
+          level,
+          page,
+          folded: Number(node.count) < 0
+        })
       await walk(node.items, level + 1)
     }
   }

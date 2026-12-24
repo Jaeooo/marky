@@ -164,6 +164,19 @@
     top: 50%;
   }
 
+  /* The fold mark of an outline entry: a larger target than its glyph, at the glyph's place. */
+  .tree-fold {
+    @apply -my-1 -ml-1 inline-block rounded-control py-1 pl-1 hover:bg-ink/10;
+    white-space: pre;
+  }
+
+  /* An outline can have thousands of rows: lay out and paint only those in view. */
+  .outline-item {
+    content-visibility: auto;
+    contain-intrinsic-height: 1.75rem;
+    overflow-clip-margin: 2px;
+  }
+
   /* Doubled with .ui-button so the left-aligned block wins over its centered inline-flex. */
   .ui-button.sidebar-row {
     @apply relative block w-full rounded-none py-1 text-left;

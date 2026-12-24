@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Highlight as SavedHighlight } from '../../../shared/highlight'
 import BookmarkList from './BookmarkList'
 import HighlightList from './HighlightList'
-import TreeGuides, { outlineGuides, treeIndent } from './TreeGuides'
+import OutlineList from './OutlineList'
 import FileTree from './FileTree'
 import ResizeEdge from './ResizeEdge'
 import {
   BookmarkIcon,
-  Button,
   CloseIcon,
   FolderIcon,
   HighlightIcon,
@@ -25,6 +24,8 @@ export interface Heading {
   level: number
   /** Told from the look of a PDF's text, so it may be wrong. */
   guessed?: boolean
+  /** The file itself shows this entry folded (PDF). */
+  folded?: boolean
 }
 
 export type SidebarTab = 'files' | 'outline' | 'pages' | 'highlights' | 'bookmarks'
@@ -164,30 +165,7 @@ export default function Sidebar({
   const [refresh, setRefresh] = useState(0)
   const tabs = sidebarTabs(folder, headings, highlights, pdf)
   const current = shownTab(tabs, tab, headings)
-  const guides = outlineGuides(headings.map((h) => h.level))
-  const minLevel = Math.min(...headings.map((h) => h.level))
   const navRef = useRef<HTMLElement>(null)
-  const listRef = useRef<HTMLUListElement>(null)
-  const activeRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    const list = listRef.current
-    const item = activeRef.current
-    if (!list || !item) return
-    const reveal = (): void => {
-      const viewport = list.getBoundingClientRect()
-      const bounds = item.getBoundingClientRect()
-      // Scroll only the TOC; scrollIntoView could also move the document or window.
-      if (bounds.top < viewport.top + 4) list.scrollTop += bounds.top - viewport.top - 4
-      else if (bounds.bottom > viewport.bottom - 4) {
-        list.scrollTop += bounds.bottom - viewport.bottom + 4
-      }
-    }
-    reveal()
-    const resize = new ResizeObserver(reveal)
-    resize.observe(list)
-    return () => resize.disconnect()
-  }, [activeHeadingId, headings])
 
   // From the sidebar's own left edge: on Windows the icon rail sits before it.
   const resizeTo = (x: number): void => {
@@ -297,23 +275,13 @@ export default function Sidebar({
       ) : current === 'highlights' ? (
         <HighlightList highlights={highlights} onSelect={onHighlight} />
       ) : (
-        <ul ref={listRef} className="sidebar-list">
-          {headings.map((h, i) => (
-            <li key={`${h.id}-${i}`}>
-              <Button
-                ref={h.id === activeHeadingId ? activeRef : undefined}
-                size="none"
-                onClick={() => onSelect(h.id)}
-                aria-current={h.id === activeHeadingId ? 'location' : undefined}
-                className="sidebar-row truncate"
-                style={{ paddingLeft: treeIndent(h.level - minLevel) }}
-              >
-                <TreeGuides continues={guides[i]} />
-                {h.text || t('viewer.untitledHeading')}
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <OutlineList
+          key={currentPath}
+          headings={headings}
+          path={currentPath}
+          activeHeadingId={activeHeadingId}
+          onSelect={onSelect}
+        />
       )}
 
       <ResizeEdge side="left" onDrag={resizeTo} />

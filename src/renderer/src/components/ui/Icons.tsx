@@ -301,6 +301,22 @@ export function OutlineIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function FoldAllIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="m4.5 2.5 3.5 3.5 3.5-3.5M4.5 13.5 8 10l3.5 3.5" {...stroke} />
+    </svg>
+  )
+}
+
+export function UnfoldAllIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path d="M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5l3.5-3.5" {...stroke} />
+    </svg>
+  )
+}
+
 /** `filled`: the spot is bookmarked. */
 export function HighlightIcon(props: IconProps): JSX.Element {
   return (

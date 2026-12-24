@@ -16,6 +16,8 @@ export {
   HighlightIcon,
   ListIcon,
   OutlineIcon,
+  FoldAllIcon,
+  UnfoldAllIcon,
   PagesIcon,
   RefreshIcon,
   ChevronLeftIcon,
