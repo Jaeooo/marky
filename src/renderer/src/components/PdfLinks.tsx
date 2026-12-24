@@ -3,6 +3,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { destinationTop, linkAt, resolveDestination, type PdfLink } from '../pdf/links'
 import { captionFinder, type PlacedReference } from '../pdf/captions'
 import type { BoxOf } from '../pdf/crop'
+import { commentAt } from '../pdf/comment-marks'
 import { referenceAt, underline } from '../pdf/reference-at'
 import { pageViewport } from '../pdf/viewport'
 import PdfLinkCard from './PdfLinkCard'
@@ -88,7 +89,8 @@ export default function PdfLinks({
     let last: PointerEvent | undefined
     const overAt = ({ target, clientX: x, clientY: y }: PointerEvent): Over | undefined => {
       const real = linkAt(target, x, y)
-      const text = real ? undefined : referenceAt(target, x, y)
+      // A comment on the words comes first: PdfComments.tsx shows it.
+      const text = real || commentAt(target, x, y) ? undefined : referenceAt(target, x, y)
       const reference = text?.reference
       const link = reference && captions.known(reference)
       if (reference !== wanted) {

@@ -82,6 +82,39 @@
   text-decoration: underline 1px rgb(var(--color-focus));
 }
 
+/* See pdf/comment-marks.ts. Only a note, which has its own picture, takes the mouse. */
+.pdf-comments {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.pdf-comment {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.pdf-comment-note {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pdf-comment svg {
+  width: 100%;
+  height: 100%;
+  stroke: rgb(0 0 0 / 0.65);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pdf-comment:focus-visible,
+.pdf-comment[data-shown] {
+  outline: 2px solid rgb(var(--color-focus));
+  outline-offset: 2px;
+}
+
 /* See pdf/steady-selection.ts. Under the text, over the rest of the page. */
 .pdf-text-layer .pdf-selection-sheet {
   position: absolute;

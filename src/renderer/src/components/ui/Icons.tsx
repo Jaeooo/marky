@@ -326,6 +326,17 @@ export function HighlightIcon(props: IconProps): JSX.Element {
   )
 }
 
+export function CommentIcon(props: IconProps): JSX.Element {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M3.5 2.5h9A1.5 1.5 0 0 1 14 4v6a1.5 1.5 0 0 1-1.5 1.5H8L5 14v-2.5H3.5A1.5 1.5 0 0 1 2 10V4a1.5 1.5 0 0 1 1.5-1.5zM5 5.8h6M5 8.3h3.5"
+        {...stroke}
+      />
+    </svg>
+  )
+}
+
 export function BookmarkIcon({ filled, ...props }: IconProps & { filled?: boolean }): JSX.Element {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>

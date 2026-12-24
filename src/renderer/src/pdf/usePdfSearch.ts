@@ -8,6 +8,7 @@ import {
   type RefObject
 } from 'react'
 import type { PDFDocumentProxy, TextLayer } from 'pdfjs-dist'
+import { pageName } from '../../../shared/page-labels'
 import type { DocumentSearchController } from '../search/search-controller'
 import { useSearchOptions } from '../search/search-options'
 import { useScrollMarks } from '../search/useScrollMarks'
@@ -38,6 +39,8 @@ export type PagePlace = (page: number) => { top: number; height: number; box?: P
 
 interface Options {
   doc: PDFDocumentProxy | null
+  /** The PDF's own names for its pages, if it has any. */
+  labels: string[] | null
   data: Uint8Array
   page: number
   /** Every page whose text layer is on screen. */
@@ -53,6 +56,7 @@ interface Options {
 
 export function usePdfSearch({
   doc,
+  labels,
   data,
   page,
   rendered,
@@ -125,7 +129,19 @@ export function usePdfSearch({
   const move = useCallback((direction: 1 | -1) => engine?.move(direction), [engine])
   const goTo = useCallback((index: number) => engine?.goTo(index), [engine])
   const { matches } = snapshot
-  const listMatches = useCallback(() => matches, [matches])
+  const named = useMemo(
+    () =>
+      matches &&
+      labels && {
+        ...matches,
+        groups: matches.groups.map((group) => ({
+          ...group,
+          pageLabel: group.page ? pageName(labels, group.page) : undefined
+        }))
+      },
+    [matches, labels]
+  )
+  const listMatches = useCallback(() => named ?? matches, [named, matches])
 
   useEffect(() => {
     if (!engine) return

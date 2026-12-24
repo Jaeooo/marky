@@ -139,6 +139,7 @@
     "fitPage": "Fit to page",
     "cropPdf": "Cut off the margins",
     "pdfLink": "Link to a place in this PDF",
+    "pdfComment": "Comment: {{text}}",
     "invertPdf": "Dark pages (dark theme)",
     "continuous": "Continuous scroll",
     "goToPage": "Go to page",
@@ -150,6 +151,7 @@
       "open": "Open"
     },
     "sidebarPages": "Pages",
+    "sidebarComments": "Comments",
     "sidebarHighlights": "Highlights"
   },
   "navigation": {

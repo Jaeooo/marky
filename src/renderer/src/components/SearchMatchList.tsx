@@ -74,7 +74,9 @@ export default function SearchMatchList({
         {visibleRows(matches.groups, tops, scrollTop, scrollTop + window.innerHeight / 2).map(
           ({ group: at, from, to }) => {
             const group = matches.groups[at]
-            const title = group.page ? t('agent.page', { page: group.page }) : group.heading
+            const title = group.page
+              ? t('agent.page', { page: group.pageLabel ?? group.page })
+              : group.heading
             return (
               <div
                 key={group.first}

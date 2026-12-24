@@ -24,6 +24,7 @@ import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import { guessPdfOutline, topOnPage } from '../pdf/guess-outline'
 import type { PagePoint } from '../pdf/heading-guess'
 import type { DocumentSearchController } from '../search/search-controller'
+import PdfComments from './PdfComments'
 import PdfLinks from './PdfLinks'
 import PdfPageRoom, { NAME_ROOM } from './PdfPageRoom'
 import PdfPassword from './PdfPassword'
@@ -92,6 +93,9 @@ interface Props {
   goTo: ReadingPosition | null
   /** Where the sidebar wants the list of pages; none while it shows something else. */
   pagesSlot: HTMLElement | null
+  /** The same for the list of comments, and whether the PDF has any. */
+  commentsSlot: HTMLElement | null
+  onComments: (found: boolean) => void
   /** What opened this protected file earlier. */
   savedPassword?: string
   suspended: boolean
@@ -120,6 +124,8 @@ export default function PdfView({
   initialPosition,
   goTo,
   pagesSlot,
+  commentsSlot,
+  onComments,
   savedPassword,
   suspended,
   onSearchChange,
@@ -330,6 +336,7 @@ export default function PdfView({
   }, [continuous, layers, isDrawn, drawn, zoom])
   const search = usePdfSearch({
     doc,
+    labels,
     data,
     page: pageNum,
     rendered: searchRendered,
@@ -621,6 +628,16 @@ export default function PdfView({
   return (
     <div className={`relative flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
       {doc && <PdfLinks doc={doc} areaRef={scrollRef} boxOf={boxOf} onGo={jumpTo} />}
+      <PdfComments
+        doc={doc}
+        labels={labels}
+        ready={searchRendered.length > 0}
+        areaRef={scrollRef}
+        boxOf={boxOf}
+        slot={commentsSlot}
+        onFound={onComments}
+        onGo={jumpTo}
+      />
       {doc &&
         pagesSlot &&
         createPortal(

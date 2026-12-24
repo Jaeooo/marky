@@ -22,6 +22,7 @@ export {
   RefreshIcon,
   ChevronLeftIcon,
   CloseIcon,
+  CommentIcon,
   ContinuousIcon,
   FitPageIcon,
   FitWidthIcon,

@@ -1,6 +1,8 @@
 /** The matches that share one place: a page of a PDF, or the text below one heading. */
 export interface MatchGroup {
   page?: number
+  /** The PDF's own name for the page. */
+  pageLabel?: string
   heading?: string
   /** Index of the first match in the document. */
   first: number

@@ -1,5 +1,6 @@
 import type { PDFPageProxy, TextLayer } from 'pdfjs-dist'
 import { inReadingOrder } from '../../../shared/reading-order'
+import { addPdfComments } from './comment-marks'
 import { addPdfLinks } from './links'
 import { pageViewport, type PageBox } from './viewport'
 
@@ -85,6 +86,7 @@ export function renderPdfPage(
   })()
   // Not waited for: a page without its links is still a page.
   void addPdfLinks(page, viewport, container, () => !cancelled).catch(() => undefined)
+  void addPdfComments(page, viewport, container, () => !cancelled).catch(() => undefined)
   return {
     promise: Promise.all([canvasTask.promise, textPromise]).then(() =>
       cancelled ? undefined : textLayer
