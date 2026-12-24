@@ -10,6 +10,7 @@ import {
   BookmarkIcon,
   Button,
   CloseIcon,
+  CommentIcon,
   FolderIcon,
   HighlightIcon,
   IconButton,
@@ -25,7 +26,7 @@ export interface Heading {
   level: number
 }
 
-export type SidebarTab = 'files' | 'outline' | 'pages' | 'highlights' | 'bookmarks'
+export type SidebarTab = 'files' | 'outline' | 'pages' | 'highlights' | 'bookmarks' | 'comments'
 
 interface Props {
   headings: Heading[]
@@ -35,6 +36,9 @@ interface Props {
   /** A PDF is open: the Pages tab is a place for its list, which PdfView draws. */
   pdf: boolean
   onPagesSlot: (slot: HTMLElement | null) => void
+  /** The open PDF has comments; PdfView draws their list too. */
+  comments: boolean
+  onCommentsSlot: (slot: HTMLElement | null) => void
   /** Folder open in the Files tab, if any. */
   folder: string | null
   currentPath: string | null
@@ -60,14 +64,17 @@ export function sidebarTabs(
   folder: string | null,
   headings: Heading[],
   highlights: SavedHighlight[],
-  pdf: boolean
+  pdf: boolean,
+  comments: boolean
 ): SidebarTab[] {
   return [
     ...(folder !== null ? (['files'] as const) : []),
     ...(headings.length > 0 ? (['outline'] as const) : []),
     ...(pdf ? (['pages'] as const) : []),
     ...(highlights.length > 0 ? (['highlights'] as const) : []),
-    'bookmarks'
+    'bookmarks',
+    // Last: they are found some time after the PDF opens, and no other tab may move then.
+    ...(comments ? (['comments'] as const) : [])
   ]
 }
 
@@ -76,13 +83,15 @@ const TAB_LABEL_KEYS: Record<SidebarTab, string> = {
   outline: 'viewer.sidebarOutline',
   pages: 'viewer.sidebarPages',
   highlights: 'viewer.sidebarHighlights',
-  bookmarks: 'viewer.sidebarBookmarks'
+  bookmarks: 'viewer.sidebarBookmarks',
+  comments: 'viewer.sidebarComments'
 }
 
 function TabIcon({ tab }: { tab: SidebarTab }): JSX.Element {
   if (tab === 'files') return <FolderIcon />
   if (tab === 'outline') return <OutlineIcon />
   if (tab === 'pages') return <PagesIcon />
+  if (tab === 'comments') return <CommentIcon />
   return tab === 'highlights' ? <HighlightIcon /> : <BookmarkIcon />
 }
 
@@ -136,6 +145,8 @@ export default function Sidebar({
   onHighlight,
   pdf,
   onPagesSlot,
+  comments,
+  onCommentsSlot,
   folder,
   currentPath,
   tab,
@@ -151,7 +162,7 @@ export default function Sidebar({
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const [refresh, setRefresh] = useState(0)
-  const tabs = sidebarTabs(folder, headings, highlights, pdf)
+  const tabs = sidebarTabs(folder, headings, highlights, pdf, comments)
   const current = tabs.includes(tab) ? tab : tabs[0]
   const guides = outlineGuides(headings.map((h) => h.level))
   const minLevel = Math.min(...headings.map((h) => h.level))
@@ -275,6 +286,8 @@ export default function Sidebar({
         <BookmarkList />
       ) : current === 'pages' ? (
         <div key="pages" ref={onPagesSlot} className="sidebar-list" />
+      ) : current === 'comments' ? (
+        <div key="comments" ref={onCommentsSlot} className="sidebar-list" />
       ) : current === 'highlights' ? (
         <HighlightList highlights={highlights} onSelect={onHighlight} />
       ) : (

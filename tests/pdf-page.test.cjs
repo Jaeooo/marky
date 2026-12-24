@@ -101,7 +101,11 @@ function setup({ ratio = 2, rotation = 0, contentPromise } = {}) {
   }
   const { renderPdfPage } = loadTs(
     resolve('src/renderer/src/pdf/render-page.ts'),
-    { 'pdfjs-dist': pdfjs, './links': { addPdfLinks: async () => {} } },
+    {
+      'pdfjs-dist': pdfjs,
+      './links': { addPdfLinks: async () => {} },
+      './comment-marks': { addPdfComments: async () => {} }
+    },
     { document, window: { devicePixelRatio: ratio } }
   )
   return { calls, canvas, container, page, renderPdfPage }

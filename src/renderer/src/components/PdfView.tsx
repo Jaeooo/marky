@@ -13,6 +13,7 @@ import { cropper } from '../pdf/crop'
 import { wheelTurner } from '../pdf/wheel-turn'
 import { loadPdfOutline, type PdfOutlineItem } from '../pdf/outline'
 import type { DocumentSearchController } from '../search/search-controller'
+import PdfComments from './PdfComments'
 import PdfLinks from './PdfLinks'
 import PdfPassword from './PdfPassword'
 import PdfThumbnails from './PdfThumbnails'
@@ -80,6 +81,9 @@ interface Props {
   goTo: ReadingPosition | null
   /** Where the sidebar wants the list of pages; none while it shows something else. */
   pagesSlot: HTMLElement | null
+  /** The same for the list of comments, and whether the PDF has any. */
+  commentsSlot: HTMLElement | null
+  onComments: (found: boolean) => void
   /** What opened this protected file earlier. */
   savedPassword?: string
   suspended: boolean
@@ -108,6 +112,8 @@ export default function PdfView({
   initialPosition,
   goTo,
   pagesSlot,
+  commentsSlot,
+  onComments,
   savedPassword,
   suspended,
   onSearchChange,
@@ -557,6 +563,15 @@ export default function PdfView({
   return (
     <div className={`relative flex h-full flex-col ${invert ? 'pdf-invert' : ''}`}>
       {doc && <PdfLinks doc={doc} areaRef={scrollRef} boxOf={boxOf} onGo={jumpTo} />}
+      <PdfComments
+        doc={doc}
+        ready={searchRendered.length > 0}
+        areaRef={scrollRef}
+        boxOf={boxOf}
+        slot={commentsSlot}
+        onFound={onComments}
+        onGo={jumpTo}
+      />
       {doc &&
         pagesSlot &&
         createPortal(

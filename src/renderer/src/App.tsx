@@ -140,6 +140,8 @@ export default function App(): JSX.Element {
   const [pdf, setPdf] = useState<OpenPdf | null>(null)
   // The sidebar's Pages tab, while it shows; PdfView draws the list into it.
   const [pagesSlot, setPagesSlot] = useState<HTMLElement | null>(null)
+  const [commentsSlot, setCommentsSlot] = useState<HTMLElement | null>(null)
+  const [pdfComments, setPdfComments] = useState(false)
   const [pdfGoTo, setPdfGoTo] = useState<ReadingPosition | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
   // HTML pages, office files and e-books keep a reading position (main follows their
@@ -587,7 +589,7 @@ export default function App(): JSX.Element {
   const stopPickingRegion = useCallback(() => setPickingRegion(false), [])
   useEffect(() => stopPickingRegion, [pdf?.path, stopPickingRegion])
   const goToPdfPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
-  const railTabs = sidebarTabs(folder, headings, highlights.list, pdf !== null)
+  const railTabs = sidebarTabs(folder, headings, highlights.list, pdf !== null, pdfComments)
   const railTab = railTabs.includes(sidebarTab) ? sidebarTab : railTabs[0]
   const selectRailTab = (tab: SidebarTab): void => {
     if (showSidebar && tab === railTab) setSidebarOpen(false)
@@ -832,6 +834,8 @@ export default function App(): JSX.Element {
                 onHighlight={highlights.jumpTo}
                 pdf={pdf !== null}
                 onPagesSlot={setPagesSlot}
+                comments={pdfComments}
+                onCommentsSlot={setCommentsSlot}
                 folder={folder}
                 currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
                 tab={sidebarTab}
@@ -932,6 +936,8 @@ export default function App(): JSX.Element {
                   initialPosition={pdf.position}
                   goTo={pdfGoTo}
                   pagesSlot={pagesSlot}
+                  commentsSlot={commentsSlot}
+                  onComments={setPdfComments}
                   savedPassword={pdf.password}
                   zoom={zoom}
                   spread={pdfSpread}
