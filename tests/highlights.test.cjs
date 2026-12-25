@@ -114,3 +114,16 @@ test('of overlapping colors the shorter mark shows whole and the other one aroun
   assert.deepEqual(parts(mark(0, 4), mark(2, 9)), [[[0, 4]], [[2, 9]]])
   assert.deepEqual(parts(mark(0, 4, 'blue', 1), mark(0, 4, 'pink', 2)), [[[0, 4]], []])
 })
+
+test('a highlight over a selection leaves out the white space at its ends', () => {
+  const { highlightOver } = loadTs(resolve('src/renderer/src/highlights/marks.ts'))
+  const index = { content: 'one\n two words \nthree', nodes: [], starts: [] }
+  assert.deepEqual(plain(highlightOver(index, 3, 16)), {
+    text: 'two words',
+    prefix: 'one\n ',
+    suffix: ' \nthree',
+    start: 5
+  })
+  assert.equal(highlightOver(index, 3, 5), null)
+  assert.equal(highlightOver(index, -1, 5), null)
+})

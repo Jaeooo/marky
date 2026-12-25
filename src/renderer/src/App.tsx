@@ -19,6 +19,7 @@ import type { PdfOutlineItem } from './pdf/outline'
 import type { PagePoint } from './pdf/heading-guess'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
+import { usePage } from './html/usePage'
 import { installHandPan } from './reading/hand-pan'
 import { scrollEnd, useReadingScroll } from './reading/useReadingScroll'
 import { useTextCover } from './covers/useCover'
@@ -176,6 +177,7 @@ export default function App(): JSX.Element {
   // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
   const htmlPage =
     html !== null && /\.(html?|docx|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i.test(html.path)
+  const page = usePage(htmlPage ? html.path : null, html?.url ?? null)
   const [theme, setTheme] = useState<ThemeState>({
     dark: false,
     mode: 'system',
@@ -519,6 +521,10 @@ export default function App(): JSX.Element {
 
   const toggleTheme = useCallback(() => void window.marky.toggleTheme(), [])
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
+  // `html`: opened again, the same page stays as it is and does not report a second time.
+  useEffect(() => {
+    if (html && page.ready) setHeadings(page.ready.headings)
+  }, [html, page.ready])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
   type GoInPdf = (page: number, at?: PagePoint, title?: string) => void
   const pdfNavRef = useRef<{ items: Map<string, PdfOutlineItem>; go: GoInPdf } | null>(null)
@@ -527,6 +533,7 @@ export default function App(): JSX.Element {
     setHeadings(items.map(({ page: _, at: __, ...heading }) => heading))
   }, [])
   const scrollToHeading = useCallback((id: string) => {
+    if (id.startsWith('page-heading-')) return void window.marky.callPage('goTo', id)
     const item = pdfNavRef.current?.items.get(id)
     if (item) {
       pdfNavRef.current?.go(item.page, item.at, item.text)
@@ -566,8 +573,10 @@ export default function App(): JSX.Element {
   const highlights = useHighlights({
     containerRef: scrollRef,
     articleRef,
-    path: pdf?.path ?? file?.path ?? null,
+    path: pdf?.path ?? file?.path ?? (htmlPage ? html.path : null),
     pdf: pdf !== null,
+    page: htmlPage,
+    pageReady: page.ready,
     goToPage: goToHighlightPage
   })
 
@@ -712,8 +721,9 @@ export default function App(): JSX.Element {
     suspended: settingsOpen
   })
   useTextCover(articleRef, file)
+  const currentHeadingId = htmlPage ? page.headingId : activeHeadingId
   const bookmarkLabelRef = useRef('')
-  bookmarkLabelRef.current = headings.find((h) => h.id === activeHeadingId)?.text ?? ''
+  bookmarkLabelRef.current = headings.find((h) => h.id === currentHeadingId)?.text ?? ''
   const currentSection = useCallback(() => bookmarkLabelRef.current, [])
   // Ctrl+D, the toolbar button and the context menu: bookmark this spot, or un-bookmark it.
   const toggleBookmarkHere = useCallback(
@@ -780,7 +790,7 @@ export default function App(): JSX.Element {
   useEffect(() => {
     const state = {
       zoom,
-      hasHeadings: Boolean((file || pdf) && headings.length),
+      hasHeadings: Boolean((file || pdf || htmlPage) && headings.length),
       hasFolder: folder !== null,
       sidebarOpen: showSidebar && !focus.on,
       settingsOpen,
@@ -803,7 +813,18 @@ export default function App(): JSX.Element {
       cancelAnimationFrame(frame)
       clearTimeout(timer)
     }
-  }, [zoom, file, pdf, headings.length, folder, showSidebar, focus.on, settingsOpen, pdfSpread])
+  }, [
+    zoom,
+    file,
+    pdf,
+    htmlPage,
+    headings.length,
+    folder,
+    showSidebar,
+    focus.on,
+    settingsOpen,
+    pdfSpread
+  ])
 
   useEffect(() => {
     const offSelectAll = window.marky.onDocumentSelectAll(() => {
@@ -941,7 +962,7 @@ export default function App(): JSX.Element {
                 onTabChange={setSidebarTab}
                 onPickFolder={() => void chooseFolder()}
                 onCloseFolder={closeFolder}
-                activeHeadingId={activeHeadingId}
+                activeHeadingId={currentHeadingId}
                 onSelect={scrollToHeading}
                 onToggle={toggleSidebar}
                 isMac={isMac}
@@ -1095,6 +1116,7 @@ export default function App(): JSX.Element {
                   zoom={zoom}
                   suspended={settingsOpen}
                   onSearchChange={handleEmbeddedSearchChange}
+                  menuState={highlights.pageMenuState}
                 />
               ) : file ? (
                 <MarkdownView

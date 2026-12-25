@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useHtmlSearch } from '../html/useHtmlSearch'
+import type { HighlightMenuState } from '../../../shared/context-menu'
 import type { DocumentSearchController } from '../search/search-controller'
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
   zoom: number
   suspended: boolean
   onSearchChange: (path: string, search: DocumentSearchController) => void
+  /** What the highlight items of the menu do at a point of the page, in its own pixels. */
+  menuState: (x: number, y: number, selection: string) => Promise<HighlightMenuState>
 }
 
 /**
@@ -31,7 +34,8 @@ export default function HtmlView({
   path,
   zoom,
   suspended,
-  onSearchChange
+  onSearchChange,
+  menuState
 }: Props): JSX.Element {
   const ref = useRef<Electron.WebviewTag | null>(null)
   const zoomRef = useRef(zoom)
@@ -62,6 +66,22 @@ export default function HtmlView({
       el.removeEventListener('dom-ready', onReady)
     }
   }, [url])
+
+  useEffect(
+    () =>
+      window.marky.onPageContextMenu(async ({ x, y, selectionText, href }) => {
+        const box = ref.current?.getBoundingClientRect()
+        if (!box) return
+        const highlight = await menuState((x - box.x) / zoom, (y - box.y) / zoom, selectionText)
+        window.marky.showContextMenu({
+          type: 'document',
+          selectionText,
+          href: href || undefined,
+          highlight
+        })
+      }),
+    [menuState, zoom]
+  )
 
   return <webview key={url} ref={ref} className="h-full w-full bg-white" />
 }

@@ -1,10 +1,31 @@
-import { resolve } from 'path'
+import { build } from 'esbuild'
+import { dirname, resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
+/** `import text from './file?script'`: that file and all it imports, as one script to run elsewhere. */
+const scriptText = {
+  name: 'muni-script-text',
+  enforce: 'pre' as const,
+  resolveId: (source: string, importer?: string) =>
+    source.endsWith('?script') && importer ? resolve(dirname(importer), source) : null,
+  async load(id: string) {
+    if (!id.endsWith('?script')) return null
+    const { outputFiles } = await build({
+      entryPoints: [id.replace(/\?script$/, '.ts')],
+      bundle: true,
+      write: false,
+      minify: true,
+      format: 'iife',
+      target: 'chrome130'
+    })
+    return `export default ${JSON.stringify(outputFiles[0].text)}`
+  }
+}
+
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    plugins: [externalizeDepsPlugin(), scriptText],
     build: {
       rollupOptions: {
         input: {

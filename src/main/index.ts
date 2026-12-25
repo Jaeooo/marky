@@ -73,7 +73,7 @@ import {
   TABBED,
   watchers
 } from './docs'
-import { followGuestScroll, forgetGuest, pageOf } from './html-pages'
+import { followGuestScroll, forgetGuest, pageOf, registerPageIpc } from './html-pages'
 import {
   bookmarkHere,
   forgetDoc,
@@ -383,7 +383,7 @@ function showDocumentContextMenu(
     path,
     t,
     defaultZoom: settings.defaultZoom,
-    view: { ...view, hasHeadings: !PDF_EXT.test(path) && !HTML_EXT.test(path) && view.hasHeadings },
+    view: { ...view, hasHeadings: !PDF_EXT.test(path) && view.hasHeadings },
     selectionText,
     pdf: pdf && PDF_EXT.test(path) ? { ...pdf, labels: pdfPageLabels.get(path) } : undefined,
     cleanCopy: cleanText ? { text: cleanText, first: settings.pdfCleanCopy } : undefined,
@@ -392,7 +392,7 @@ function showDocumentContextMenu(
       else doc.send('document:select-all')
     },
     link: documentLink(doc, path, href, guest),
-    highlight: highlight && !HTML_EXT.test(path) ? highlight : undefined,
+    highlight: !HTML_EXT.test(path) || PAGE_EXT.test(path) ? highlight : undefined,
     folds,
     table,
     output:
@@ -609,7 +609,15 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
     guest.on('context-menu', (_e, params) => {
       const path = openDocs.get(id)
       if (!path || !HTML_EXT.test(path)) return
-      showDocumentContextMenu(doc, params.selectionText, params.linkURL, guest)
+      // The app looks for a highlight there first, then asks for the menu.
+      if (PAGE_EXT.test(path))
+        doc.send('page:context-menu', {
+          x: params.x,
+          y: params.y,
+          selectionText: params.selectionText,
+          href: params.linkURL
+        })
+      else showDocumentContextMenu(doc, params.selectionText, params.linkURL, guest)
     })
   })
 }
@@ -1032,7 +1040,7 @@ app.whenReady().then(() => {
         doc,
         request.selectionText,
         request.href,
-        undefined,
+        pageOf(doc),
         request.pdfSpread === undefined
           ? undefined
           : {
@@ -1065,6 +1073,7 @@ app.whenReady().then(() => {
   ipcMain.handle('picture:copy', (e, png: unknown) => Boolean(senderDoc(e)) && copyPicture(png))
 
   registerLibraryIpc()
+  registerPageIpc()
   registerDocumentInfo()
   registerSettingsIpc()
   registerFocusIpc((win) => {

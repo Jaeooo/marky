@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { dirname, join, posix } from 'path'
 import type JSZip from 'jszip'
-import { htmlText } from './html-text'
+import { decodeEntities, htmlText } from './html-text'
 
 /** Office and e-book files, converted to a static HTML page for the sandboxed HTML viewer. */
 export const CONVERT_EXTENSIONS = ['docx', 'xlsx', 'xls', 'xlsm', 'ods', 'csv', 'tsv', 'epub']
@@ -23,6 +23,9 @@ section.chapter + section.chapter { margin-top: 48px; }
 @media print { :root { color-scheme: light; } body, body.wide { max-width: none; padding: 0; } }
 `
 
+/** White space after each block, so that words of two paragraphs or cells stay apart in a highlight. */
+const spaced = (html: string): string => html.replace(/<\/(?:p|h[1-6]|li|t[dhr])>/g, '$&\n')
+
 function page(title: string, body: string, head = '', wide = false): string {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${head}<style>${STYLE}</style></head><body${wide ? ' class="wide"' : ''}>${body}</body></html>`
 }
@@ -30,7 +33,7 @@ function page(title: string, body: string, head = '', wide = false): string {
 async function docx(path: string): Promise<string> {
   const mammoth = await import('mammoth')
   const { value } = await mammoth.convertToHtml({ path })
-  return page(path, value)
+  return page(path, spaced(value))
 }
 
 async function sheets(path: string): Promise<string> {
@@ -42,13 +45,15 @@ async function sheets(path: string): Promise<string> {
       (single ? '' : `<h2 class="sheet">${escapeHtml(name)}</h2>`) +
       XLSX.utils.sheet_to_html(book.Sheets[name], { header: '', footer: '' })
   ).join('')
-  return page(path, body, '', true)
+  return page(path, spaced(body), '', true)
 }
 
 interface Book {
   zip: JSZip
   /** The files of the chapters, in reading order. */
   spine: string[]
+  /** Its table of contents: the navigation document of EPUB 3, or the NCX file before that. */
+  contents: string | undefined
   text: (name: string) => Promise<string>
 }
 
@@ -61,23 +66,67 @@ async function openBook(path: string): Promise<Book> {
   if (!opfPath) throw new Error('Not an EPUB')
   const opf = await text(opfPath)
   const items = new Map<string, string>()
+  let nav: string | undefined
+  let ncx: string | undefined
   for (const tag of opf.match(/<item\b[^>]*>/g) ?? []) {
     const id = /\bid="([^"]+)"/.exec(tag)?.[1]
     const href = /\bhref="([^"]+)"/.exec(tag)?.[1]
-    if (id && href) items.set(id, posix.join(posix.dirname(opfPath), decodeURIComponent(href)))
+    if (!id || !href) continue
+    const name = posix.join(posix.dirname(opfPath), decodeURIComponent(href))
+    items.set(id, name)
+    if (/\bproperties="[^"]*\bnav\b/.test(tag)) nav = name
+    if (/\bmedia-type="application\/x-dtbncx\+xml"/.test(tag)) ncx = name
   }
   const spine = [...opf.matchAll(/<itemref\b[^>]*\bidref="([^"]+)"/g)]
     .map((m) => items.get(m[1]))
     .filter((p): p is string => Boolean(p))
   if (!spine.length) throw new Error('Empty EPUB')
-  return { zip, spine, text }
+  return { zip, spine, contents: nav ?? ncx, text }
+}
+
+/** `chapter`: its place in the spine, or -1 for an entry that leads nowhere. */
+type OutlineEntry = [text: string, level: number, chapter: number, fragment: string]
+
+const LINKS = /<(\/?)ol\b[^>]*>|<(a|span)\b([^>]*)>([\s\S]*?)<\/\2>/gi
+const POINTS =
+  /<(\/?)navPoint\b[^>]*>|<text\b[^>]*>([\s\S]*?)<\/text>|<content\b[^>]*\bsrc="([^"]*)"/gi
+
+/** The book's own table of contents. */
+async function bookOutline({ contents, spine, text }: Book): Promise<OutlineEntry[]> {
+  if (!contents) return []
+  const source = await text(contents)
+  const entries: OutlineEntry[] = []
+  const add = (title: string, level: number, href = ''): void => {
+    const [, file, fragment = ''] = /^([^#]*)#?(.*)$/.exec(decodeEntities(href)) ?? []
+    const name = posix.join(posix.dirname(contents), decodeURIComponent(file))
+    const words = htmlText(title).replace(/\s+/g, ' ')
+    if (words)
+      entries.push([words, level, file ? spine.indexOf(name) : -1, decodeURIComponent(fragment)])
+  }
+  let level = 0
+  if (/\.ncx$/i.test(contents)) {
+    let title = ''
+    for (const [, close, words, href] of source.matchAll(POINTS))
+      if (words !== undefined) title = words
+      else if (href === undefined) level += close ? -1 : 1
+      // Outside every point it names the book itself.
+      else if (level > 0) add(title, level, href)
+  } else {
+    const list = /<nav\b[^>]*\btoc\b[^>]*>([\s\S]*?)<\/nav>/i.exec(source)?.[1] ?? ''
+    for (const [, close, kind, attributes, words] of list.matchAll(LINKS))
+      if (kind) add(words, level, /\bhref="([^"]*)"/.exec(attributes)?.[1])
+      else level += close ? -1 : 1
+  }
+  // Without one entry that leads somewhere, the headings of the text do better.
+  return entries.some(([, , chapter]) => chapter >= 0) ? entries : []
 }
 
 const bodyOf = (xhtml: string): string => /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(xhtml)?.[1] ?? ''
 
 /** Writes the book's files next to one page holding every spine chapter in order. */
 async function epub(path: string, dir: string): Promise<{ target: string; html: string }> {
-  const { zip, spine, text } = await openBook(path)
+  const book = await openBook(path)
+  const { zip, spine, text } = book
 
   // Extract everything (images, fonts, CSS) so relative links resolve on disk.
   await Promise.all(
@@ -101,9 +150,12 @@ async function epub(path: string, dir: string): Promise<{ target: string; html: 
     spine.map(async (name, index) => {
       const xhtml = await text(name)
       if (index === 0) head = (xhtml.match(/<link\b[^>]*stylesheet[^>]*>/gi) ?? []).join('')
-      return `<section class="chapter">${bodyOf(xhtml)}</section>`
+      return `<section class="chapter" id="muni-chapter-${index}">${bodyOf(xhtml)}</section>`
     })
   )
+  // Read by the script in the page: renderer/src/html/page-script.ts.
+  const outline = JSON.stringify(await bookOutline(book).catch(() => []))
+  head += `<meta name="muni-outline" content="${escapeHtml(outline)}">`
   return {
     target: join(dir, ...base.split('/').filter(Boolean), '.marky-book.html'),
     html: page(path, chapters.join(''), head)

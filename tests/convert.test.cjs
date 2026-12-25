@@ -56,3 +56,55 @@ test('a spreadsheet becomes a table, with cell text escaped', async (t) => {
   assert.match(html, /<table/)
   assert.ok(!html.includes('<b>bold</b>'))
 })
+
+const outlineOf = (html) =>
+  JSON.parse(
+    /<meta name="muni-outline" content="([^"]*)">/
+      .exec(html)[1]
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&')
+  )
+
+async function bookWith(dir, manifest, files) {
+  const zip = new JSZip()
+  zip.file('META-INF/container.xml', '<rootfile full-path="O/content.opf"/>')
+  zip.file(
+    'O/content.opf',
+    `<manifest>${manifest}<item id="c1" href="t/one.xhtml"/><item id="c2" href="t/two.xhtml"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine>`
+  )
+  for (const name of ['one', 'two']) zip.file(`O/t/${name}.xhtml`, `<body><p>${name}</p></body>`)
+  for (const [name, text] of Object.entries(files)) zip.file(name, text)
+  const book = join(dir, 'book.epub')
+  writeFileSync(book, await zip.generateAsync({ type: 'nodebuffer' }))
+  return outlineOf(readFileSync(await convertToHtml(book, dir), 'utf8'))
+}
+
+test('an EPUB 3 keeps its table of contents: levels, parts without a link, places in a chapter', async (t) => {
+  const outline = await bookWith(workspace(t), '<item id="n" href="nav.xhtml" properties="nav"/>', {
+    'O/nav.xhtml':
+      '<nav epub:type="toc"><ol><li><span>Part</span><ol><li><a href="t/one.xhtml">Wind &amp; <i>waves</i></a></li>' +
+      '<li><a href="t/two.xhtml#s%201">Sand</a></li></ol></li></ol></nav>' +
+      '<nav epub:type="landmarks"><ol><li><a href="t/one.xhtml">Start</a></li></ol></nav>'
+  })
+  assert.deepEqual(outline, [
+    ['Part', 1, -1, ''],
+    ['Wind & waves', 2, 0, ''],
+    ['Sand', 2, 1, 's 1']
+  ])
+})
+
+test('an older EPUB keeps the contents of its NCX file, and a book without contents has none', async (t) => {
+  const ncx = '<item id="x" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
+  const point = (text, src, inner = '') =>
+    `<navPoint id="p"><navLabel><text>${text}</text></navLabel><content src="${src}"/>${inner}</navPoint>`
+  const outline = await bookWith(workspace(t), ncx, {
+    'O/toc.ncx': `<docTitle><text>Book</text></docTitle><navMap>${point('One', 't/one.xhtml', point('Inner', 't/one.xhtml#a'))}${point('Two', 't/two.xhtml')}</navMap>`
+  })
+  assert.deepEqual(outline, [
+    ['One', 1, 0, ''],
+    ['Inner', 2, 0, 'a'],
+    ['Two', 1, 1, '']
+  ])
+  assert.deepEqual(await bookWith(workspace(t), '', {}), [])
+  assert.deepEqual(await bookWith(workspace(t), ncx, { 'O/toc.ncx': '<navMap></navMap>' }), [])
+})

@@ -234,7 +234,7 @@ export function registerLibraryIpc(): void {
     const doc = senderDoc(e)
     const path = doc && openDocs.get(doc.id)
     const fields = normalizeNewHighlight(value)
-    if (!path || !fields || HTML_EXT.test(path)) return
+    if (!path || !fields || (HTML_EXT.test(path) && !PAGE_EXT.test(path))) return
     if (PDF_EXT.test(path) !== (fields.page !== undefined)) return
     highlights.add(path, fields)
     sendHighlights(path)

@@ -15,6 +15,7 @@ import type { FileInfo } from '../shared/document-info'
 import type { OutputDocument, OutputProgress } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
 import type { Highlight, HighlightColor, NewHighlight } from '../shared/highlight'
+import type { PageCalls, PageContextMenu, PageReady } from '../shared/page'
 import type {
   FolderChange,
   FolderEntry,
@@ -373,6 +374,27 @@ const api = {
     const listener = (_e: unknown, update: { path: string; list: Highlight[] }): void => cb(update)
     ipcRenderer.on('highlights:updated', listener)
     return () => ipcRenderer.removeListener('highlights:updated', listener)
+  },
+  /** Asks the script inside the open HTML page, Office file or e-book; null when there is none. */
+  callPage: <K extends keyof PageCalls>(
+    call: K,
+    value: Parameters<PageCalls[K]>[0]
+  ): Promise<ReturnType<PageCalls[K]> | null> => ipcRenderer.invoke('page:call', call, value),
+  onPageReady: (cb: (page: PageReady) => void): Unsubscribe => {
+    const listener = (_e: unknown, page: PageReady): void => cb(page)
+    ipcRenderer.on('page:ready', listener)
+    return () => ipcRenderer.removeListener('page:ready', listener)
+  },
+  /** The heading the reader is under, each time it changes. */
+  onPageHeading: (cb: (path: string, id: string | null) => void): Unsubscribe => {
+    const listener = (_e: unknown, path: string, id: string | null): void => cb(path, id)
+    ipcRenderer.on('page:heading', listener)
+    return () => ipcRenderer.removeListener('page:heading', listener)
+  },
+  onPageContextMenu: (cb: (menu: PageContextMenu) => void): Unsubscribe => {
+    const listener = (_e: unknown, menu: PageContextMenu): void => cb(menu)
+    ipcRenderer.on('page:context-menu', listener)
+    return () => ipcRenderer.removeListener('page:context-menu', listener)
   },
   /** `color`: the action 'color' has one, for a new highlight or the one clicked. */
   onHighlightRequest: (
