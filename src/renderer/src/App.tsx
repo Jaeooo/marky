@@ -15,7 +15,7 @@ import GoToLine from './components/GoToLine'
 import ChangeMarks from './components/ChangeMarks'
 import { useDocumentSearch } from './search/useDocumentSearch'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import type { PdfOutlineItem } from './pdf/outline'
+import { activeOutlineId, type PdfOutlineItem } from './pdf/outline'
 import type { PagePoint } from './pdf/heading-guess'
 import type { DocumentSearchController } from './search/search-controller'
 import { useActiveHeading } from './headings/useActiveHeading'
@@ -70,7 +70,8 @@ import { sidebarTabs, sidebarView, UNREAD_HEADINGS, type SidebarView } from './s
 
 // HTML pages, office files and e-books keep a reading position (main follows their
 // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
-const PAGE_PATH = /\.(html?|doc[xm]?|odt|rtf|pp[ts][xm]?|hwpx?|xlsx|xls|xlsm|ods|csv|tsv|epub|tiff?)$/i
+const PAGE_PATH =
+  /\.(html?|doc[xm]?|odt|rtf|pp[ts][xm]?|hwpx?|xlsx|xls|xlsm|ods|csv|tsv|epub|tiff?)$/i
 
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
 const SIDEBAR_WIDTH_KEY = 'marky.sidebarWidth'
@@ -305,6 +306,38 @@ export default function App(): JSX.Element {
       : markdownSearch
 
   const { openSearch, closeSearch, isOpen: searchOpen } = search
+  // A folder search result opens its file with the searched text found in it.
+  const filePath = file?.path ?? embeddedPath
+  const [pendingFind, setPendingFind] = useState<{ path: string; query: string } | null>(null)
+  const openFolderFile = useCallback(
+    (path: string, find?: string) => {
+      setPendingFind(find ? { path, query: find } : null)
+      // Already open: a reload would restore the saved scroll and pull the view off the match.
+      if (!(find && path === filePath)) void window.marky.openPath(path)
+    },
+    [filePath]
+  )
+  // The file did not open and the reader went elsewhere: do not search it on a later visit.
+  useEffect(() => {
+    if (filePath) setPendingFind((find) => (find?.path === filePath ? find : null))
+  }, [filePath])
+  const { openSearch: openMarkdownSearch, updateQuery: updateMarkdownQuery } = markdownSearch
+  useEffect(() => {
+    // A PDF or a page has its own search. A page first goes where it was left, then to the match.
+    if (!pendingFind || embeddedPath !== pendingFind.path || embeddedSearch?.path !== embeddedPath)
+      return
+    if (html && !page.ready) return
+    setPendingFind(null)
+    embeddedSearch.controller.openSearch()
+    embeddedSearch.controller.updateQuery(pendingFind.query)
+  }, [pendingFind, embeddedPath, embeddedSearch, html, page.ready])
+  useEffect(() => {
+    // `headings`: the first Markdown view loads lazily and reports them once its article exists.
+    if (!pendingFind || file?.path !== pendingFind.path || !articleRef.current) return
+    setPendingFind(null)
+    openMarkdownSearch()
+    updateMarkdownQuery(pendingFind.query)
+  }, [pendingFind, file?.path, headings, openMarkdownSearch, updateMarkdownQuery])
   useEffect(
     () =>
       window.marky.onQuickOpen(() => {
@@ -531,9 +564,18 @@ export default function App(): JSX.Element {
   }, [html, page.ready])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
   type GoInPdf = (page: number, at?: PagePoint, title?: string) => void
-  const pdfNavRef = useRef<{ items: Map<string, PdfOutlineItem>; go: GoInPdf } | null>(null)
+  const pdfNavRef = useRef<{
+    items: Map<string, PdfOutlineItem>
+    pages: Map<string, number>
+    go: GoInPdf
+  } | null>(null)
+  const [pdfPage, setPdfPage] = useState(1)
   const handlePdfOutline = useCallback((items: PdfOutlineItem[], go: GoInPdf) => {
-    pdfNavRef.current = { items: new Map(items.map((item) => [item.id, item])), go }
+    pdfNavRef.current = {
+      items: new Map(items.map((item) => [item.id, item])),
+      pages: new Map(items.map((item) => [item.id, item.page])),
+      go
+    }
     setHeadings(items.map(({ page: _, at: __, ...heading }) => heading))
   }, [])
   const scrollToHeading = useCallback((id: string) => {
@@ -741,7 +783,7 @@ export default function App(): JSX.Element {
     return cancelLanding
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each opening, not each save
   }, [file?.position])
-  const activeHeadingId = useActiveHeading({
+  const markdownHeadingId = useActiveHeading({
     articleRef,
     scrollRef,
     documentKey: file?.path ?? null,
@@ -750,6 +792,10 @@ export default function App(): JSX.Element {
     suspended: settingsOpen
   })
   useTextCover(articleRef, file)
+  // A PDF's current outline entry follows the page being read.
+  const activeHeadingId = pdf
+    ? activeOutlineId(pdfNavRef.current?.pages ?? new Map(), pdfPage)
+    : markdownHeadingId
   const currentHeadingId = htmlPage ? page.headingId : activeHeadingId
   const bookmarkLabelRef = useRef('')
   bookmarkLabelRef.current = headings.find((h) => h.id === currentHeadingId)?.text ?? ''
@@ -984,6 +1030,7 @@ export default function App(): JSX.Element {
                 onTabChange={setSidebarTab}
                 onPickFolder={() => void chooseFolder()}
                 onCloseFolder={closeFolder}
+                onOpenFile={openFolderFile}
                 activeHeadingId={currentHeadingId}
                 onSelect={goToHeading}
                 onToggle={toggleSidebar}
@@ -1121,6 +1168,7 @@ export default function App(): JSX.Element {
                   onSearchChange={handleEmbeddedSearchChange}
                   onOutline={handlePdfOutline}
                   docRef={pdfDocRef}
+                  onPageChange={setPdfPage}
                 />
               ) : html?.image ? (
                 <ImageView

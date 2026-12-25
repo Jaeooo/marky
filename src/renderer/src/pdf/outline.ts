@@ -58,3 +58,18 @@ async function pageOf(
     return null
   }
 }
+
+/**
+ * The outline entry the reader is in: the one pointing at the latest page not after
+ * `page`. On a tie the later entry wins, as it starts further down that page.
+ */
+export function activeOutlineId(pages: Map<string, number>, page: number): string | null {
+  let best: string | null = null
+  let bestPage = 0
+  for (const [id, start] of pages)
+    if (start <= page && start >= bestPage) {
+      best = id
+      bestPage = start
+    }
+  return best
+}

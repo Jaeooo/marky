@@ -139,6 +139,8 @@ interface Props {
   ) => void
   /** Holds the loaded document while it is open, for the information window. */
   docRef: MutableRefObject<PDFDocumentProxy | null>
+  /** The page being read, for the outline's current entry. */
+  onPageChange: (page: number) => void
 }
 
 /** Space between the two pages of a spread (gap-1). */
@@ -172,7 +174,8 @@ export default function PdfView({
   suspended,
   onSearchChange,
   onOutline,
-  docRef
+  docRef,
+  onPageChange
 }: Props): JSX.Element {
   const { t } = useTranslation()
   const zoom = areaZoom ?? stepZoom
@@ -238,6 +241,7 @@ export default function PdfView({
 
   // In a spread the left page is the odd one; pageNum may be either (search lands on the right).
   const start = spread && pageNum % 2 === 0 ? pageNum - 1 : pageNum
+  useEffect(() => onPageChange(pageNum), [pageNum, onPageChange])
   const hasRight = spread && doc !== null && start + 1 <= doc.numPages
   const isDrawn = drawn?.start === start && drawn.zoom === zoom && drawn.rotation === rotation
   // On screen, though maybe scaled until it is drawn at the zoom.

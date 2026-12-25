@@ -50,6 +50,7 @@ interface Props {
   onTabChange: (tab: SidebarTab) => void
   onPickFolder: () => void
   onCloseFolder: () => void
+  onOpenFile: (path: string, find?: string) => void
   activeHeadingId: string | null
   onSelect: (id: string) => void
   onToggle: () => void
@@ -139,6 +140,7 @@ export default function Sidebar({
   onTabChange,
   onPickFolder,
   onCloseFolder,
+  onOpenFile,
   activeHeadingId,
   onSelect,
   onToggle,
@@ -256,7 +258,7 @@ export default function Sidebar({
           refresh={refresh}
           sort={folderSort}
           onWatching={setWatching}
-          onOpen={(path) => void window.marky.openPath(path)}
+          onOpen={onOpenFile}
         />
       ) : current === 'bookmarks' ? (
         <BookmarkList />

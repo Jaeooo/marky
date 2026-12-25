@@ -15,7 +15,8 @@ interface Props {
   sort: FolderSort
   /** Whether changes on disk are noticed; without that the reader needs a refresh button. */
   onWatching: (watching: boolean) => void
-  onOpen: (path: string) => void
+  /** `find`: text to find in the file once it is open (a search result's match). */
+  onOpen: (path: string, find?: string) => void
 }
 
 export default function FileTree({
@@ -121,7 +122,7 @@ export default function FileTree({
             <li key={match.path}>
               <Button
                 size="none"
-                onClick={() => onOpen(match.path)}
+                onClick={() => onOpen(match.path, match.snippet ? query.trim() : undefined)}
                 title={match.path}
                 className="sidebar-row"
               >

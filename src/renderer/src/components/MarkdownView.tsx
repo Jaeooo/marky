@@ -16,6 +16,7 @@ import HighlightedCode from './HighlightedCode'
 import PreviewImage from './PreviewImage'
 import MarkdownTable from '../table/MarkdownTable'
 import { rehypeCodeBlocks } from '../markdown/code-blocks'
+import { fenceFrontMatter } from '../markdown/front-matter'
 import { rehypeMediaImages } from '../markdown/media-images'
 import { rehypeSourceLines } from '../markdown/source-lines'
 import { rehypeStripActiveHtml } from '../markdown/strip-active-html'
@@ -167,7 +168,7 @@ export default function MarkdownView({
           return safeUrl
         }}
       >
-        {source}
+        {fenceFrontMatter(source)}
       </Markdown>
     ),
     [source, baseUrl, components, lastPlugin, foldLabel]
