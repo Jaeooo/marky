@@ -44,5 +44,5 @@ macOS 아이콘 빌드에는 Xcode 26 이상의 `actool`이 필요하다.
 - [변경 기록](CHANGELOG.md): 배포 버전과 미출시 기능
 - [사용 가이드](docs/usage.md): 검색·목차·배율·테마·PDF·이어 읽기
 - [개발과 배포](docs/development.md): 스택·구조·검증·패키징·릴리스 절차
-- [디자인 시스템](design/design-system.md): 토큰·공통 위젯·상호작용 규칙
+- [디자인 시스템](design/design-system.html): 색·글자·간격·아이콘·위젯을 보여주는 한 페이지(내려받아 Muni나 브라우저로 연다). 화면별 동작은 [동작 규칙](design/design-system.md)
 - [기능 백로그](BACKLOG.md): 다음 작업의 우선순위와 구현 범위

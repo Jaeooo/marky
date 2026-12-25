@@ -1,0 +1,151 @@
+/**
+ * Writes design/design-system.html: one file with no scripts and no outside requests, so that
+ * Muni itself can show it. Values come from tokens.css, paper.css and tailwind.config.js, and
+ * the widgets are the app's own components, so running this again brings the page up to date.
+ */
+const { readFileSync, writeFileSync } = require('node:fs')
+const { join } = require('node:path')
+const esbuild = require('esbuild')
+const postcss = require('postcss')
+const tailwind = require('tailwindcss')
+
+const ROOT = join(__dirname, '..')
+const RENDERER = join(ROOT, 'src/renderer/src')
+const read = (...path) => readFileSync(join(...path), 'utf8')
+const dataUrl = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`
+
+/** The custom properties of one rule, `--color-ink` and the like. */
+function tokens(css, selector) {
+  const start = css.indexOf(`${selector} {`)
+  if (start < 0) throw new Error(`No rule for ${selector}`)
+  const rule = css.slice(start, css.indexOf('\n}', start)).replace(/\/\*[\s\S]*?\*\//g, '')
+  return Object.fromEntries(
+    [...rule.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [
+      name,
+      value.replace(/\s+/g, ' ')
+    ])
+  )
+}
+
+function render(values, mark) {
+  const { outputFiles } = esbuild.buildSync({
+    stdin: {
+      contents: `import { renderToStaticMarkup } from 'react-dom/server'
+        import Page from './design/design-system'
+        module.exports = (values, mark) => renderToStaticMarkup(<Page values={values} mark={mark} />)`,
+      loader: 'tsx',
+      resolveDir: ROOT
+    },
+    bundle: true,
+    write: false,
+    platform: 'node',
+    jsx: 'automatic'
+  })
+  const loaded = { exports: {} }
+  // tooltipProps asks whether it draws the tab bar.
+  new Function('module', 'exports', 'require', 'window', outputFiles[0].text)(
+    loaded,
+    loaded.exports,
+    require,
+    { marky: { isTabBar: false } }
+  )
+  return loaded.exports(values, mark)
+}
+
+/** Pretendard whole is 2 MB; only the slices with characters of this page are put in. */
+function fonts(html) {
+  const used = new Set([...html].map((char) => char.codePointAt(0)))
+  const covers = (range) =>
+    range.split(',').some((part) => {
+      const [from, to = from] = part
+        .trim()
+        .replace(/^U\+/i, '')
+        .split('-')
+        .map((hex) => parseInt(hex, 16))
+      return [...used].some((code) => code >= from && code <= to)
+    })
+  const pretendard = join(ROOT, 'node_modules/pretendard/dist/web/variable')
+  const slices = read(pretendard, 'pretendardvariable-dynamic-subset.css')
+    .match(/@font-face\s*{[^}]+}/g)
+    .filter((face) => covers(face.match(/unicode-range:\s*([^;}]+)/)[1]))
+    .map((face) =>
+      face.replace(
+        /url\(['"]?([^'")]+)['"]?\)/g,
+        (_, path) => `url(${dataUrl(join(pretendard, path), 'font/woff2')})`
+      )
+    )
+  const inter = join(
+    ROOT,
+    'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'
+  )
+  const brand = read(RENDERER, 'styles/fonts.css')
+    .slice(read(RENDERER, 'styles/fonts.css').indexOf('/* App name only'))
+    .replace(
+      /url\('\.\/(brand\/[^']+)'\)/g,
+      (_, path) => `url(${dataUrl(join(RENDERER, 'styles', path), 'font/woff2')})`
+    )
+  return [
+    `@font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url(${dataUrl(inter, 'font/woff2')}) format('woff2'); }`,
+    ...slices,
+    brand
+  ].join('\n')
+}
+
+async function main() {
+  const theme = read(RENDERER, 'styles/tokens.css')
+  const paper = read(RENDERER, 'styles/paper.css')
+  const highlights = read(RENDERER, 'highlights/highlights.css')
+  const config = require(join(ROOT, 'tailwind.config.js'))
+  const light = tokens(theme, ':root')
+  const body = render(
+    {
+      light,
+      dark: { ...light, ...tokens(theme, '.dark') },
+      warm: { ...light, ...tokens(paper, "[data-paper='warm']") },
+      gray: { ...light, ...tokens(paper, "[data-paper='gray']") },
+      highlights: tokens(highlights, ':root'),
+      strength: {
+        light: tokens(highlights, ':root')['--highlight-strength'],
+        dark: tokens(highlights, '.dark')['--highlight-strength']
+      },
+      type: config.theme.extend.fontSize
+    },
+    dataUrl(join(ROOT, 'build/icon.icon/Assets/artwork.png'), 'image/png')
+  )
+  // globals.css stays out: it keeps the window from scrolling and brings KaTeX along.
+  const source = [
+    '@tailwind base; @tailwind components; @tailwind utilities;',
+    theme,
+    paper,
+    read(RENDERER, 'styles/ui.css'),
+    highlights,
+    ...['DocumentSearchBar', 'SearchMatchList', 'QuickOpen', 'ChangeMarks', 'CodeBlock'].map(
+      (name) => read(RENDERER, `components/${name}.css`)
+    ),
+    read(ROOT, 'design/design-system.css')
+  ].join('\n')
+  const { css } = await postcss([
+    tailwind({ ...config, content: [{ raw: body, extension: 'html' }] })
+  ]).process(source, { from: undefined })
+
+  const html = `<!doctype html>
+<!-- Generated by scripts/build-design-system.cjs. Edit design/design-system.tsx instead. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muni 디자인 시스템</title>
+<style>
+${fonts(body)}
+${esbuild.transformSync(css, { loader: 'css', minify: true }).code}
+</style>
+</head>
+<body>${body}</body>
+</html>
+`
+  const out = join(ROOT, 'design/design-system.html')
+  writeFileSync(out, html)
+  console.log(`${out}  ${Math.round(Buffer.byteLength(html) / 1024)} KB`)
+}
+
+void main()

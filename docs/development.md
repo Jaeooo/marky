@@ -26,8 +26,8 @@ npm run dev          # 핫 리로드로 앱 실행
 
 ## 디자인 시스템
 
-[디자인 시스템](../design/design-system.md)에 색·타이포그래피·간격·상호작용 규칙과
-컴포넌트 사용법을 정의한다. 공통 위젯은 `src/renderer/src/components/ui/`,
+[디자인 시스템 페이지](../design/design-system.html)에서 색·글자·간격·위젯의 모양을 보고, [동작 규칙](../design/design-system.md)에서
+위젯을 쓰는 방법과 화면별 동작을 확인한다. 토큰이나 위젯을 바꾼 뒤에는 `npm run build:design`으로 페이지를 다시 만든다. 공통 위젯은 `src/renderer/src/components/ui/`,
 색·폰트·모서리 토큰은 `src/renderer/src/styles/tokens.css`, 공통 위젯 스타일은
 `src/renderer/src/styles/ui.css`에서 관리한다.
 
