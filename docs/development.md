@@ -105,8 +105,10 @@ Markdown 제목 링크는 기존 스크롤 복원 훅에서 초기 레이아웃�
 
 ```bash
 npm run build:mac    # dist/ 에 dmg + zip
-npm run build:win    # dist/ 에 nsis 설치 파일
+npm run tauri:package    # Windows. dist/tauri/ 에 설치 파일과 latest.yml
 ```
+
+Windows용은 Tauri(Rust)로, macOS용은 Electron으로 만든다. Windows에서 빌드하려면 Rust와 Microsoft C++ 빌드 도구가 필요하다. `npm run build:win`은 비교용 Electron판을 만들며 배포하지 않는다.
 
 두 명령은 앱에 들어가는 외부 패키지의 라이선스를 `out/THIRD_PARTY_NOTICES.txt`에 모아 앱과 함께 넣는다.
 HEIC 사진을 푸는 `libheif-js`는 LGPL이라서 사용자가 바꿔 넣을 수 있도록 `app.asar` 밖에 둔다.
@@ -169,14 +171,19 @@ macOS 27 Finder에서 앱 본체가 꺼진 상태의 `.md`·UTF-16 `.markdown` �
 자동 업데이트는 GitHub Releases 피드를 쓴다. 공개 저장소여야 앱에 토큰 없이
 업데이트를 내려받을 수 있다.
 
-1. `package.json`과 `package-lock.json`의 버전을 올리고 [변경 기록](../CHANGELOG.md)에 배포일을 적어 커밋한다.
-   그 커밋에 `v0.3.0`처럼 태그를 붙이고 `main`과 태그를 함께 push한다. 태그가 없으면 GitHub가 초안을 공개할 때의 `main`에 태그를 붙인다.
+1. `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`의 버전을 똑같이 올리고 [변경 기록](../CHANGELOG.md)에 배포일을 적어 커밋한다.
+   그 커밋에 `v0.4.0`처럼 태그를 붙이고 `main`과 태그를 함께 push한다. 태그가 없으면 GitHub가 초안을 공개할 때의 `main`에 태그를 붙인다.
 2. Windows와 Mac에서 그 태그를 받아 `npm ci`를 실행한다. 커밋하지 않은 수정이 있는 폴더에서는 빌드하지 않는다.
-3. 각 컴퓨터에서 빌드해 올린다. 두 명령은 버전이 같은 초안에 파일을 더한다.
+3. 각 컴퓨터에서 빌드해 같은 초안에 올린다. Windows에서 초안을 먼저 만든다.
 
    ```bash
-   GH_TOKEN=$(gh auth token) npm run release:win   # Windows
-   GH_TOKEN=$(gh auth token) npm run release:mac   # Mac
+   # Windows
+   npm run tauri:package
+   gh release create v0.4.0 --draft --verify-tag --title "Muni 0.4.0" \
+     dist/tauri/Muni-Setup-0.4.0.exe dist/tauri/Muni-Setup-0.4.0.exe.blockmap dist/tauri/latest.yml
+
+   # Mac
+   GH_TOKEN=$(gh auth token) npm run release:mac
    ```
 
 4. 초안의 설치 파일을 내려받아 설치하고 설정과 최근 파일이 남아 있는지 확인한다.
