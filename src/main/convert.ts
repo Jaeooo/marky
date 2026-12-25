@@ -246,9 +246,9 @@ export async function readUnlocked(path: string, password?: string): Promise<Buf
   if (!isOldContainer(data)) return data
   const { decrypt, isEncrypted } = await import('officecrypto-tool')
   if (!isEncrypted(data)) return data
-  if (password === undefined) throw new Error(LOCKED)
   try {
-    return await decrypt(data, { password })
+    // Excel's own password: it opens such a workbook without asking, and so does Muni.
+    return await decrypt(data, { password: password ?? 'VelvetSweatshop' })
   } catch (error) {
     throw /password is incorrect/i.test(String(error)) ? new Error(LOCKED) : error
   }

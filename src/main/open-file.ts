@@ -105,9 +105,10 @@ export async function loadFile(
         try {
           page = await convertedPage(filePath, app.getPath('temp'))
         } catch (err) {
+          // Whatever went wrong, the next try asks for the password again.
+          const wrong = filePasswords.delete(filePath)
           if (!(err instanceof Error) || err.message !== LOCKED) throw err
-          // The window asks for the password; one that it gave before was wrong.
-          locked = { wrong: filePasswords.delete(filePath) }
+          locked = { wrong }
           if (isCurrent()) forgetPage(doc)
         }
       if (!isCurrent() || doc.isDestroyed()) return null

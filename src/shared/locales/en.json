@@ -55,7 +55,7 @@
       "html": "HTML",
       "code": "Text & Code",
       "media": "Images, Audio & Video",
-      "office": "Office & E-books",
+      "office": "Office, Hangul & E-books",
       "all": "All Files"
     },
     "convertFailed": "Muni could not read this file. It may be damaged or in a format Muni does not support.",

@@ -39,6 +39,10 @@ test('files with a password open with it, and say when it is missing or wrong', 
     assert.equal((await convertToText(path, password)).trim(), '물결 관측', path)
   }
 
+  // Excel opens this one without asking.
+  const silent = save('silent.xlsx', office.encrypt(sheet, { password: 'VelvetSweatshop' }))
+  assert.match(await convertToText(silent), /물결 관측/)
+
   // An old workbook needs none, and a password kept from before does no harm.
   const old = save('old.xls', XLSX.write(book, { type: 'buffer', bookType: 'biff8' }))
   assert.match(await convertToText(old), /물결 관측/)
