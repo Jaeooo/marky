@@ -169,16 +169,19 @@ macOS 27 Finder에서 앱 본체가 꺼진 상태의 `.md`·UTF-16 `.markdown` �
 자동 업데이트는 GitHub Releases 피드를 쓴다. 공개 저장소여야 앱에 토큰 없이
 업데이트를 내려받을 수 있다.
 
-1. `package.json`과 `package-lock.json`의 버전을 올리고 [변경 기록](../CHANGELOG.md)에 배포일을 적어 커밋한 뒤 push한다.
-2. Windows와 Mac에서 같은 커밋을 받아 `npm ci`를 실행한다. 커밋하지 않은 수정이 있는 폴더에서는 빌드하지 않는다.
-3. 각 컴퓨터에서 올린다. 두 명령은 같은 초안에 파일을 더한다.
+1. `package.json`과 `package-lock.json`의 버전을 올리고 [변경 기록](../CHANGELOG.md)에 배포일을 적어 커밋한다.
+   그 커밋에 `v0.3.0`처럼 태그를 붙이고 `main`과 태그를 함께 push한다. 태그가 없으면 GitHub가 초안을 공개할 때의 `main`에 태그를 붙인다.
+2. Windows와 Mac에서 그 태그를 받아 `npm ci`를 실행한다. 커밋하지 않은 수정이 있는 폴더에서는 빌드하지 않는다.
+3. 각 컴퓨터에서 빌드해 올린다. 두 명령은 버전이 같은 초안에 파일을 더한다.
 
    ```bash
    GH_TOKEN=$(gh auth token) npm run release:win   # Windows
    GH_TOKEN=$(gh auth token) npm run release:mac   # Mac
    ```
 
-4. GitHub의 초안에 `latest.yml`과 `latest-mac.yml`이 모두 있는지 확인하고 공개한다. 하나라도 없으면 그 운영체제의 업데이트 확인이 실패한다.
+4. 초안의 설치 파일을 내려받아 설치하고 설정과 최근 파일이 남아 있는지 확인한다.
+5. 초안에 `latest.yml`과 `latest-mac.yml`이 모두 있는지 확인하고 공개한다. 하나라도 없으면 그 운영체제의 업데이트 확인이 실패한다.
+6. 이전 버전이 깔린 컴퓨터에서 업데이트를 확인한다. 앱은 초안을 보지 못하므로 공개하기 전에는 시험할 수 없다. 실패하면 릴리스를 초안으로 되돌린다.
 
 앱은 `Jaeooo/muni`의 릴리스를 확인한다. 0.2.0까지는 옛 저장소 이름인 `Jaeooo/marky`를 확인하며 GitHub가 새 이름으로 넘겨준다.
 `marky`라는 저장소를 새로 만들면 이 연결이 끊긴다.
