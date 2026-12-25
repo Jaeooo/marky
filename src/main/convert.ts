@@ -110,7 +110,12 @@ async function words(path: string, password?: string): Promise<string> {
 
 async function sheets(path: string, password?: string): Promise<string> {
   const XLSX = await import('xlsx')
-  const book = XLSX.read(await readUnlocked(path, password), { type: 'buffer', dense: true })
+  const data = await readUnlocked(path, password)
+  // XLSX takes a text table for Latin; a workbook that is only named like one is still a workbook.
+  const text = /\.[ct]sv$/i.test(path) && !/^(PK|\xd0\xcf)/.test(data.toString('latin1', 0, 2))
+  const book = text
+    ? XLSX.read((await import('./text-file')).decodeText(data), { type: 'string', dense: true })
+    : XLSX.read(data, { type: 'buffer', dense: true })
   const single = book.SheetNames.length === 1
   const body = book.SheetNames.map(
     (name) =>

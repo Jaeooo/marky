@@ -55,6 +55,11 @@ test('a spreadsheet becomes a table, with cell text escaped', async (t) => {
   const html = readFileSync(await convertToHtml(sheet, dir), 'utf8')
   assert.match(html, /<table/)
   assert.ok(!html.includes('<b>bold</b>'))
+  // Korean, as today's programs save it and as Excel did.
+  for (const data of ['"이름",값\n가,1\n', Buffer.from([0xb0, 0xa1, 0x2c, 0x31, 0x0a])]) {
+    writeFileSync(sheet, data)
+    assert.match(readFileSync(await convertToHtml(sheet, dir), 'utf8'), />가</)
+  }
 })
 
 const outlineOf = (html) =>
