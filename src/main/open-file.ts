@@ -5,7 +5,7 @@ import { readdir, readFile, stat } from 'fs/promises'
 import { pathToFileURL } from 'url'
 import type { ReadingPosition } from '../shared/reading-position'
 import { settings, t } from './app-settings'
-import { CONVERT_EXTENSIONS, LOCKED } from './convert'
+import { CONVERT_EXTENSIONS, HEIC_EXT, LOCKED } from './convert'
 import { convertedPage } from './convert-cache'
 import {
   asMarkdown,
@@ -97,7 +97,14 @@ export async function loadFile(
       if (!(await stat(filePath)).isFile()) throw new Error(t('dialog.notAFile'))
       if (!isCurrent() || doc.isDestroyed()) return null
       const image = IMAGE_EXT.test(filePath)
-        ? { data: await readFile(filePath), siblings: await siblingImages(filePath) }
+        ? {
+            data: await readFile(
+              HEIC_EXT.test(filePath)
+                ? await convertedPage(filePath, app.getPath('temp'))
+                : filePath
+            ),
+            siblings: await siblingImages(filePath)
+          }
         : undefined
       let page = filePath
       let locked: { wrong: boolean } | undefined
@@ -169,7 +176,10 @@ export async function loadFile(
 function openErrorText(err: unknown, path: string): string {
   const known = (err as NodeJS.ErrnoException | null)?.code !== undefined
   // A converter's own error is about the file's contents, not the disk.
-  const reason = !known && CONVERT_EXT.test(path) ? t('dialog.convertFailed') : errorText(err, t)
+  const reason =
+    !known && (CONVERT_EXT.test(path) || HEIC_EXT.test(path))
+      ? t('dialog.convertFailed')
+      : errorText(err, t)
   return `${reason}\n\n${path}`
 }
 
@@ -188,8 +198,11 @@ export async function openFileDialog(
       { name: t('dialog.filters.pdf'), extensions: ['pdf'] },
       { name: t('dialog.filters.html'), extensions: ['html', 'htm'] },
       { name: t('dialog.filters.code'), extensions: Object.keys(CODE_EXTENSIONS) },
-      { name: t('dialog.filters.media'), extensions: MEDIA_EXTENSIONS },
-      { name: t('dialog.filters.office'), extensions: [...CONVERT_EXTENSIONS, 'ipynb'] },
+      { name: t('dialog.filters.media'), extensions: [...MEDIA_EXTENSIONS, 'tif', 'tiff'] },
+      {
+        name: t('dialog.filters.office'),
+        extensions: [...CONVERT_EXTENSIONS.filter((name) => !/^tiff?$/.test(name)), 'ipynb']
+      },
       { name: t('dialog.filters.all'), extensions: ['*'] }
     ]
   })

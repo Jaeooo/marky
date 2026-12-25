@@ -9,7 +9,7 @@ import { filePasswords } from './pdf-file'
 export function documentKind(path: string): DocumentKind {
   const extension = extname(path).slice(1).toLowerCase()
   if (PDF_EXT.test(path)) return 'pdf'
-  if (IMAGE_EXT.test(path)) return 'image'
+  if (IMAGE_EXT.test(path) || /^tiff?$/.test(extension)) return 'image'
   if (MEDIA_EXT.test(path)) return 'media'
   if (/^doc[xm]$/.test(extension)) return 'word'
   if (/^pp[ts][xm]$/.test(extension)) return 'slides'

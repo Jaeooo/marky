@@ -6,7 +6,7 @@ const { test } = require('node:test')
 const loadTs = require('./helpers/load-ts.cjs')
 
 const { copyFolderText } = loadTs(resolve('src/main/folder-text.ts'), {
-  './document-links': { OPEN_EXT: /\.(md|png)$/, MEDIA_EXT: /\.png$/ }
+  './document-links': { OPEN_EXT: /\.(md|png)$/, TEXTLESS_EXT: /\.png$/ }
 })
 
 test("a folder's documents are copied as text, without hidden files or anything behind a link", async () => {

@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises'
 import { app } from 'electron'
 import { convertedPage } from './convert-cache'
-import { CONVERT_EXT, MEDIA_EXT } from './document-links'
+import { CONVERT_EXT, TEXTLESS_EXT } from './document-links'
 import { PDF_EXT } from './docs'
 import { pdfPages } from './document-pages'
 import { htmlText } from './html-text'
@@ -23,7 +23,7 @@ async function pdfText(path: string): Promise<string> {
  * "[Page N]" so answers can cite pages. Null for images, audio and video.
  */
 export async function documentText(path: string): Promise<string | null> {
-  if (MEDIA_EXT.test(path)) return null
+  if (TEXTLESS_EXT.test(path)) return null
   let text: string
   if (PDF_EXT.test(path)) text = await pdfText(path)
   else if (CONVERT_EXT.test(path))

@@ -15,12 +15,20 @@ files:
   # browser Canvas API), pure dead weight, and its native binary breaks
   # codesigning.
   - '!node_modules/@napi-rs/**'
+  # The other builds of the HEIC decoder; convert-worker.js uses libheif-bundle.js.
+  - '!node_modules/libheif-js/libheif/**'
+  - '!node_modules/libheif-js/libheif-wasm/libheif.{js,wasm}'
+  - '!node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs'
 
 # Built into out/, so its package and the notices in it are not packed.
 extraResources:
   - from: node_modules/@aiden0z/pptx-renderer
     to: licenses/pptx-renderer
     filter: [LICENSE, THIRD_PARTY_NOTICES.md, licenses/**]
+  # LGPL: its licence goes with it.
+  - from: node_modules/libheif-js
+    to: licenses/libheif-js
+    filter: [LICENSE, libheif-wasm/LICENSE]
 
 asarUnpack:
   - resources/**

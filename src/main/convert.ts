@@ -19,11 +19,16 @@ export const CONVERT_EXTENSIONS = [
   'ods',
   'csv',
   'tsv',
-  'epub'
+  'epub',
+  'tif',
+  'tiff'
 ]
 
 /** PowerPoint files: as slides or as a show, and either with macros, which never run. */
 export const SLIDES_EXT = /\.pp[ts][xm]$/i
+
+/** Photos of phones: they get the image viewer, but Chromium cannot draw them. */
+export const HEIC_EXT = /\.hei[cf]$/i
 
 /** The message of an error about a file that needs a password, or another one. */
 export const LOCKED = 'locked'
@@ -71,7 +76,8 @@ export function sheetsPage(
 :root { color-scheme: light dark; background: color-mix(in srgb, CanvasText 8%, Canvas); }
 body { margin: 0; padding: 20px 0; }
 .sheet { width: ${width}px; height: ${height}px; margin: 0 auto 20px; overflow: hidden; color-scheme: light; background: #fff; color: #000; box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
-${fit}.sheet > svg { display: block; }
+${fit}.sheet > svg, .sheet > img { display: block; }
+.sheet > img { width: 100%; height: 100%; }
 @page { size: ${width}px ${height}px; margin: 0; }
 @media print {
   :root { background: none; }
@@ -268,7 +274,10 @@ export async function pageFolder(tempDir: string): Promise<string> {
   return mkdtemp(join(root, 'doc-'))
 }
 
-/** Converts a file to an HTML page on disk and returns the page's path. Slides: see slides.ts. */
+/**
+ * Converts a file to an HTML page on disk, or a HEIC photo to a picture, and returns its path.
+ * Slides: see slides.ts.
+ */
 export async function convertToHtml(
   path: string,
   tempDir: string,
@@ -276,11 +285,18 @@ export async function convertToHtml(
 ): Promise<string> {
   const dir = await pageFolder(tempDir)
   const ext = /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase()
+  if (HEIC_EXT.test(path)) {
+    const photo = join(dir, 'photo.png')
+    await writeFile(photo, await (await import('./pictures')).heicPicture(await readFile(path)))
+    return photo
+  }
   let target = join(dir, 'index.html')
   let html: string
   if (ext === 'docx' || ext === 'docm') html = await docx(path, password)
   else if (ext === 'epub') ({ target, html } = await epub(path, dir))
   else if (/^hwpx?$/.test(ext ?? '')) html = await (await import('./hwp')).hwpPage(path, password)
+  else if (/^tiff?$/.test(ext ?? ''))
+    html = await (await import('./pictures')).tiffPage(path, await readFile(path), dir)
   else html = await sheets(path, password)
   await writeFile(target, html)
   return target

@@ -1,7 +1,7 @@
 import { readdir, stat } from 'fs/promises'
 import { join, relative } from 'path'
 import type { FolderMatch } from '../shared/folder'
-import { CODE_EXTENSIONS, MARKDOWN_EXTENSIONS, MEDIA_EXT, OPEN_EXT } from './document-links'
+import { CODE_EXTENSIONS, MARKDOWN_EXTENSIONS, TEXTLESS_EXT, OPEN_EXT } from './document-links'
 import { readText } from './text-file'
 
 const MAX_RESULTS = 200
@@ -63,7 +63,7 @@ export async function searchFolder(
         } catch {
           // Unreadable file: the name can still match.
         }
-      else if (!MEDIA_EXT.test(entry.name)) documents.push(path)
+      else if (!TEXTLESS_EXT.test(entry.name)) documents.push(path)
       if (hit || nameHit)
         matches.push({
           path,

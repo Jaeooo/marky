@@ -43,7 +43,7 @@
 | 웹 문서            | `html` `htm`                                                                                        | [HTML](./12-other-files.md#html)                       |
 | Office·한글·전자책 | `docx` `docm` `pptx` `pptm` `ppsx` `ppsm` `hwp` `hwpx` `xlsx` `xls` `xlsm` `ods` `csv` `tsv` `epub` | [Office와 전자책](./12-other-files.md#office와-전자책) |
 | 노트북             | `ipynb`                                                                                             | [Jupyter 노트북](./12-other-files.md#jupyter-노트북)   |
-| 이미지             | `png` `jpg` `jpeg` `gif` `webp` `avif` `bmp` `ico` `apng` `svg`                                     | [이미지](./12-other-files.md#이미지)                   |
+| 이미지             | `png` `jpg` `jpeg` `gif` `webp` `avif` `heic` `heif` `tif` `tiff` `bmp` `ico` `apng` `svg`          | [이미지](./12-other-files.md#이미지)                   |
 | 오디오·동영상      | `mp4` `webm` `mov` `m4v` `ogv` `mp3` `wav` `ogg` `oga` `m4a` `aac` `flac` `opus`                    | [오디오와 동영상](./12-other-files.md#오디오와-동영상) |
 
 예전 형식인 `doc`와 `ppt`는 열 수 없다. 암호가 걸린 PDF와 Office·한글 파일은 암호를 넣으면 열린다.

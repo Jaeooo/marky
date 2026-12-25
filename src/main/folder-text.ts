@@ -1,6 +1,6 @@
 import { mkdir, readdir, rm, stat, utimes, writeFile } from 'fs/promises'
 import { dirname, join, relative } from 'path'
-import { MEDIA_EXT, OPEN_EXT } from './document-links'
+import { TEXTLESS_EXT, OPEN_EXT } from './document-links'
 
 const MAX_FILES = 200
 const MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -56,7 +56,7 @@ export async function copyFolderText(
       if (entry.isDirectory()) {
         if (!SKIPPED_FOLDERS.has(entry.name) && path !== avoid && Date.now() < deadline)
           await walk(path)
-      } else if (entry.isFile() && OPEN_EXT.test(entry.name) && !MEDIA_EXT.test(entry.name)) {
+      } else if (entry.isFile() && OPEN_EXT.test(entry.name) && !TEXTLESS_EXT.test(entry.name)) {
         if (kept.size >= MAX_FILES) left++
         else await copy(path).catch(() => left++)
       }

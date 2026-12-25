@@ -101,6 +101,8 @@ export const IMAGE_EXTENSIONS = [
   'gif',
   'webp',
   'avif',
+  'heic',
+  'heif',
   'bmp',
   'ico',
   'apng',
@@ -149,6 +151,11 @@ export const CONVERT_EXT = {
 }
 export const MEDIA_EXT = {
   test: (path: string): boolean => MEDIA_EXTENSIONS.includes(extension(path))
+}
+
+/** Files without any text to search or to ask about. */
+export const TEXTLESS_EXT = {
+  test: (path: string): boolean => MEDIA_EXT.test(path) || /\.tiff?$/i.test(path)
 }
 
 const fenced = (lang: string, content: string): string => {

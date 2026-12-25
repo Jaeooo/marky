@@ -15,7 +15,10 @@ interface Props {
 const MIME: Record<string, string> = {
   svg: 'image/svg+xml',
   jpg: 'image/jpeg',
-  ico: 'image/x-icon'
+  ico: 'image/x-icon',
+  // These arrive converted.
+  heic: 'image/png',
+  heif: 'image/png'
 }
 
 function mimeType(path: string): string {
