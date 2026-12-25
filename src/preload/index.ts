@@ -514,7 +514,8 @@ const api = {
   /** Whether each model is installed and signed in, for settings. */
   agentStatus: (): Promise<AgentStatus[]> => ipcRenderer.invoke('agent:status'),
   /** Delete the document copies and sessions the Ask panel left behind. */
-  agentClear: (): Promise<void> => ipcRenderer.invoke('agent:clear'),
+  /** Asks the reader first; false when they kept the data. */
+  agentClear: (): Promise<boolean> => ipcRenderer.invoke('agent:clear'),
   onAgentEvent: (cb: (event: AgentEvent) => void): Unsubscribe => {
     const listener = (_e: unknown, event: AgentEvent): void => cb(event)
     ipcRenderer.on('agent:event', listener)

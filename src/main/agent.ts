@@ -4,7 +4,7 @@ import { existsSync } from 'fs'
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'fs/promises'
 import { homedir } from 'os'
 import { delimiter, isAbsolute, join } from 'path'
-import { app, ipcMain, type WebContents } from 'electron'
+import { app, dialog, ipcMain, type WebContents } from 'electron'
 import {
   AGENT_PROVIDERS,
   CLAUDE_MODELS,
@@ -27,8 +27,9 @@ import {
   type AgentStep
 } from '../shared/agent'
 import { splitEdits, type AgentEdit } from '../shared/edits'
+import { t } from './app-settings'
 import { Chats, type Chat } from './chats'
-import { broadcast, documentViews, openDocs, PDF_EXT, senderDoc } from './docs'
+import { broadcast, docWindows, documentViews, openDocs, PDF_EXT, senderDoc } from './docs'
 import { changeDocument, isEditable } from './document-edit'
 import { documentText } from './document-text'
 import { copyFolderText } from './folder-text'
@@ -872,7 +873,23 @@ export function openChat(doc: WebContents, chat?: Chat): void {
 
 export function registerAgentHandlers(): void {
   ipcMain.handle('agent:status', () => statuses())
-  ipcMain.handle('agent:clear', () => clearAgentData())
+  ipcMain.handle('agent:clear', async (e): Promise<boolean> => {
+    const doc = senderDoc(e)
+    const win = doc && docWindows.get(doc)
+    if (!win) return false
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      message: t('settings.ai.clearConfirm'),
+      detail: t('settings.ai.clearDetail'),
+      buttons: [t('settings.ai.clearCancel'), t('settings.ai.clearAction')],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    })
+    if (response !== 1) return false
+    await clearAgentData()
+    return true
+  })
   ipcMain.handle('agent:models', () => availableModels())
   ipcMain.handle('agent:chat', (e): AgentPanelState => {
     const doc = senderDoc(e)

@@ -383,6 +383,9 @@
       "clear": "질문 데이터",
       "clearHint": "나눈 대화와 질문한 문서의 사본입니다.",
       "cleared": "삭제했어요.",
+      "clearConfirm": "AI와 나눈 대화를 모두 삭제할까요?",
+      "clearDetail": "질문한 문서의 사본도 함께 지워요. 원래 문서는 그대로이고, 지운 대화는 되살릴 수 없어요.",
+      "clearCancel": "취소",
       "clearAction": "삭제"
     }
   },

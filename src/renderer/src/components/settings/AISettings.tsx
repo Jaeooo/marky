@@ -117,7 +117,7 @@ export default function AISettings(): JSX.Element {
               aria-busy={cleared === 'busy'}
               onClick={() => {
                 setCleared('busy')
-                void window.marky.agentClear().then(() => setCleared('done'))
+                void window.marky.agentClear().then((done) => setCleared(done ? 'done' : null))
               }}
             >
               {t('settings.ai.clearAction')}

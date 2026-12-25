@@ -388,6 +388,9 @@
       "clear": "Question data",
       "clearHint": "Your conversations, and copies of the documents you asked about.",
       "cleared": "Deleted.",
+      "clearConfirm": "Delete all conversations with AI?",
+      "clearDetail": "The copies of the documents you asked about go too. The documents themselves stay. Deleted conversations cannot be brought back.",
+      "clearCancel": "Cancel",
       "clearAction": "Delete"
     }
   },

@@ -8,6 +8,7 @@ const loadTs = require('./helpers/load-ts.cjs')
 const electron = { app: { getPath: () => tmpdir() }, ipcMain: {} }
 const stubs = {
   electron,
+  './app-settings': {},
   './folder-text': {},
   './chats': { Chats: class {} },
   './library': { readingPositions: { get: () => undefined } },

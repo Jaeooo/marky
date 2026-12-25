@@ -157,12 +157,12 @@ export default function Toolbar({
       </div>
 
       {/* The title is centered on its own, so whatever is written here moves nothing. */}
-      <div className="document-toolbar-progress pl-2 text-ui-caption tabular-nums text-subtle">
+      <div className="document-toolbar-progress pl-2 text-ui-caption tabular-nums text-muted">
         <span ref={onProgressSlot} />
       </div>
 
       <div
-        className="document-toolbar-title truncate text-center text-ui-caption text-subtle"
+        className="document-toolbar-title truncate text-center text-ui-caption text-muted"
         title={title}
       >
         {title}
