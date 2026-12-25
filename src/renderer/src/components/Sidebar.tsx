@@ -38,16 +38,15 @@ interface Props {
   /** The document's highlights, in reading order. */
   highlights: SavedHighlight[]
   onHighlight: (id: string) => void
-  /** A PDF is open: the Pages tab is a place for its list, which PdfView draws. */
-  pdf: boolean
+  /** The Pages tab is a place for a PDF's list, which PdfView draws. */
   onPagesSlot: (slot: HTMLElement | null) => void
-  /** The open PDF has comments; PdfView draws their list too. */
-  comments: boolean
+  /** PdfView draws the list of a PDF's comments too. */
   onCommentsSlot: (slot: HTMLElement | null) => void
   /** Folder open in the Files tab, if any. */
   folder: string | null
   currentPath: string | null
-  tab: SidebarTab
+  tabs: SidebarTab[]
+  current: SidebarTab | null
   onTabChange: (tab: SidebarTab) => void
   onPickFolder: () => void
   onCloseFolder: () => void
@@ -63,34 +62,6 @@ export const MIN_SIDEBAR_WIDTH = 180
 export const MAX_SIDEBAR_WIDTH = 480
 /** Windows: the icon column left of the sidebar, shown open or closed. */
 export const SIDEBAR_RAIL_WIDTH = 44
-
-/** The tabs that have something to show; Bookmarks is always there. */
-export function sidebarTabs(
-  folder: string | null,
-  headings: Heading[],
-  highlights: SavedHighlight[],
-  pdf: boolean,
-  comments: boolean
-): SidebarTab[] {
-  return [
-    ...(folder !== null ? (['files'] as const) : []),
-    ...(headings.length > 0 ? (['outline'] as const) : []),
-    ...(pdf ? (['pages'] as const) : []),
-    ...(highlights.length > 0 ? (['highlights'] as const) : []),
-    'bookmarks',
-    // Last: they are found some time after the PDF opens, and no other tab may move then.
-    ...(comments ? (['comments'] as const) : [])
-  ]
-}
-
-/**
- * The chosen tab, or the first one while that has nothing to show. A guessed outline comes
- * late, so it is not the first one: the open panel would change under the reader.
- */
-export function shownTab(tabs: SidebarTab[], chosen: SidebarTab, headings: Heading[]): SidebarTab {
-  if (tabs.includes(chosen)) return chosen
-  return tabs.find((tab) => tab !== 'outline' || !headings[0].guessed) ?? tabs[0]
-}
 
 const TAB_LABEL_KEYS: Record<SidebarTab, string> = {
   files: 'viewer.sidebarFiles',
@@ -122,7 +93,7 @@ export function SidebarRail({
   style
 }: {
   tabs: SidebarTab[]
-  current: SidebarTab
+  current: SidebarTab | null
   open: boolean
   onSelect: (tab: SidebarTab) => void
   style?: CSSProperties
@@ -159,13 +130,12 @@ export default function Sidebar({
   headings,
   highlights,
   onHighlight,
-  pdf,
   onPagesSlot,
-  comments,
   onCommentsSlot,
   folder,
   currentPath,
-  tab,
+  tabs,
+  current,
   onTabChange,
   onPickFolder,
   onCloseFolder,
@@ -180,8 +150,6 @@ export default function Sidebar({
   const [refresh, setRefresh] = useState(0)
   const [watching, setWatching] = useState(true)
   const [folderSort, setFolderSort] = useFolderSort()
-  const tabs = sidebarTabs(folder, headings, highlights, pdf, comments)
-  const current = shownTab(tabs, tab, headings)
   const navRef = useRef<HTMLElement>(null)
 
   // From the sidebar's own left edge: on Windows the icon rail sits before it.
@@ -232,7 +200,7 @@ export default function Sidebar({
       <div className="sidebar-toolbar">
         {/* Windows: the rail holds the tabs, so the panel names the open one. */}
         {window.marky.tabbed ? (
-          <span className="sidebar-title">{t(TAB_LABEL_KEYS[current])}</span>
+          <span className="sidebar-title">{current && t(TAB_LABEL_KEYS[current])}</span>
         ) : (
           tabs.map((id) => (
             <IconButton
@@ -248,7 +216,7 @@ export default function Sidebar({
           ))
         )}
         <span className="flex-1" />
-        {current === 'outline' && headings[0].guessed && (
+        {current === 'outline' && headings[0]?.guessed && (
           <span
             className="truncate px-1 text-ui-caption text-muted"
             title={t('viewer.guessedOutlineHint')}
@@ -281,7 +249,7 @@ export default function Sidebar({
         )}
       </div>
 
-      {current === 'files' && folder !== null ? (
+      {current === null ? null : current === 'files' && folder !== null ? (
         <FileTree
           root={folder}
           currentPath={currentPath}

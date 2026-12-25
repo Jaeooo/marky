@@ -408,7 +408,8 @@ export default function PdfView({
       if (!closed.signal.aborted)
         onOutline(items, (page, at, title) => jumpToHeadingRef.current(page, at, title))
     }
-    void loadPdfOutline(doc).then(async (items) => {
+    const read = loadPdfOutline(doc).catch(() => [])
+    void read.then(async (items) => {
       // After a change on disk the old guess stays up until the new one is ready.
       publish(items.length ? items : guessedRef.current)
       const area = scrollRef.current

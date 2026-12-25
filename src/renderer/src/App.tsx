@@ -63,10 +63,13 @@ import Sidebar, {
   MIN_SIDEBAR_WIDTH,
   MAX_SIDEBAR_WIDTH,
   SidebarRail,
-  SIDEBAR_RAIL_WIDTH,
-  shownTab,
-  sidebarTabs
+  SIDEBAR_RAIL_WIDTH
 } from './components/Sidebar'
+import { sidebarTabs, sidebarView, UNREAD_HEADINGS, type SidebarView } from './sidebar-tabs'
+
+// HTML pages, office files and e-books keep a reading position (main follows their
+// scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
+const PAGE_PATH = /\.(html?|docx|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i
 
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
 const SIDEBAR_WIDTH_KEY = 'marky.sidebarWidth'
@@ -173,10 +176,7 @@ export default function App(): JSX.Element {
   // Set while a part of a page is fitted to the window: a zoom between the steps, never saved.
   const [pdfAreaZoom, setPdfAreaZoom] = useState<number | null>(null)
   const [html, setHtml] = useState<OpenHtml | null>(null)
-  // HTML pages, office files and e-books keep a reading position (main follows their
-  // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
-  const htmlPage =
-    html !== null && /\.(html?|docx|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i.test(html.path)
+  const htmlPage = html !== null && PAGE_PATH.test(html.path)
   const page = usePage(htmlPage ? html.path : null, html?.url ?? null)
   const [theme, setTheme] = useState<ThemeState>({
     dark: false,
@@ -238,7 +238,7 @@ export default function App(): JSX.Element {
   const settingsLoadedRef = useRef(false)
   const readingZoomAppliedRef = useRef(false)
   const [dragging, setDragging] = useState(false)
-  const [headings, setHeadings] = useState<Heading[]>([])
+  const [headings, setHeadings] = useState<Heading[]>(UNREAD_HEADINGS)
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_DOCUMENT_ZOOM_INDEX)
   const [sidebarOpen, setSidebarOpen] = useState(
     () => localStorage.getItem(SIDEBAR_PREF_KEY) !== '0'
@@ -417,7 +417,7 @@ export default function App(): JSX.Element {
       setFile(null)
       setPdf(null)
       setHtml(null)
-      setHeadings([])
+      setHeadings(UNREAD_HEADINGS)
     })
     const offPdf = window.marky.onPdfOpened((data) => {
       setQuickOpen(null)
@@ -429,7 +429,7 @@ export default function App(): JSX.Element {
       setPdfGoTo(null)
       setFile(null)
       setHtml(null)
-      setHeadings([])
+      setHeadings(UNREAD_HEADINGS)
     })
     const offPdfGo = window.marky.onPdfGo((_path, position) => {
       setQuickOpen(null)
@@ -449,7 +449,8 @@ export default function App(): JSX.Element {
       setHtml(data)
       setFile(null)
       setPdf(null)
-      setHeadings([])
+      // Images and media never have any.
+      setHeadings(PAGE_PATH.test(data.path) ? UNREAD_HEADINGS : [])
     })
     // Listeners are attached now, so it is safe for main to send a file that
     // was queued by a Finder / CLI launch.
@@ -522,7 +523,7 @@ export default function App(): JSX.Element {
   const toggleTheme = useCallback(() => void window.marky.toggleTheme(), [])
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
   // `html`: opened again, the same page stays as it is and does not report a second time.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (html && page.ready) setHeadings(page.ready.headings)
   }, [html, page.ready])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
@@ -669,11 +670,17 @@ export default function App(): JSX.Element {
   const stopPickingRegion = useCallback(() => setPickingRegion(false), [])
   useEffect(() => stopPickingRegion, [pdf?.path, stopPickingRegion])
   const goToPdfPage = useCallback((page: number) => pdfNavRef.current?.go(page), [])
-  const railTabs = sidebarTabs(folder, headings, highlights.list, pdf !== null, pdfComments)
-  const railTab = shownTab(railTabs, sidebarTab, headings)
+  const lastSideRef = useRef<SidebarView | null>(null)
+  const side = sidebarView(
+    sidebarTabs(folder, headings, highlights.list, pdf !== null, pdfComments),
+    sidebarTab,
+    headings,
+    lastSideRef.current
+  )
+  if (headings !== UNREAD_HEADINGS) lastSideRef.current = side
   const selectRailTab = (tab: SidebarTab): void => {
     if (focus.on) setSidebarTab(tab)
-    else if (showSidebar && tab === railTab) setSidebarOpen(false)
+    else if (showSidebar && tab === side.current) setSidebarOpen(false)
     else {
       setSidebarTab(tab)
       setSidebarOpen(true)
@@ -939,8 +946,8 @@ export default function App(): JSX.Element {
       >
         {rail && (
           <SidebarRail
-            tabs={railTabs}
-            current={railTab}
+            tabs={side.tabs}
+            current={side.current}
             open={showSidebar || focus.on}
             onSelect={selectRailTab}
             style={focus.rail}
@@ -965,13 +972,12 @@ export default function App(): JSX.Element {
                 headings={headings}
                 highlights={highlights.list}
                 onHighlight={highlights.jumpTo}
-                pdf={pdf !== null}
                 onPagesSlot={setPagesSlot}
-                comments={pdfComments}
                 onCommentsSlot={setCommentsSlot}
                 folder={folder}
                 currentPath={pdf?.path ?? html?.path ?? file?.path ?? null}
-                tab={sidebarTab}
+                tabs={side.tabs}
+                current={side.current}
                 onTabChange={setSidebarTab}
                 onPickFolder={() => void chooseFolder()}
                 onCloseFolder={closeFolder}
