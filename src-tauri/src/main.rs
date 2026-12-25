@@ -3,8 +3,11 @@
 mod app;
 mod converted;
 mod dialogs;
+mod dir_watch;
+mod file_watch;
 mod files;
 mod focus_mode;
+mod folder;
 mod i18n;
 mod ipc;
 mod library;

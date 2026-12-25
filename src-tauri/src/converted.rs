@@ -13,6 +13,9 @@ use std::{
 /// The message of an error about a file that needs a password, or another one.
 pub const LOCKED: &str = "locked";
 
+/// The error of a job whose page went away.
+pub const CLOSED: &str = "The page was closed";
+
 /// The one version of a file a page was made from.
 type Version = (String, SystemTime, u64);
 
@@ -117,7 +120,7 @@ impl App {
             std::mem::take(&mut self.jobs.waiting).into_iter().partition(|(_, own, _)| *own == doc);
         self.jobs.waiting = left;
         for (.., then) in gone {
-            then(self, Err("The page was closed".into()))
+            then(self, Err(CLOSED.into()))
         }
     }
 

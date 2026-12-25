@@ -37,15 +37,6 @@ const PENDING = new Set(
   agent:status
   agent:stop
   document:open-anchor
-  file:changed
-  file:changed-pdf
-  file:missing
-  folder:changed
-  folder:list
-  folder:pick
-  folder:search
-  folder:search-update
-  folder:watch
   output:cancel
   output:document
   output:progress

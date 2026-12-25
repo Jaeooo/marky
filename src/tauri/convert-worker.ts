@@ -1,5 +1,5 @@
 // Converts a file or reads its text, away from the page: a large workbook takes seconds. What
-// Electron's utility process did (src/main/convert-worker.ts); one worker for each job.
+// Electron's utility process did (src/main/convert-worker.ts). Never two jobs at once.
 import './node/globals'
 import type { Job } from '../main/convert-worker'
 import { FOLDER, setInput, written } from './node/fs'
@@ -29,5 +29,5 @@ async function run(job: Job, file: Uint8Array): Promise<Result> {
 onmessage = ({ data: { job, file } }: MessageEvent<{ job: Job; file: Uint8Array }>) => {
   void run(job, file)
     .catch((error): Result => ({ error: error instanceof Error ? error.message : String(error) }))
-    .then((result) => postMessage(result))
+    .then((done) => postMessage({ done }))
 }

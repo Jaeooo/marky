@@ -8,13 +8,54 @@ import type { Result } from './convert-worker'
 
 const DRAWING_LIMIT = 60_000
 
+const startWorker = (): Worker =>
+  new Worker(new URL('./convert-worker.ts', import.meta.url), { type: 'module' })
+
+/** PDF.js in the worker sends messages of its own, for a page that is not there. */
+const answer =
+  (resolve: (result: Result) => void) =>
+  ({ data }: MessageEvent<{ done?: Result }>): void => {
+    if (data.done) resolve(data.done)
+  }
+
 function inWorker(job: Job, file: Uint8Array): Promise<Result> {
-  const worker = new Worker(new URL('./convert-worker.ts', import.meta.url), { type: 'module' })
+  const worker = startWorker()
   return new Promise<Result>((resolve) => {
-    worker.onmessage = ({ data }) => resolve(data)
+    worker.onmessage = answer(resolve)
     worker.onerror = (event) => resolve({ error: event.message || 'Conversion stopped' })
     worker.postMessage({ job, file })
   }).finally(() => worker.terminate())
+}
+
+const READING_LIMIT = 60_000
+const IDLE_LIMIT = 30_000
+/** Reads the texts for a search, one file at a time: starting PDF.js for each would take longer. */
+let reader: Worker | undefined
+let idle: ReturnType<typeof setTimeout> | undefined
+
+function stopReader(): void {
+  reader?.terminate()
+  reader = undefined
+}
+
+function read(job: Job, file: Uint8Array): Promise<Result> {
+  clearTimeout(idle)
+  const worker = (reader ??= startWorker())
+  let deadline: ReturnType<typeof setTimeout> | undefined
+  return new Promise<Result>((resolve) => {
+    // A file that stops the worker or never ends spoils only itself.
+    const fail = (error: string): void => {
+      stopReader()
+      resolve({ error })
+    }
+    deadline = setTimeout(() => fail('Reading took too long'), READING_LIMIT)
+    worker.onmessage = answer(resolve)
+    worker.onerror = (event) => fail(event.message || 'Reading stopped')
+    worker.postMessage({ job, file })
+  }).finally(() => {
+    clearTimeout(deadline)
+    idle = setTimeout(stopReader, IDLE_LIMIT)
+  })
 }
 
 function draw(file: Uint8Array, password?: string): Promise<SlidesPage | string> {
@@ -68,6 +109,7 @@ export async function convert(
   file: Uint8Array
 ): Promise<Result> {
   try {
+    if ('read' in job) return await read(job, file)
     if (!('slides' in job)) return await inWorker(job, file)
     // Without its password; a file that has none comes back as it is.
     const opened = await inWorker({ unlock: job.slides, password: job.password }, file)

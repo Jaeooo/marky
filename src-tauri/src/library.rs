@@ -39,7 +39,26 @@ impl App {
         let null = Value::Null;
         let arg = |index: usize| args.get(index).unwrap_or(&null);
         let Sender::Doc(doc) = from else { return Some(reply) };
+        let by_date = |index: usize| arg(index) == "date";
         match channel {
+            "folder:pick" => self.pick_folder(doc, move |app, path| reply.ok(app, path.into())),
+            "folder:list" => match arg(0).as_str() {
+                Some(path) => self.list_folder(path, by_date(1), move |app, list| reply.ok(app, list)),
+                None => reply.ok(self, json!([])),
+            },
+            "folder:watch" => {
+                let paths = arg(0).as_array().and_then(|list| {
+                    list.iter().map(|path| path.as_str().map(str::to_owned)).collect::<Option<Vec<_>>>()
+                });
+                let watching = paths.is_some_and(|paths| self.watch_folders(doc, paths, by_date(1)));
+                reply.ok(self, watching.into())
+            }
+            "folder:search" => match (arg(0).as_str(), arg(1).as_str()) {
+                (Some(path), Some(query)) => {
+                    self.search_folder(doc, path.into(), query.into(), move |app, found| reply.ok(app, found))
+                }
+                _ => reply.ok(self, json!({ "matches": [], "reading": false })),
+            },
             "recent:list" => reply.ok(self, self.list_recent()),
             "recent:remove" => {
                 if let Some(path) = arg(0).as_str() {

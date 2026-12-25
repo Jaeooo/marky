@@ -44,6 +44,12 @@ ipcRenderer.on('page:go', (_event, to: { path: string; position: ReadingPosition
   // Not loaded yet: it begins there.
   else restores.set(to.path, to.position)
 })
+// It changed on disk: the new version, where the reader was.
+ipcRenderer.on('page:reload', (_event, path: string) => {
+  if (shown?.path !== path) return
+  restores.set(path, place(shown.page))
+  shown.window.location.reload()
+})
 ipcRenderer.on('page:follow', (_event, hash: string) => {
   if (shown) goTo(shown.window, hash)
 })

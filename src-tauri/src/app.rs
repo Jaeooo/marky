@@ -60,6 +60,9 @@ pub struct Doc {
     /// What the page last heard about a bookmark at its spot.
     pub bookmark_sent: Option<bool>,
     pub side: Option<&'static str>,
+    pub watch: crate::file_watch::FileWatch,
+    pub folders: crate::folder::FolderWatch,
+    pub search: crate::folder::Search,
     /// Made only to show a document a second time beside itself.
     pub second_view: bool,
 }
@@ -89,6 +92,7 @@ pub struct App {
     pub jobs: Jobs,
     /// Pages made of files, by the version they were made from.
     pub converted: HashMap<(String, std::time::SystemTime, u64), String>,
+    pub texts: crate::folder::Texts,
     pub closed: Vec<String>,
     /// Windows whose old look lies over them until their pages have drawn the new theme.
     pub sweeps: HashMap<u32, crate::theme_sweep::Sweep>,
@@ -181,6 +185,7 @@ pub fn run() {
                 passwords: HashMap::new(),
                 jobs: Jobs::default(),
                 converted: HashMap::new(),
+                texts: Default::default(),
                 closed: Vec::new(),
                 sweeps: HashMap::new(),
                 test: std::env::var_os("MUNI_TEST").map(PathBuf::from),

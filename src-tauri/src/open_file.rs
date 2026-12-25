@@ -23,7 +23,7 @@ enum Loaded {
     Locked { wrong: bool },
 }
 
-/// The images in a file's folder, for previous and next.
+/// The images in a file's folder, in Explorer's order, for previous and next.
 fn sibling_images(path: &str) -> Vec<String> {
     let Some(folder) = std::path::Path::new(path).parent() else { return Vec::new() };
     let entries = fs::read_dir(folder).into_iter().flatten().flatten();
@@ -31,8 +31,8 @@ fn sibling_images(path: &str) -> Vec<String> {
         .filter_map(|entry| entry.path().to_str().map(str::to_owned))
         .filter(|path| kind(path) == Kind::Image)
         .collect();
-    // shortcut: plain order; the folder stage brings Explorer's, where 2 comes before 10.
-    paths.sort_by_key(|path| path.to_lowercase());
+    let names = crate::folder::Names::new(false);
+    paths.sort_by_cached_key(|path| names.key(path));
     paths
 }
 
@@ -213,6 +213,7 @@ impl App {
                 _ => None,
             }
         }
+        self.watch_file(doc);
         match loaded {
             Loaded::Text(content) => {
                 let mut file = json!({

@@ -195,6 +195,9 @@ impl App {
             chat_title: String::new(),
             bookmark_sent: None,
             side: None,
+            watch: Default::default(),
+            folders: Default::default(),
+            search: Default::default(),
             second_view: false,
         };
         self.docs.insert(id, doc);
@@ -260,6 +263,7 @@ impl App {
     /// Windows hands the keys to the window itself on Alt+Tab; the open tab gets them. A click
     /// in a document gives them to that document by itself.
     pub fn window_focused(&mut self, win: u32, clicked: bool) {
+        self.recheck_folders(win);
         if clicked && self.mouse_in(win).is_some_and(|(_, y)| y >= TAB_BAR_HEIGHT) {
             return;
         }
