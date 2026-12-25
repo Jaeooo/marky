@@ -100,9 +100,9 @@ pub fn install() {
     }
 }
 
-/// Only an installed Muni updates itself: the installer puts its uninstaller beside it.
+/// Only a packaged Muni updates itself: scripts/package-tauri.cjs puts the licences beside it.
 fn installed() -> bool {
-    env::current_exe().is_ok_and(|exe| exe.with_file_name("Uninstall Muni.exe").exists())
+    env::current_exe().is_ok_and(|exe| exe.with_file_name("resources").join("THIRD_PARTY_NOTICES.txt").exists())
 }
 
 impl App {

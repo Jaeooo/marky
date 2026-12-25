@@ -27,10 +27,6 @@ export function keyName(event: KeyboardEvent): string | undefined {
 }
 
 /**
- * The menu gets the keys that a page did not use itself, as in Electron: this listens after all
- * of the page's own listeners but those on the window.
- */
-/**
  * WebView2's own way to the app, the only one that takes files. Tauri listens to it too: a text
  * of its form without its key is one that it leaves alone.
  */
@@ -39,6 +35,10 @@ interface Chrome {
 }
 const DROPPED = '{"cmd":"dropped","callback":0,"error":0,"payload":null,"__TAURI_INVOKE_KEY__":""}'
 
+/**
+ * The menu gets the keys that a page did not use itself, as in Electron: this listens after all
+ * of the page's own listeners but those on the window.
+ */
 export function reportInput(window: Window): void {
   // Only the browser may tell the paths of dropped files, and it tells them to the app.
   window.addEventListener('dragover', (event) => {
