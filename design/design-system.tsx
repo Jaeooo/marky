@@ -157,7 +157,7 @@ const COLORS: [string, string][] = [
   ['hover', '마우스를 올린 항목과 켜진 버튼의 바탕'],
   ['ink', '주요 글자'],
   ['muted', '레이블, 설명, 아이콘'],
-  ['subtle', '도구 막대의 파일 이름처럼 가장 약한 글자'],
+  ['subtle', '꼭 읽지 않아도 되는 가장 약한 글자'],
   ['line', '영역을 나누는 선'],
   ['control-line', '입력 칸과 카드의 테두리'],
   ['accent', '주요 버튼과 켜진 스위치'],
@@ -882,10 +882,8 @@ export default function Page({ values, mark }: Props): JSX.Element {
                   />
                 </div>
                 <div className="relative flex h-10 items-center gap-3 border-b border-line px-2">
-                  <span className="pl-2 text-ui-caption tabular-nums text-subtle">
-                    약 12분 남음
-                  </span>
-                  <span className="absolute left-1/2 -translate-x-1/2 text-ui-caption text-subtle">
+                  <span className="pl-2 text-ui-caption tabular-nums text-muted">약 12분 남음</span>
+                  <span className="absolute left-1/2 -translate-x-1/2 text-ui-caption text-muted">
                     관측 보고서.pdf
                   </span>
                   <div className="ml-auto flex shrink-0 items-center rounded-control border border-control-line px-0.5">
@@ -1259,7 +1257,7 @@ export default function Page({ values, mark }: Props): JSX.Element {
               '사용자가 답하지 않아도 되는 안내는 문서 위에 작게 띄우고 문서를 밀지 않는다.',
               '문서를 읽는 동안에는 글이 놓일 자리를 옅은 띠로 보여준다. 150ms 안에 끝나면 띠를 보여주지 않는다.',
               '시간이 걸릴 수도 있는 작업의 안내는 700ms가 지나야 나온다.',
-              '설정의 기본값을 복원하기 전에는 운영체제의 확인 창으로 묻는다.'
+              '설정의 기본값을 복원하거나 AI와 나눈 대화를 지우기 전에는 운영체제의 확인 창으로 묻는다.'
             ]}
           />
           <h3>문장</h3>
