@@ -2,7 +2,7 @@
 //! change happens in order on a single thread; slow work runs elsewhere and posts its result
 //! back. That thread may wait for the window thread, but the window thread never for it.
 
-use crate::{ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
+use crate::{converted::Jobs, ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -37,6 +37,8 @@ pub struct Doc {
     pub nav: Navigation,
     /// The open file.
     pub path: Option<String>,
+    /// It waits for its password, so nothing of it shows.
+    pub locked: bool,
     /// A file waiting for the page to listen.
     pub pending: Option<String>,
     pub ready: bool,
@@ -77,6 +79,9 @@ pub struct App {
     pub asking_reset: HashSet<u32>,
     /// Of PDF, Office and Hangul files, so each is asked for once. In memory only.
     pub passwords: HashMap<String, String>,
+    pub jobs: Jobs,
+    /// Pages made of files, by the version they were made from.
+    pub converted: HashMap<(String, std::time::SystemTime, u64), String>,
     pub closed: Vec<String>,
     /// Off screen, with dialogs written to a file: for tests.
     pub test: Option<PathBuf>,
@@ -158,6 +163,8 @@ pub fn run() {
                 wins: BTreeMap::new(),
                 pages: HashMap::new(),
                 passwords: HashMap::new(),
+                jobs: Jobs::default(),
+                converted: HashMap::new(),
                 closed: Vec::new(),
                 test: std::env::var_os("MUNI_TEST").map(PathBuf::from),
                 next_id: 0,
@@ -169,6 +176,7 @@ pub fn run() {
                     task(&mut state)
                 }
             });
+            thread::spawn(|| crate::converted::clear(false));
             let files: Vec<String> = std::env::args()
                 .skip(1)
                 .filter(|arg| !arg.starts_with("--") && crate::links::can_open(arg))
@@ -194,6 +202,11 @@ pub fn run() {
             });
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("Muni could not start")
+        .run(|_, event| {
+            if let tauri::RunEvent::Exit = event {
+                crate::converted::clear(true)
+            }
+        })
 }

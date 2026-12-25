@@ -138,6 +138,7 @@ impl App {
             .disable_drag_drop_handler()
             .focused(false)
             .on_navigation(own)
+            .on_web_resource_request(crate::files::serve_page)
             .on_new_window(move |url, _| {
                 if let Some(crate::ipc::Sender::Doc(doc)) = crate::ipc::sender(&from) {
                     post(move |app| app.open_link(doc, url.as_str()))
@@ -158,6 +159,7 @@ impl App {
             win,
             nav: Navigation::default(),
             path: None,
+            locked: false,
             pending: file,
             ready: false,
             pending_settings: settings_tab,
@@ -269,6 +271,7 @@ impl App {
     fn forget_doc(&mut self, doc: u32) {
         self.docs.remove(&doc);
         self.pages.remove(&format!("doc-{doc}"));
+        self.drop_jobs(doc)
     }
 
     /// Close a tab; the window goes with its last one.

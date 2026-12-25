@@ -109,7 +109,11 @@ async function start({ files = [], data } = {}) {
       () => []
     )
     for (const target of list)
-      if (target.type === 'page' && !target.url.startsWith('data:') && !seen.has(target.id))
+      if (
+        /^(page|webview)$/.test(target.type) &&
+        !target.url.startsWith('data:') &&
+        !seen.has(target.id)
+      )
         await attach(target).then(
           (one) => seen.set(target.id, one),
           () => {}

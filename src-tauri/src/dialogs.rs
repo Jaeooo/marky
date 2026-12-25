@@ -2,9 +2,7 @@
 //! own, so the app goes on behind them.
 
 use crate::{app::{work, App}, links, text::CODE};
-use base64::{engine::general_purpose::STANDARD, Engine};
 use rfd::FileDialog;
-use serde_json::Value;
 use std::{borrow::Cow, io::Write, path::Path};
 use windows::{
     core::{w, HSTRING, PCWSTR},
@@ -93,11 +91,6 @@ fn decode_png(data: &[u8]) -> Option<(usize, usize, Vec<u8>)> {
     Some((info.width as usize, info.height as usize, pixels))
 }
 
-/// Bytes a page sent (src/tauri/electron.ts).
-pub fn sent_bytes(value: &Value) -> Option<Vec<u8>> {
-    STANDARD.decode(value["$base64"].as_str()?).ok()
-}
-
 impl App {
     /// A test writes what the reader would see to a file, and nothing opens.
     pub fn noted(&self, kind: &str, text: &str) -> bool {
@@ -164,9 +157,9 @@ impl App {
     }
 
     /// Puts a PNG on the clipboard as a picture.
-    pub fn copy_picture(&self, sent: &Value) -> bool {
-        let png = sent_bytes(sent).filter(|data| copyable_png(data));
-        let Some((width, height, bytes)) = png.and_then(|data| decode_png(&data)) else { return false };
+    pub fn copy_picture(&self, png: &[u8]) -> bool {
+        let pixels = copyable_png(png).then(|| decode_png(png)).flatten();
+        let Some((width, height, bytes)) = pixels else { return false };
         let picture = arboard::ImageData { width, height, bytes: Cow::Owned(bytes) };
         if self.noted("copy", &format!("picture {width}x{height}")) {
             return true;

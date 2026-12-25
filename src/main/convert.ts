@@ -102,7 +102,9 @@ async function words(path: string, password?: string): Promise<string> {
   if (/\.odt$/i.test(path)) return (await import('./words')).odtPage(path, data)
   if (data.toString('latin1', 0, 2) !== 'PK') return (await import('./words')).wordsPage(path, data)
   const mammoth = await import('mammoth')
-  const { value } = await mammoth.convertToHtml({ buffer: data })
+  // Its build for browsers asks for the same bytes by another name.
+  const file = { buffer: data, arrayBuffer: data }
+  const { value } = await mammoth.convertToHtml(file)
   return page(path, spaced(value))
 }
 

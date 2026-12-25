@@ -33,6 +33,9 @@ export function readFrame(frame: ArrayBuffer): Message {
   )
 }
 
+/** Calls that this page answers itself, as the opened page is in it. */
+export const local = new Map<string, (...args: unknown[]) => unknown>()
+
 const listeners = new Map<string, Listener[]>()
 const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (e: Error) => void }>()
 
@@ -60,17 +63,38 @@ const connected = invoke('connect', { channel: new Channel<Message | ArrayBuffer
 let seq = 0
 let calls = 0
 
-/** File contents a page sends; there are few and they are small. */
-const withBytes = (_key: string, value: unknown): unknown =>
-  value instanceof Uint8Array
-    ? { $base64: btoa(Array.from(value, (byte) => String.fromCharCode(byte)).join('')) }
-    : value
+/** A message with the file contents in it after it: the same form as those that come in. */
+export function writeFrame(message: object): Uint8Array | null {
+  const parts: Uint8Array[] = []
+  const head = new TextEncoder().encode(
+    JSON.stringify(message, (_key, value) =>
+      value instanceof Uint8Array ? { $bytes: parts.push(value) - 1 } : value
+    )
+  )
+  if (!parts.length) return null
+  const sizes = new TextEncoder().encode(JSON.stringify(parts.map((part) => part.length)))
+  const all = [head, sizes, ...parts]
+  const frame = new Uint8Array(8 + all.reduce((size, part) => size + part.length, 0))
+  const view = new DataView(frame.buffer)
+  view.setUint32(0, head.length, true)
+  view.setUint32(4, sizes.length, true)
+  let at = 8
+  for (const part of all) {
+    frame.set(part, at)
+    at += part.length
+  }
+  return frame
+}
 
 function post(channel: string, args: unknown[], reply?: number): Promise<unknown> {
   // Values are taken now, as Electron did, not when the connection is there.
-  const message = JSON.parse(JSON.stringify({ seq: seq++, channel, args, reply }, withBytes))
-  return connected.then(() => invoke('ipc', message))
+  const message = { seq: seq++, channel, args, reply }
+  const body = writeFrame(message) ?? JSON.parse(JSON.stringify(message))
+  return connected.then(() => invoke('ipc', body))
 }
+
+/** Tells the page's listeners something, as if the app had sent it. */
+export const emit = (channel: string, ...args: unknown[]): void => receive({ channel, args })
 
 export const ipcRenderer = {
   on(channel: string, listener: Listener): void {
@@ -83,7 +107,9 @@ export const ipcRenderer = {
   send(channel: string, ...args: unknown[]): void {
     post(channel, args).catch((error) => console.error(channel, error))
   },
-  invoke(channel: string, ...args: unknown[]): Promise<unknown> {
+  async invoke(channel: string, ...args: unknown[]): Promise<unknown> {
+    const own = local.get(channel)
+    if (own) return own(...args)
     const id = calls++
     return new Promise((resolve, reject) => {
       waiting.set(id, { resolve, reject })

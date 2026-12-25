@@ -175,10 +175,6 @@ impl App {
                 }
                 _ => reply.ok(self, Value::Null),
             },
-            "picture:copy" => {
-                let copied = self.copy_picture(arg(0));
-                reply.ok(self, copied.into())
-            }
             "settings:reset" => self.reset_settings(doc, reply),
             _ => return Some(reply),
         }

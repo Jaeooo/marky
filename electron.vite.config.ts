@@ -3,6 +3,20 @@ import { dirname, resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
+/** One TypeScript file and all it imports, as a script. */
+export async function scriptOf(entry: string, define?: Record<string, string>): Promise<string> {
+  const { outputFiles } = await build({
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    minify: true,
+    format: 'iife',
+    target: 'chrome130',
+    define
+  })
+  return outputFiles[0].text
+}
+
 /** `import text from './file?script'`: that file and all it imports, as one script to run elsewhere. */
 const scriptText = {
   name: 'muni-script-text',
@@ -11,15 +25,7 @@ const scriptText = {
     source.endsWith('?script') && importer ? resolve(dirname(importer), source) : null,
   async load(id: string) {
     if (!id.endsWith('?script')) return null
-    const { outputFiles } = await build({
-      entryPoints: [id.replace(/\?script$/, '.ts')],
-      bundle: true,
-      write: false,
-      minify: true,
-      format: 'iife',
-      target: 'chrome130'
-    })
-    return `export default ${JSON.stringify(outputFiles[0].text)}`
+    return `export default ${JSON.stringify(await scriptOf(id.replace(/\?script$/, '.ts')))}`
   }
 }
 
@@ -27,7 +33,7 @@ const scriptText = {
  * A Word 97 table row can leave out the colours and borders of its last cells. The library that
  * reads .doc then takes the bytes that follow for them: black cells, borders 30 points wide.
  */
-const docTables = {
+export const docTables = {
   name: 'muni-doc-tables',
   transform(code: string, id: string) {
     if (!/reamkit[\\/].*doc-text\.js$/.test(id)) return null

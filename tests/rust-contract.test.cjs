@@ -10,6 +10,10 @@ const folder = resolve('src-tauri/src')
 const rust = readdirSync(folder)
   .map((name) => readFileSync(join(folder, name), 'utf8').split('#[cfg(test)]')[0])
   .join('\n')
+/** What the page itself does for the opened page in it. */
+const pages = ['electron', 'frame', 'start']
+  .map((name) => readFileSync(resolve(`src/tauri/${name}.ts`), 'utf8'))
+  .join('\n')
 const channels = (call) => [
   ...new Set(
     [...preload.matchAll(new RegExp(`ipcRenderer\\.${call}\\(\\s*'([^']+)'`, 'g'))].map((m) => m[1])
@@ -34,14 +38,11 @@ const PENDING = new Set(
   agent:stop
   agent:subject
   bookmark:add-request
-  context-menu:show
   document:find
-  document:find-close
   document:go-to-line
   document:info-request
   document:open-anchor
   document:select-all
-  document:unlock
   document:zoom
   file:changed
   file:changed-pdf
@@ -62,10 +63,6 @@ const PENDING = new Set(
   output:document
   output:progress
   output:ready
-  page:call
-  page:context-menu
-  page:heading
-  page:ready
   pdf:continuous
   pdf:copy-region
   pdf:rotate
@@ -83,7 +80,9 @@ const PENDING = new Set(
 test('the Rust app has every channel the pages use, but for the ones listed as missing', () => {
   const all = [...new Set(['invoke', 'send', 'on'].flatMap(channels))]
   assert.ok(all.length > 100, 'the channels of the preload script were found')
-  const missing = all.filter((channel) => !rust.includes(`"${channel}"`))
+  const missing = all.filter(
+    (channel) => !rust.includes(`"${channel}"`) && !pages.includes(`'${channel}'`)
+  )
   assert.deepEqual(missing.sort(), [...PENDING].filter(Boolean).sort())
 })
 

@@ -6,7 +6,7 @@ use crate::app::{post, App};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use tauri::{
-    ipc::{Channel, InvokeResponseBody},
+    ipc::{Channel, InvokeBody, InvokeResponseBody, Request},
     Webview,
 };
 
@@ -27,7 +27,35 @@ pub fn sender(label: &str) -> Option<Sender> {
     }
 }
 
-type Call = (String, Vec<Value>, Option<u64>);
+/// A message, and the file contents that `$bytes` in it stand for.
+struct Call {
+    channel: String,
+    args: Vec<Value>,
+    reply: Option<u64>,
+    parts: Vec<Vec<u8>>,
+}
+
+/// A message as the page's writeFrame makes it (src/tauri/electron.ts), or as plain JSON.
+fn read_message(body: &InvokeBody) -> Option<(u64, Call)> {
+    let (mut head, parts) = match body {
+        InvokeBody::Json(message) => (message.clone(), Vec::new()),
+        InvokeBody::Raw(frame) => {
+            let number = |at: usize| Some(u32::from_le_bytes(frame.get(at..at + 4)?.try_into().ok()?));
+            let head = 8 + number(0)? as usize;
+            let mut at = head + number(4)? as usize;
+            let sizes: Vec<usize> = serde_json::from_slice(frame.get(head..at)?).ok()?;
+            let parts = sizes.into_iter().map(|size| {
+                at += size;
+                Some(frame.get(at - size..at)?.to_vec())
+            });
+            let parts = parts.collect::<Option<_>>()?;
+            (serde_json::from_slice(frame.get(8..head)?).ok()?, parts)
+        }
+    };
+    let Value::Array(args) = head["args"].take() else { return None };
+    let channel = head["channel"].as_str()?.to_owned();
+    Some((head["seq"].as_u64()?, Call { channel, args, reply: head["reply"].as_u64(), parts }))
+}
 
 /// A page that listens. Its messages carry numbers, as requests may overtake each other.
 pub struct Page {
@@ -45,19 +73,20 @@ pub fn connect(webview: Webview, channel: Channel<InvokeResponseBody>) {
 }
 
 #[tauri::command]
-pub fn ipc(webview: Webview, seq: u64, channel: String, args: Vec<Value>, reply: Option<u64>) {
+pub fn ipc(webview: Webview, request: Request<'_>) {
+    let Some((seq, call)) = read_message(request.body()) else { return };
     let label = webview.label().to_owned();
     post(move |app| {
         let Some(from) = sender(&label) else { return };
         let Some(page) = app.pages.get_mut(&label) else { return };
-        page.early.insert(seq, (channel, args, reply));
-        while let Some((channel, args, id)) = app.pages.get_mut(&label).and_then(|page| {
+        page.early.insert(seq, call);
+        while let Some(call) = app.pages.get_mut(&label).and_then(|page| {
             let call = page.early.remove(&page.next)?;
             page.next += 1;
             Some(call)
         }) {
-            let reply = Reply(id.map(|id| (label.clone(), id)));
-            app.handle(from, &channel, &args, reply)
+            let reply = Reply(call.reply.map(|id| (label.clone(), id)));
+            app.handle(from, &call.channel, &call.args, reply, call.parts)
         }
     })
 }
@@ -130,7 +159,14 @@ impl App {
         }
     }
 
-    fn handle(&mut self, from: Sender, channel: &str, args: &[Value], reply: Reply) {
+    fn handle(
+        &mut self,
+        from: Sender,
+        channel: &str,
+        args: &[Value],
+        reply: Reply,
+        parts: Vec<Vec<u8>>,
+    ) {
         let null = Value::Null;
         let arg = |index: usize| args.get(index).unwrap_or(&null);
         match (from, channel) {
@@ -210,6 +246,19 @@ impl App {
                         d.chat_title = title.chars().take(200).collect();
                         let win = d.win;
                         self.sync_tabs(win)
+                    }
+                }
+            }
+            (Sender::Doc(_), "convert:done") => self.job_done(arg(0), arg(1), parts),
+            (Sender::Doc(_), "picture:copy") => {
+                let copied = parts.first().is_some_and(|png| self.copy_picture(png));
+                reply.ok(self, copied.into())
+            }
+            (Sender::Doc(doc), "document:unlock") => {
+                if let (Some(path), Some(password)) = (arg(0).as_str(), arg(1).as_str()) {
+                    if self.path(doc) == Some(path) {
+                        self.passwords.insert(path.into(), password.into());
+                        self.open(doc, path.into(), None, None, |_| ())
                     }
                 }
             }

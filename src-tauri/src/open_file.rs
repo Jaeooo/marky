@@ -2,6 +2,7 @@
 
 use crate::{
     app::{work, App},
+    converted::Failure,
     ipc::bytes,
     links::{self, kind, Kind},
     navigation::Target,
@@ -17,6 +18,9 @@ enum Loaded {
     Pdf(Vec<u8>),
     Image(Vec<u8>, Vec<String>),
     Page,
+    /// The page made of it, or that it waits for its password; `wrong`: it had one.
+    Converted(String),
+    Locked { wrong: bool },
 }
 
 /// The images in a file's folder, for previous and next.
@@ -126,27 +130,56 @@ impl App {
                 return then(self, Some(Some(position.clone())));
             }
         }
+        // A place in the page already on screen, likewise.
+        if let (Kind::Html | Kind::Converted, Some(position)) = (kind, &target.position) {
+            if self.path(doc) == Some(&target.path) && !self.docs[&doc].locked {
+                let to = json!({ "path": target.path, "position": position.json() });
+                self.send(doc, "page:go", json!([to]));
+                return then(self, Some(Some(position.clone())));
+            }
+        }
         let path = target.path.clone();
-        work(
-            move || load(&path),
-            move |app, loaded| {
-                if !app.docs.get(&doc).is_some_and(|d| d.nav.is_current(generation)) {
-                    return then(app, None);
+        let finish = move |app: &mut App, loaded: Result<Loaded, Failure>| {
+            if !app.docs.get(&doc).is_some_and(|d| d.nav.is_current(generation)) {
+                return then(app, None);
+            }
+            match loaded {
+                Ok(loaded) => {
+                    let position = app.show(doc, &target, loaded);
+                    then(app, Some(position))
                 }
-                match loaded {
-                    Ok(loaded) => {
-                        let position = app.show(doc, &target, loaded);
-                        then(app, Some(position))
-                    }
-                    Err(error) => {
-                        let reason = app.read_error(&error);
-                        let text = format!("{reason}\n\n{}", target.path);
-                        app.error_box(&app.t("dialog.openFailedTitle"), &text);
-                        then(app, None)
-                    }
+                Err(failure) => {
+                    let reason = match failure {
+                        Failure::Disk(error) => app.read_error(&error),
+                        _ => app.t("dialog.convertFailed"),
+                    };
+                    let text = format!("{reason}\n\n{}", target.path);
+                    app.error_box(&app.t("dialog.openFailedTitle"), &text);
+                    then(app, None)
                 }
-            },
-        )
+            }
+        };
+        let photo = matches!(links::extension(&path).as_str(), "heic" | "heif");
+        if kind != Kind::Converted && !photo {
+            return work(move || load(&path), move |app, loaded| {
+                finish(app, loaded.map_err(Failure::Disk))
+            });
+        }
+        self.converted_page(doc, path.clone(), move |app, page| match page {
+            Ok(page) if photo => work(
+                move || Ok(Loaded::Image(fs::read(page)?, sibling_images(&path))),
+                move |app, loaded: io::Result<_>| finish(app, loaded.map_err(Failure::Disk)),
+            ),
+            Ok(page) => finish(app, Ok(Loaded::Converted(page))),
+            Err(failure) => {
+                // Whatever went wrong, the next try asks for the password again.
+                let wrong = app.passwords.remove(&path).is_some();
+                match failure {
+                    Failure::Locked if !photo => finish(app, Ok(Loaded::Locked { wrong })),
+                    failure => finish(app, Err(failure)),
+                }
+            }
+        })
     }
 
     pub fn read_error(&self, error: &io::Error) -> String {
@@ -167,12 +200,13 @@ impl App {
         let position = match &loaded {
             Loaded::Text(_) => Some(saved.unwrap_or(Position::start(zoom, None))),
             Loaded::Pdf(_) => Some(saved.unwrap_or(Position::start(zoom, Some(1)))),
-            Loaded::Page => saved,
+            Loaded::Page | Loaded::Converted(_) | Loaded::Locked { .. } => saved,
             Loaded::Image(..) => None,
         };
         let at = position.as_ref().map(Position::json);
         if let Some(d) = self.docs.get_mut(&doc) {
-            d.path = Some(path.clone())
+            d.path = Some(path.clone());
+            d.locked = matches!(loaded, Loaded::Locked { .. })
         }
         match loaded {
             Loaded::Text(content) => {
@@ -198,10 +232,18 @@ impl App {
                 let file = json!({ "path": path, "url": links::file_url(path), "image": image });
                 self.send_with(doc, "file:opened-html", json!([file]), &[data])
             }
-            // shortcut: pages are shown from the stage that brings their view.
-            Loaded::Page => {
-                let url = links::file_url(path) + target.hash.as_deref().unwrap_or("");
-                self.send(doc, "file:opened-html", json!([{ "path": path, "url": url }]))
+            loaded => {
+                let page = if let Loaded::Converted(page) = &loaded { page } else { path };
+                let hash = target.hash.as_deref().unwrap_or("");
+                let mut file = json!({ "path": path, "url": links::file_url(page) + hash });
+                if let Loaded::Locked { wrong } = loaded {
+                    file["locked"] = json!({ "wrong": wrong })
+                }
+                // A link to a place in the page goes there, not to where it was left.
+                if target.hash.is_none() {
+                    file["position"] = at.unwrap_or_default()
+                }
+                self.send(doc, "file:opened-html", json!([file]))
             }
         }
         self.add_recent(path);
@@ -220,8 +262,7 @@ impl App {
 
     pub fn save_position(&mut self, doc: u32, path: &str, position: Position) {
         let kind = kind(path);
-        // Pages scroll in a view of their own, which reports for them.
-        if self.path(doc) != Some(path) || !matches!(kind, Kind::Text | Kind::Pdf) {
+        if self.path(doc) != Some(path) || matches!(kind, Kind::Image | Kind::AudioVideo) {
             return;
         }
         if position.page.is_some() != (kind == Kind::Pdf) {
