@@ -1,6 +1,6 @@
 // HTML pages, Office files and e-books in the running app.
 const assert = require('node:assert/strict')
-const { mkdtempSync, rmSync, writeFileSync } = require('node:fs')
+const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs')
 const { createServer } = require('node:http')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
@@ -10,8 +10,11 @@ const office = require('officecrypto-tool')
 const XLSX = require('xlsx')
 const { sleep, start } = require('./driver.cjs')
 
+const rust = !process.env.MUNI_ARGS
+
 const root = mkdtempSync(join(tmpdir(), 'muni-pages-'))
 const put = (name, data) => {
+  mkdirSync(join(root, name, '..'), { recursive: true })
   writeFileSync(join(root, name), data)
   return join(root, name)
 }
@@ -107,6 +110,50 @@ test('an HTML page shows, keeps its place, and runs and loads nothing', async ()
       errors(doc).filter((log) => !/Content Security|127\.0\.0\.1|sandboxed/.test(log)),
       []
     )
+  } finally {
+    await app.stop()
+  }
+})
+
+test('a page zoomed out stays in its place while matches and headings are shown', async () => {
+  const lines = '<p>word</p>'.repeat(150)
+  const page = put(
+    '넓은 쪽.html',
+    `<h1>One</h1><a href="#low">low</a>${lines}<h2 id="low">Low</h2>${lines}`
+  )
+  put('data/settings.json', '{"language":"en","defaultZoom":0.8}')
+  const app = await start({ files: [page], data: join(root, 'data') })
+  try {
+    const doc = await app.doc(`document.querySelector('[aria-label="Find in document"]') !== null`)
+    await inPage(app, `document.querySelector('#low') !== null`)
+    await sleep(700)
+    const off = await doc.run(
+      `(() => { const view = document.querySelector('iframe[title], webview'); const [a, b] = [view, view.parentElement].map((e) => e.getBoundingClientRect()); return Math.max(...['x', 'y', 'width', 'height'].map((side) => Math.abs(a[side] - b[side]))) })()`
+    )
+    assert.ok(off < 1, `the page is ${off} pixels away from its place`)
+    // The page's own window scrolls, and nothing around it.
+    const still = async (what) => {
+      await inPage(app, `document.scrollingElement.scrollTop > 1000`)
+      await sleep(700)
+      const moved = await doc.run(
+        `(() => { const all = []; for (let e = document.querySelector('iframe[title], webview'); e; e = e.parentElement) all.push(e.scrollLeft, e.scrollTop); return all.some(Boolean) })()`
+      )
+      assert.equal(moved, false, what)
+      await inPage(app, `(document.scrollingElement.scrollTo(0, 0), true)`)
+      await sleep(300)
+    }
+    await inPage(app, `(document.querySelector('a').click(), true)`)
+    await still('a link')
+    await doc.run(`marky.callPage('goTo', 'page-heading-1')`)
+    await still('the outline')
+    // Electron does not count matches in a window that is off screen.
+    if (!rust) return
+    await doc.click('[aria-label="Find in document"]')
+    await sleep(500)
+    await doc.call('Input.insertText', { text: 'word' })
+    await doc.until(`/\\d \\/ 300/.test(document.body.innerText)`)
+    for (let i = 0; i < 80; i++) await doc.key('F3', { vk: 114 })
+    await still('a match')
   } finally {
     await app.stop()
   }

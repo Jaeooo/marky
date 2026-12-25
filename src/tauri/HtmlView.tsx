@@ -62,7 +62,8 @@ export default function HtmlView({
   )
 
   return (
-    <div className="h-full w-full overflow-hidden bg-white">
+    // Clipped, not hidden: showing a match in the page would scroll a box that merely hides.
+    <div className="h-full w-full overflow-clip bg-white">
       <iframe
         key={url}
         ref={ref}
