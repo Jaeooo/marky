@@ -1,6 +1,6 @@
 import { utilityProcess } from 'electron'
 import { existsSync } from 'fs'
-import { open, stat } from 'fs/promises'
+import { open, readFile, stat } from 'fs/promises'
 import { join } from 'path'
 import { LOCKED } from './convert'
 import { drawSlides } from './slides'
@@ -26,7 +26,11 @@ async function isLocked(path: string): Promise<boolean> {
   const file = await open(path)
   try {
     const { buffer } = await file.read(Buffer.alloc(4), 0, 4, 0)
-    return buffer.toString('hex') === 'd0cf11e0'
+    // The container alone may be an older file with a newer name, which still opens.
+    return (
+      buffer.toString('hex') === 'd0cf11e0' &&
+      (await readFile(path)).includes(Buffer.from('EncryptedPackage', 'utf16le'))
+    )
   } finally {
     await file.close()
   }

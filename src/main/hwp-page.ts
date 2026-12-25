@@ -93,9 +93,13 @@ function writeLine(line: Letter[], afterSpace: (letter: Letter) => boolean): str
       const letter = line[to]
       if (letter.look !== first.look || (letter.length !== null) !== pressed) break
       if (to > 0 && afterSpace(letter)) {
-        text += ' '
-        const before = Math.max(line[to - 1].x, letter.x - letter.size * 0.3)
-        places.push(short(before / scale))
+        const before = short(Math.max(line[to - 1].x, letter.x - letter.size * 0.3) / scale)
+        if (!pressed) {
+          text += ' '
+          places.push(before)
+        } else if (to > from) break
+        // Outside the word, or it would take a part of the width that the word is pressed into.
+        else spans += `<tspan x="${before}"> </tspan>`
       }
       text += letter.text
       places.push(short(letter.x / scale))

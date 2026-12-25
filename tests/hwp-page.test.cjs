@@ -36,6 +36,15 @@ test('letters pressed into a width keep the width of the whole word', () => {
   assert.match(joined, /<tspan x="10" textLength="16" lengthAdjust="spacingAndGlyphs"[^>]*>&lt;b</)
 })
 
+test('a space before pressed letters takes none of their width', () => {
+  const pressed = ' textLength="6" lengthAdjust="spacingAndGlyphs"'
+  const svg = letter('장', 0, 18) + letter('1', 30, 18, pressed) + letter('2', 46, 18, pressed)
+  const joined = joinLetters(svg, [run('장', 0, 0), run(' 1', 20, 0, 10), run(' 2', 36, 0, 10)])
+  assert.deepEqual(words(joined), ['장 1 2'])
+  assert.match(joined, /<tspan x="30" textLength="6"[^>]*>1</)
+  assert.match(joined, /<tspan x="46" textLength="6"[^>]*>2</)
+})
+
 test('narrow letters keep their scale, and a formula is left as it is', () => {
   const narrow = (text, x) =>
     `<text transform="translate(${x},18) scale(0.5000,1)" font-size="20" fill="#000000">${text}</text>\n`

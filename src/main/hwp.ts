@@ -34,6 +34,8 @@ async function open(path: string): Promise<HwpDocument> {
 export async function hwpPage(path: string): Promise<string> {
   const document = await open(path)
   try {
+    // A formula at the top of a page can reach over its margin, and would lose its first line.
+    document.setClipEnabled(false)
     const size = { width: 0, height: 0 }
     const pages: string[] = []
     for (let page = 0; page < document.pageCount(); page++) {
