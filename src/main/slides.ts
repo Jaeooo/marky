@@ -2,7 +2,8 @@ import { session, WebContentsView, type Session } from 'electron'
 import { writeFile } from 'fs/promises'
 import { basename, join } from 'path'
 import type { SlidesPage } from '../shared/page'
-import { pageFolder, sheetsPage } from './convert'
+import { LOCKED, pageFolder, sheetsPage } from './convert'
+import { OLD_SLIDES_LOCKED } from './words'
 
 const ORIGIN = 'https://slides.invalid'
 const TIME_LIMIT = 60_000
@@ -45,7 +46,8 @@ function slidesSession(): Session {
 export async function drawSlides(
   path: string,
   data: Buffer<ArrayBuffer>,
-  tempDir: string
+  tempDir: string,
+  password?: string
 ): Promise<string> {
   const { default: script } = await import('../renderer/src/html/slides-script?script')
   const id = String(++next)
@@ -64,7 +66,11 @@ export async function drawSlides(
     })
     const draw = async (): Promise<SlidesPage> => {
       await contents.loadURL(`${ORIGIN}/${id}`)
-      return contents.executeJavaScript(`${script}\n;muniSlides('/${id}/file')`)
+      const drawn: SlidesPage | string = await contents.executeJavaScript(
+        `${script}\n;muniSlides('/${id}/file', ${JSON.stringify(password)})`
+      )
+      if (typeof drawn !== 'string') return drawn
+      throw new Error(OLD_SLIDES_LOCKED.test(drawn) ? LOCKED : drawn)
     }
     const { html, pictures, titles, ...size } = await Promise.race([draw(), stopped])
     const dir = await pageFolder(tempDir)

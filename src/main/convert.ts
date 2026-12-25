@@ -1,16 +1,21 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { dirname, join, posix } from 'path'
 import type JSZip from 'jszip'
-import { decodeEntities, htmlText } from './html-text'
+import { decodeEntities, escapeHtml, htmlText } from './html-text'
 
 /** Office and e-book files, converted to a static HTML page for the sandboxed HTML viewer. */
 export const CONVERT_EXTENSIONS = [
   'docx',
   'docm',
+  'doc',
+  'odt',
+  'rtf',
   'pptx',
   'pptm',
   'ppsx',
   'ppsm',
+  'ppt',
+  'pps',
   'hwp',
   'hwpx',
   'xlsx',
@@ -25,16 +30,16 @@ export const CONVERT_EXTENSIONS = [
 ]
 
 /** PowerPoint files: as slides or as a show, and either with macros, which never run. */
-export const SLIDES_EXT = /\.pp[ts][xm]$/i
+export const SLIDES_EXT = /\.pp[ts][xm]?$/i
+
+/** Texts: of Word, old and new, OpenDocument and RTF. */
+const WORDS_EXT = /\.(doc[xm]?|odt|rtf)$/i
 
 /** Photos of phones: they get the image viewer, but Chromium cannot draw them. */
 export const HEIC_EXT = /\.hei[cf]$/i
 
 /** The message of an error about a file that needs a password, or another one. */
 export const LOCKED = 'locked'
-
-const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 const STYLE = `
 :root { color-scheme: light dark; background: Canvas; color: CanvasText; }
@@ -51,7 +56,7 @@ section.chapter + section.chapter { margin-top: 48px; }
 `
 
 /** White space after each block, so that words of two paragraphs or cells stay apart in a highlight. */
-const spaced = (html: string): string => html.replace(/<\/(?:p|h[1-6]|li|t[dhr])>/g, '$&\n')
+export const spaced = (html: string): string => html.replace(/<\/(?:p|h[1-6]|li|t[dhr])>/g, '$&\n')
 
 function page(title: string, body: string, head = '', wide = false): string {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${head}<style>${STYLE}</style></head><body${wide ? ' class="wide"' : ''}>${body}</body></html>`
@@ -92,11 +97,12 @@ ${fit}.sheet > svg, .sheet > img { display: block; }
 const outlineMeta = (entries: OutlineEntry[]): string =>
   `<meta name="muni-outline" content="${escapeHtml(JSON.stringify(entries))}">`
 
-async function docx(path: string, password?: string): Promise<string> {
+async function words(path: string, password?: string): Promise<string> {
+  const data = await readUnlocked(path, password)
+  if (/\.odt$/i.test(path)) return (await import('./words')).odtPage(path, data)
+  if (data.toString('latin1', 0, 2) !== 'PK') return (await import('./words')).wordsPage(path, data)
   const mammoth = await import('mammoth')
-  const { value } = await mammoth.convertToHtml({
-    buffer: await readUnlocked(path, password)
-  })
+  const { value } = await mammoth.convertToHtml({ buffer: data })
   return page(path, spaced(value))
 }
 
@@ -253,10 +259,16 @@ async function epub(path: string, dir: string): Promise<{ target: string; html: 
 export const isOldContainer = (data: Buffer): boolean =>
   data.subarray(0, 4).toString('hex') === 'd0cf11e0'
 
+/** An old Office file names its parts in letters of two bytes. */
+export const isOldSlides = (data: Buffer): boolean =>
+  isOldContainer(data) && data.includes(Buffer.from('PowerPoint Document', 'utf16le'))
+
 /** The bytes of an Office file, without the password that protects them. */
 export async function readUnlocked(path: string, password?: string): Promise<Buffer> {
   const data = await readFile(path)
-  if (!isOldContainer(data)) return data
+  if (/\.od[st]$/i.test(path)) return (await import('./odf-password')).unlockOdf(data, password)
+  // An old PowerPoint file is unlocked by what reads it.
+  if (!isOldContainer(data) || isOldSlides(data)) return data
   const { decrypt, isEncrypted } = await import('officecrypto-tool')
   if (!isEncrypted(data)) return data
   try {
@@ -292,7 +304,7 @@ export async function convertToHtml(
   }
   let target = join(dir, 'index.html')
   let html: string
-  if (ext === 'docx' || ext === 'docm') html = await docx(path, password)
+  if (WORDS_EXT.test(path)) html = await words(path, password)
   else if (ext === 'epub') ({ target, html } = await epub(path, dir))
   else if (/^hwpx?$/.test(ext ?? '')) html = await (await import('./hwp')).hwpPage(path, password)
   else if (/^tiff?$/.test(ext ?? ''))
@@ -345,9 +357,12 @@ async function slidesText(data: Buffer): Promise<string> {
 
 /** The file's text alone: nothing is written to disk. */
 export async function convertToText(path: string, password?: string): Promise<string> {
-  if (SLIDES_EXT.test(path)) return slidesText(await readUnlocked(path, password))
+  if (SLIDES_EXT.test(path)) {
+    const data = await readUnlocked(path, password)
+    return isOldSlides(data) ? (await import('./words')).pptText(data, password) : slidesText(data)
+  }
   if (/\.hwpx?$/i.test(path)) return (await import('./hwp')).hwpText(path, password)
-  if (/\.doc[xm]$/i.test(path)) return htmlText(await docx(path, password))
+  if (WORDS_EXT.test(path)) return htmlText(await words(path, password))
   if (!/\.epub$/i.test(path)) return htmlText(await sheets(path, password))
   const { spine, text } = await openBook(path)
   const chapters = await Promise.all(spine.map(text))

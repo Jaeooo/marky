@@ -860,7 +860,11 @@ app.on('web-contents-created', (_event, contents) => {
 app.whenReady().then(() => {
   loadSettings()
   // Sync, so a file opened at launch cannot be converted before the sweep.
-  rmSync(join(app.getPath('temp'), 'marky-preview'), { recursive: true, force: true })
+  try {
+    rmSync(join(app.getPath('temp'), 'marky-preview'), { recursive: true, force: true })
+  } catch {
+    // Another program holds a file in it: the next start sweeps again.
+  }
   openLibrary(app.getPath('userData'))
   initI18n()
   startTheme()

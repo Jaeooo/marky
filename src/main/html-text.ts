@@ -1,3 +1,6 @@
+export const escapeHtml = (text: string): string =>
+  text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
 const NAMED: Record<string, string> = {
   amp: '&',
   lt: '<',

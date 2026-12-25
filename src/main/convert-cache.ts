@@ -2,7 +2,7 @@ import { utilityProcess } from 'electron'
 import { existsSync } from 'fs'
 import { readFile, stat } from 'fs/promises'
 import { join } from 'path'
-import { isOldContainer, SLIDES_EXT } from './convert'
+import { isOldContainer, isOldSlides, SLIDES_EXT } from './convert'
 import type { Job } from './convert-worker'
 import { filePasswords } from './pdf-file'
 import { drawSlides } from './slides'
@@ -20,8 +20,9 @@ export async function convertedPage(path: string, tempDir: string): Promise<stri
   let target: string
   if (SLIDES_EXT.test(path)) {
     let data = await readFile(path)
-    if (isOldContainer(data)) data = Buffer.from((await inWorker({ unlock: path, password })).data)
-    target = await drawSlides(path, data, tempDir)
+    if (isOldContainer(data) && !isOldSlides(data))
+      data = Buffer.from((await inWorker({ unlock: path, password })).data)
+    target = await drawSlides(path, data, tempDir, password)
   } else ({ target } = await inWorker({ path, tempDir, password }))
   pages.set(key, target)
   return target

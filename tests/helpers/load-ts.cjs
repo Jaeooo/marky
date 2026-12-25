@@ -19,6 +19,7 @@ module.exports = function loadTs(path, overrides = {}, globals = {}) {
       console,
       setTimeout,
       clearTimeout,
+      Buffer,
       TextDecoder,
       ...globals,
       require: Object.assign(
