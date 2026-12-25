@@ -1,10 +1,9 @@
 // The document's page converts Office files, e-books and pictures for the app: only a browser can
 // draw slides, and the libraries for the others are here too. The app keeps the files.
-import type { Job } from '../main/convert-worker'
 import { LOCKED, sheetsPage } from '../main/convert'
 import { OLD_SLIDES_LOCKED } from '../main/words'
 import type { SlidesPage } from '../shared/page'
-import type { Result } from './convert-worker'
+import type { Job, Result } from './convert-worker'
 
 const DRAWING_LIMIT = 60_000
 
@@ -29,7 +28,7 @@ function inWorker(job: Job, file: Uint8Array): Promise<Result> {
 
 const READING_LIMIT = 60_000
 const IDLE_LIMIT = 30_000
-/** Reads the texts for a search, one file at a time: starting PDF.js for each would take longer. */
+/** Reads texts for searches and questions, one file at a time: starting PDF.js for each would take longer. */
 let reader: Worker | undefined
 let idle: ReturnType<typeof setTimeout> | undefined
 
@@ -38,7 +37,15 @@ function stopReader(): void {
   reader = undefined
 }
 
+let last: Promise<unknown> = Promise.resolve()
+
 function read(job: Job, file: Uint8Array): Promise<Result> {
+  const next = last.then(() => readNow(job, file))
+  last = next
+  return next
+}
+
+function readNow(job: Job, file: Uint8Array): Promise<Result> {
   clearTimeout(idle)
   const worker = (reader ??= startWorker())
   let deadline: ReturnType<typeof setTimeout> | undefined
@@ -109,7 +116,7 @@ export async function convert(
   file: Uint8Array
 ): Promise<Result> {
   try {
-    if ('read' in job) return await read(job, file)
+    if ('read' in job || 'text' in job) return await read(job, file)
     if (!('slides' in job)) return await inWorker(job, file)
     // Without its password; a file that has none comes back as it is.
     const opened = await inWorker({ unlock: job.slides, password: job.password }, file)

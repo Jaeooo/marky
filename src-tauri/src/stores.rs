@@ -36,8 +36,35 @@ pub fn name_of(path: &str) -> &str {
     path.rsplit(['\\', '/']).find(|part| !part.is_empty()).unwrap_or("")
 }
 
-fn read_json(file: &Path) -> Value {
-    fs::read(file).ok().and_then(|data| serde_json::from_slice(&data).ok()).unwrap_or(Value::Null)
+pub fn read_json(file: &Path) -> Value {
+    let Ok(text) = fs::read_to_string(file) else { return Value::Null };
+    serde_json::from_str(&text).or_else(|_| serde_json::from_str(&whole_characters(&text))).unwrap_or(Value::Null)
+}
+
+/// JavaScript cuts texts anywhere and saves half a character as `\ud83d`, which no other JSON
+/// reader takes: one such letter would lose the whole file.
+fn whole_characters(json: &str) -> String {
+    let unit = |at: usize| {
+        let digits = json.get(at..at + 6)?.strip_prefix("\\u")?;
+        u16::from_str_radix(digits, 16).ok()
+    };
+    let mut whole = String::with_capacity(json.len());
+    let mut rest = 0;
+    while let Some(at) = json[rest..].find('\\').map(|at| at + rest) {
+        whole.push_str(&json[rest..at]);
+        let low = |at| unit(at).is_some_and(|unit| (0xdc00..0xe000).contains(&unit));
+        let (part, size) = match unit(at) {
+            Some(0xd800..0xdc00) if low(at + 6) => (&json[at..at + 12], 12),
+            Some(0xd800..0xe000) => ("\\ufffd", 6),
+            _ => {
+                let size = 1 + json[at + 1..].chars().next().map_or(0, char::len_utf8);
+                (&json[at..at + size], size)
+            }
+        };
+        whole.push_str(part);
+        rest = at + size
+    }
+    whole + &json[rest..]
 }
 
 fn save(file: &Path, text: &str) -> bool {

@@ -40,6 +40,16 @@ export async function pdfPages(
   }
 }
 
+/** Most characters of a document a model is sent in one prompt (about 100k tokens). */
+export const DOCUMENT_TEXT_LIMIT = 300_000
+
+/** A PDF's or an HTML page's text for a prompt; each PDF page is marked, so answers can cite it. */
+export async function promptText(path: string, password?: string): Promise<string> {
+  if (!/\.pdf$/i.test(path)) return htmlText(await readText(path))
+  const pages = await pdfPages(path, password, DOCUMENT_TEXT_LIMIT)
+  return pages.map((text, index) => `\n[Page ${index + 1}]\n${text}`).join('')
+}
+
 /** What a search looks through: the pages of a PDF, or the whole of any other document. */
 export async function documentPages(path: string, password?: string): Promise<string[]> {
   let pages: string[]

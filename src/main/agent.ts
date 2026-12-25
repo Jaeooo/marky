@@ -64,7 +64,7 @@ function childEnv(): NodeJS.ProcessEnv {
   return env
 }
 
-const SYSTEM = [
+export const SYSTEM = [
   "You answer questions about the user's document in Muni, a document reader.",
   'Answer in the language the user writes in. Be concise.',
   'Write light Markdown for a narrow panel: short paragraphs, bullets for lists, bold for key terms. Put bold marks around words only, never around quotation marks or brackets. No headings or images, and tables only when asked.',
@@ -98,7 +98,7 @@ const pageLabel = (first: number, last?: number): string =>
 
 /** A question as the model gets it: earlier messages it doesn't know, the place, the selection. */
 /** How to propose a change, which Muni then makes: the models themselves only read. */
-const editRules = (path: string): string =>
+export const editRules = (path: string): string =>
   isEditable(path)
     ? [
         'You can change the document. When, and only when, the user asks you to change, fix, add or remove something in it, write each change in your answer in exactly this form, each tag on its own line and not in a code block:',

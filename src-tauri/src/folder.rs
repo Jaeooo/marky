@@ -517,6 +517,155 @@ impl App {
     }
 }
 
+const MAX_COPIES: usize = 200;
+const MAX_COPIED_BYTES: u64 = 20 * 1024 * 1024;
+const COPY_TIME: Duration = Duration::from_secs(60);
+
+/// Copies the text of the documents below `root` into `dest`, one "<name>.txt" per file, so a
+/// model can search them without access to the folder itself. Hidden files and links are left
+/// out, and `avoid` is never entered: Muni's own copies, when they lie below the root. Copies of
+/// unchanged files are kept from last time. Gives how many there are, and how many were left out.
+/// shortcut: 200 files, 60 seconds; what is over is counted as left out, and the next question
+/// copies more. Index in the background if folders outgrow that.
+pub fn copy_text(
+    root: &Path,
+    dest: &Path,
+    avoid: &Path,
+    read: &dyn Fn(&str) -> Option<String>,
+    stopped: &dyn Fn() -> bool,
+) -> io::Result<(usize, usize)> {
+    let deadline = Instant::now() + COPY_TIME;
+    let mut copying = Copying { root, dest, avoid, read, stopped, deadline, names: Names::new(true), kept: BTreeSet::new(), left: 0 };
+    fs::create_dir_all(dest)?;
+    copying.walk(root);
+    // Files deleted, renamed or no longer included since the last question.
+    if !stopped() {
+        copying.clean(dest)
+    }
+    Ok((copying.kept.len(), copying.left))
+}
+
+struct Copying<'a> {
+    root: &'a Path,
+    dest: &'a Path,
+    avoid: &'a Path,
+    read: &'a dyn Fn(&str) -> Option<String>,
+    stopped: &'a dyn Fn() -> bool,
+    deadline: Instant,
+    names: Names,
+    kept: BTreeSet<PathBuf>,
+    left: usize,
+}
+
+impl Copying<'_> {
+    fn walk(&mut self, folder: &Path) {
+        let mut entries = entries(folder).unwrap_or_default();
+        entries.sort_by_cached_key(|entry| self.names.key(&entry.name));
+        for Entry { name, path, folder } in entries {
+            if (self.stopped)() {
+                return;
+            }
+            if folder {
+                if path != self.avoid && Instant::now() < self.deadline {
+                    self.walk(&path)
+                }
+            } else if !matches!(kind(&name), Kind::Image | Kind::AudioVideo) {
+                let copy = if self.kept.len() < MAX_COPIES { self.copy(&path) } else { None };
+                match copy {
+                    Some(copy) => {
+                        self.kept.insert(copy);
+                    }
+                    None => self.left += 1,
+                }
+            }
+        }
+    }
+
+    fn copy(&self, path: &Path) -> Option<PathBuf> {
+        let target = self.dest.join(format!("{}.txt", name_below(self.root, path)));
+        // To the millisecond, as the Electron app set it.
+        let changed = |path: &Path| {
+            let time = fs::metadata(path).ok()?.modified().ok()?;
+            Some((time, time.duration_since(UNIX_EPOCH).ok()?.as_millis()))
+        };
+        let (time, since) = changed(path)?;
+        if changed(&target).is_none_or(|(_, own)| own != since) {
+            if fs::metadata(path).ok()?.len() > MAX_COPIED_BYTES || Instant::now() > self.deadline {
+                return None;
+            }
+            let text = (self.read)(path.to_str()?)?;
+            fs::create_dir_all(target.parent()?).ok()?;
+            fs::write(&target, text).ok()?;
+            fs::File::options().write(true).open(&target).and_then(|file| file.set_modified(time)).ok()?
+        }
+        Some(target)
+    }
+
+    fn clean(&self, folder: &Path) {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                self.clean(&path)
+            } else if !self.kept.contains(&path) {
+                let _ = fs::remove_file(path);
+            }
+        }
+    }
+}
+
+/// Most characters of a document a model is sent in one prompt (about 100k tokens).
+const PROMPT_LIMIT: usize = 300_000;
+
+impl App {
+    /// The document's text for a prompt, cut at PROMPT_LIMIT. PDFs mark each page as "[Page N]" so
+    /// answers can cite pages. None for images, audio and video.
+    pub fn prompt_text(
+        &mut self,
+        doc: u32,
+        path: String,
+        then: impl FnOnce(&mut App, Result<Option<String>, String>) + Send + 'static,
+    ) {
+        if matches!(kind(&path), Kind::Image | Kind::AudioVideo) {
+            return then(self, Ok(None));
+        }
+        let limited = |text: String| match crate::stores::cut(&text, PROMPT_LIMIT) {
+            all if all.len() == text.len() => text,
+            part => format!("{part}\n[The rest of the document was cut off.]"),
+        };
+        let done = move |app: &mut App, text: Result<String, String>| then(app, text.map(|text| Some(limited(text))));
+        match kind(&path) {
+            Kind::Image | Kind::AudioVideo | Kind::Text => work(
+                move || fs::read(path).map(|data| text::decode(&data)).map_err(|error| error.to_string()),
+                done,
+            ),
+            Kind::Pdf | Kind::Html => self.page_text(doc, path, done),
+            Kind::Converted => self.converted_page(doc, path, move |app, page| match page {
+                Ok(page) => app.page_text(doc, page, done),
+                Err(error) => done(app, Err(format!("{error:?}"))),
+            }),
+        }
+    }
+
+    /// The text of a PDF or an HTML page.
+    fn page_text(
+        &mut self,
+        doc: u32,
+        path: String,
+        then: impl FnOnce(&mut App, Result<String, String>) + Send + 'static,
+    ) {
+        let mut job = json!({ "text": path });
+        if let Some(password) = self.passwords.get(&path) {
+            job["password"] = password.as_str().into()
+        }
+        work(move || fs::read(path), move |app, data| match data {
+            Ok(data) => app.ask_page(doc, job, data, |app, answer| {
+                then(app, answer.map(|(answer, _)| answer["pages"][0].as_str().unwrap_or("").to_owned()))
+            }),
+            Err(error) => then(app, Err(error.to_string())),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -580,6 +729,32 @@ mod tests {
         assert_eq!(found["snippet"], "…사아자 The NEEDLE is here");
         assert_eq!((&found["page"], &found["name"]), (&json!(2), &json!("b\\c.pdf")));
         fs::remove_dir_all(root).unwrap()
+    }
+
+    #[test]
+    fn a_folders_documents_are_copied_as_text_without_hidden_files_or_anything_behind_a_link() {
+        let base = folder(&[
+            ("root/a.md", "a"), ("root/sub/b.md", "b"), ("root/c.exe", ""), ("root/d.png", ""), ("root/.secret.md", ""),
+            ("root/.git/e.md", ""), ("root/own/f.md", ""), ("outside/g.md", ""),
+        ]);
+        let (root, dest) = (base.join("root"), base.join("dest"));
+        let mut link = std::process::Command::new("cmd");
+        link.args(["/c", "mklink", "/J"]).arg(root.join("link")).arg(base.join("outside"));
+        assert!(link.output().unwrap().status.success());
+        let reads = std::cell::Cell::new(0);
+        let read = |path: &str| {
+            reads.set(reads.get() + 1);
+            fs::read_to_string(path).ok().map(|text| text.to_uppercase())
+        };
+        let copy = || copy_text(&root, &dest, &root.join("own"), &read, &|| false).unwrap();
+        assert_eq!(copy(), (2, 0));
+        assert_eq!(fs::read_to_string(dest.join("a.md.txt")).unwrap(), "A");
+        assert_eq!(fs::read_to_string(dest.join("sub").join("b.md.txt")).unwrap(), "B");
+        // Unchanged files are not read again; a deleted file's copy goes.
+        fs::remove_file(root.join("a.md")).unwrap();
+        assert_eq!((copy(), reads.get()), ((1, 0), 2));
+        assert!(!dest.join("a.md.txt").exists());
+        fs::remove_dir_all(base).unwrap()
     }
 
     #[test]

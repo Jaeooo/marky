@@ -12,7 +12,9 @@ base64 = "0.22"
 encoding_rs = "0.8"
 png = "0.18"
 rfd = { version = "0.15", default-features = false }
+regex = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.10"
 sha2 = "0.10"
 tauri = { version = "2", features = ["unstable"] }
 url = "2"

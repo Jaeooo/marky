@@ -20,35 +20,32 @@ const channels = (call) => [
   )
 ]
 
-/** Not in the Rust app yet. A channel leaves this list in the commit that brings it. */
-const PENDING = new Set(
-  `
-  agent:ask
-  agent:chat
-  agent:chat-changed
-  agent:chat-menu
-  agent:chats
-  agent:clear
-  agent:edit
-  agent:event
-  agent:models
-  agent:new-chat
-  agent:open-chat
-  agent:status
-  agent:stop
-  document:open-anchor
-`
-    .trim()
-    .split(/\s+/)
-)
-
-test('the Rust app has every channel the pages use, but for the ones listed as missing', () => {
+test('the Rust app has every channel the pages use', () => {
   const all = [...new Set(['invoke', 'send', 'on'].flatMap(channels))]
   assert.ok(all.length > 100, 'the channels of the preload script were found')
   const missing = all.filter(
     (channel) => !rust.includes(`"${channel}"`) && !pages.includes(`'${channel}'`)
   )
-  assert.deepEqual(missing.sort(), [...PENDING].filter(Boolean).sort())
+  assert.deepEqual(missing, [])
+})
+
+test('both apps tell the models the same', () => {
+  const { SYSTEM, editRules } = loadTs(
+    resolve('src/main/agent.ts'),
+    {
+      electron: { app: {} },
+      './app-settings': {},
+      './folder-text': {},
+      './document-text': {},
+      './document-edit': { isEditable: (path) => path === 'a.md' },
+      './chats': { Chats: class {} },
+      './library': {},
+      './docs': {}
+    },
+    { process }
+  )
+  for (const text of [SYSTEM, editRules('a.md'), editRules('a.pdf')])
+    assert.ok(rust.replaceAll('\r', '').includes(`r#"${text}"#`), text.slice(0, 60))
 })
 
 test('both apps open the same kinds of files', () => {

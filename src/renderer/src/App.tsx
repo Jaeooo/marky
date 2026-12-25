@@ -917,18 +917,8 @@ export default function App(): JSX.Element {
       selection?.removeAllRanges()
       selection?.addRange(range)
     })
-    const offOpenAnchor = window.marky.onDocumentOpenAnchor((hash) => {
-      try {
-        scrollToHeading(decodeURIComponent(hash.slice(1)))
-      } catch {
-        // An invalid fragment cannot identify a heading.
-      }
-    })
-    return () => {
-      offSelectAll()
-      offOpenAnchor()
-    }
-  }, [scrollToHeading])
+    return offSelectAll
+  }, [])
 
   const onDocumentContextMenu = (e: React.MouseEvent<HTMLDivElement>): void => {
     if (!file && !pdf) return // HTML uses the guest's native context-menu event.

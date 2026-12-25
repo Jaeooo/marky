@@ -2,14 +2,14 @@
 //! change happens in order on a single thread; slow work runs elsewhere and posts its result
 //! back. That thread may wait for the window thread, but the window thread never for it.
 
-use crate::{converted::Jobs, windows_frame::in_front, ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
+use crate::{agent_cli::Running, chats::Chats, converted::Jobs, windows_frame::in_front, ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
 use serde_json::{json, Value};
 use std::{
     cell::Cell,
     rc::Rc,
     collections::{BTreeMap, HashMap, HashSet},
     path::PathBuf,
-    sync::{mpsc, OnceLock},
+    sync::{mpsc, Arc, OnceLock},
     thread,
 };
 use tauri::{AppHandle, Manager, Webview, Window};
@@ -31,6 +31,14 @@ pub fn work<T: Send + 'static>(
         let result = job();
         post(move |app| then(app, result))
     });
+}
+
+/// Runs something on the state's thread and waits for what it tells; nothing when the app ends
+/// first or it never tells. Only from a thread of its own, never from that one or the window's.
+pub fn wait<T: Send + 'static>(task: impl FnOnce(&mut App, mpsc::Sender<T>) + Send + 'static) -> Option<T> {
+    let (tell, told) = mpsc::channel();
+    post(move |app| task(app, tell));
+    told.recv().ok()
 }
 
 /// Two ends of a call, for one that answers itself or fails to start: the first to come counts.
@@ -109,6 +117,11 @@ pub struct App {
     pub converted: HashMap<(String, std::time::SystemTime, u64), String>,
     pub texts: crate::folder::Texts,
     pub closed: Vec<String>,
+    pub chats: Chats,
+    /// The questions being answered, by their ids.
+    pub answering: HashMap<String, Arc<Running>>,
+    /// Claude's limits as last reported; the same for every conversation.
+    pub claude_plan: Value,
     /// What goes to paper or into a PDF, by the window it was asked for in.
     pub outputs: HashMap<u32, crate::output::Output>,
     /// Windows whose old look lies over them until their pages have drawn the new theme.
@@ -195,6 +208,9 @@ pub fn run() {
                 open_tabs: None,
                 page_labels: HashMap::new(),
                 asking_reset: HashSet::new(),
+                chats: Chats::new(user_data.join("agent")),
+                answering: HashMap::new(),
+                claude_plan: Value::Null,
                 user_data,
                 docs: BTreeMap::new(),
                 wins: BTreeMap::new(),

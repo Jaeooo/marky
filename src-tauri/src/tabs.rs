@@ -455,7 +455,7 @@ impl App {
     }
 
     /// Whose Ask panel is under the tab bar's right end, where its title is.
-    fn chat_doc(&self, win: &Win) -> u32 {
+    pub fn chat_doc(&self, win: &Win) -> u32 {
         win.shown().last().copied().unwrap_or(win.active)
     }
 

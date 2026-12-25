@@ -596,7 +596,7 @@ impl App {
 }
 
 /// The longest quotation a question takes: src/shared/agent.ts.
-const AGENT_QUOTE_LIMIT: usize = 8000;
+pub const AGENT_QUOTE_LIMIT: usize = 8000;
 
 #[cfg(test)]
 mod tests {

@@ -99,6 +99,11 @@ impl App {
         data: Vec<u8>,
         then: impl FnOnce(&mut App, Answer) + Send + 'static,
     ) {
+        // Its page may be gone, while an answer still needs a text: any other can do it.
+        let there = |doc: &u32| self.pages.contains_key(&format!("doc-{doc}"));
+        let Some(doc) = Some(doc).filter(there).or_else(|| self.docs.keys().copied().find(there)) else {
+            return then(self, Err(CLOSED.into()));
+        };
         self.jobs.next += 1;
         let id = self.jobs.next;
         self.jobs.waiting.push((id, doc, Box::new(then)));

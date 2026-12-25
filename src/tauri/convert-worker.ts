@@ -1,8 +1,11 @@
 // Converts a file or reads its text, away from the page: a large workbook takes seconds. What
 // Electron's utility process did (src/main/convert-worker.ts). Never two jobs at once.
 import './node/globals'
-import type { Job } from '../main/convert-worker'
+import type { Job as MainJob } from '../main/convert-worker'
 import { FOLDER, setInput, written } from './node/fs'
+
+/** `text`: a PDF or an HTML page, as a model reads it. */
+export type Job = MainJob | { text: string; password?: string }
 
 /** What a job gives. `files` are to be written into one folder; `target` is the page in it. */
 export interface Result {
@@ -19,6 +22,10 @@ async function run(job: Job, file: Uint8Array): Promise<Result> {
   if ('read' in job) {
     const { documentPages } = await import('../main/document-pages')
     return { pages: await documentPages(job.read, job.password) }
+  }
+  if ('text' in job) {
+    const { promptText } = await import('../main/document-pages')
+    return { pages: [await promptText(job.text, job.password)] }
   }
   if ('unlock' in job) return { data: await readUnlocked(job.unlock, job.password) }
   const target = await convertToHtml(job.path, '', job.password)

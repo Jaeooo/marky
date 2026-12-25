@@ -292,13 +292,14 @@ impl App {
             (Sender::Bar(win), "tabs:command") => {
                 self.tab_command(win, arg(0).as_str().unwrap_or(""))
             }
-            // Until every channel is here, a call that is not must fail where it is made.
+            // A call nobody answers must fail where it is made.
             _ => {
                 let Some(reply) = self.handle_library(from, channel, args, reply) else { return };
                 let Some(reply) = self.handle_menus(from, channel, args, reply) else { return };
                 let Some(reply) = self.handle_focus(from, channel, args, reply) else { return };
+                let Some(reply) = self.handle_agent(from, channel, args, reply) else { return };
                 if cfg!(debug_assertions) || self.test.is_some() {
-                    eprintln!("not ported: {channel} from {from:?}");
+                    eprintln!("no handler: {channel} from {from:?}");
                 }
                 reply.error(self, &format!("No handler registered for '{channel}'"))
             }

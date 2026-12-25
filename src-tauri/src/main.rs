@@ -1,9 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent;
+mod agent_cli;
 mod app;
+mod chats;
 mod converted;
 mod dialogs;
 mod dir_watch;
+mod document_edit;
 mod file_watch;
 mod files;
 mod focus_mode;

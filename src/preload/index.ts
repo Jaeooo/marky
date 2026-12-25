@@ -343,11 +343,6 @@ const api = {
     ipcRenderer.on('document:go-to-line', listener)
     return () => ipcRenderer.removeListener('document:go-to-line', listener)
   },
-  onDocumentOpenAnchor: (cb: (hash: string) => void): Unsubscribe => {
-    const listener = (_e: unknown, hash: string): void => cb(hash)
-    ipcRenderer.on('document:open-anchor', listener)
-    return () => ipcRenderer.removeListener('document:open-anchor', listener)
-  },
 
   /** Folder shown in the sidebar: pick one, list one level of it, hear File → Open Folder. */
   pickFolder: (): Promise<string | null> => ipcRenderer.invoke('folder:pick'),

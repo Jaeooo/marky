@@ -84,8 +84,8 @@ async function attach(target) {
   return { target, call, run, until, picture, key, click, logs, close: () => socket.close() }
 }
 
-/** Starts Muni; `files` open in it, `data` is a folder of saved data to use. */
-async function start({ files = [], data } = {}) {
+/** Starts Muni; `files` open in it, `data` is a folder of saved data to use, `env` more variables. */
+async function start({ files = [], data, env = {} } = {}) {
   const folder = data ?? mkdtempSync(join(tmpdir(), 'muni-app-'))
   const own = ++port
   const child = spawn(
@@ -94,6 +94,7 @@ async function start({ files = [], data } = {}) {
     {
       env: {
         ...process.env,
+        ...env,
         MUNI_TEST: folder,
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${own}`
       },
