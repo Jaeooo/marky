@@ -70,7 +70,7 @@ import { sidebarTabs, sidebarView, UNREAD_HEADINGS, type SidebarView } from './s
 
 // HTML pages, office files and e-books keep a reading position (main follows their
 // scroll); images, audio and video do not. Extensions: CONVERT_EXTENSIONS in main/convert.ts.
-const PAGE_PATH = /\.(html?|docx|pptx|hwpx?|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i
+const PAGE_PATH = /\.(html?|doc[xm]|pp[ts][xm]|hwpx?|xlsx|xls|xlsm|ods|csv|tsv|epub)$/i
 
 const SIDEBAR_PREF_KEY = 'marky.sidebarOpen'
 const SIDEBAR_WIDTH_KEY = 'marky.sidebarWidth'

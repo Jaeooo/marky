@@ -6,7 +6,11 @@ import { decodeEntities, htmlText } from './html-text'
 /** Office and e-book files, converted to a static HTML page for the sandboxed HTML viewer. */
 export const CONVERT_EXTENSIONS = [
   'docx',
+  'docm',
   'pptx',
+  'pptm',
+  'ppsx',
+  'ppsm',
   'hwp',
   'hwpx',
   'xlsx',
@@ -17,6 +21,9 @@ export const CONVERT_EXTENSIONS = [
   'tsv',
   'epub'
 ]
+
+/** PowerPoint files: as slides or as a show, and either with macros, which never run. */
+export const SLIDES_EXT = /\.pp[ts][xm]$/i
 
 /** The message of an error about a file that needs a password, or another one. */
 export const LOCKED = 'locked'
@@ -271,7 +278,7 @@ export async function convertToHtml(
   const ext = /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase()
   let target = join(dir, 'index.html')
   let html: string
-  if (ext === 'docx') html = await docx(path, password)
+  if (ext === 'docx' || ext === 'docm') html = await docx(path, password)
   else if (ext === 'epub') ({ target, html } = await epub(path, dir))
   else if (/^hwpx?$/.test(ext ?? '')) html = await (await import('./hwp')).hwpPage(path, password)
   else html = await sheets(path, password)
@@ -322,9 +329,9 @@ async function slidesText(data: Buffer): Promise<string> {
 
 /** The file's text alone: nothing is written to disk. */
 export async function convertToText(path: string, password?: string): Promise<string> {
-  if (/\.pptx$/i.test(path)) return slidesText(await readUnlocked(path, password))
+  if (SLIDES_EXT.test(path)) return slidesText(await readUnlocked(path, password))
   if (/\.hwpx?$/i.test(path)) return (await import('./hwp')).hwpText(path, password)
-  if (/\.docx$/i.test(path)) return htmlText(await docx(path, password))
+  if (/\.doc[xm]$/i.test(path)) return htmlText(await docx(path, password))
   if (!/\.epub$/i.test(path)) return htmlText(await sheets(path, password))
   const { spine, text } = await openBook(path)
   const chapters = await Promise.all(spine.map(text))

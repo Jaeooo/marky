@@ -25,7 +25,7 @@ function main(path, password = false) {
       ipcMain: { handle: register, on: register },
       shell: { showItemInFolder: (value) => shown.push(value) }
     },
-    './convert': { CONVERT_EXTENSIONS: ['docx', 'xlsx', 'csv', 'epub'] },
+    './convert': { CONVERT_EXTENSIONS: ['docx', 'docm', 'ppsx', 'xlsx', 'csv', 'epub'] },
     './docs': {
       openDocs: new Map([[7, path]]),
       PDF_EXT: /\.pdf$/i,
@@ -127,7 +127,13 @@ test('main tells a page about its own open document only', async (t) => {
 test('every kind of file has a name', () => {
   const { documentKind } = main('/a.pdf', true)
   const kinds = { 'a.PDF': 'pdf', 'a.md': 'markdown', 'a.txt': 'text', 'a.ts': 'code' }
-  Object.assign(kinds, { 'a.ipynb': 'notebook', 'a.htm': 'html', 'a.docx': 'word' })
+  Object.assign(kinds, {
+    'a.ipynb': 'notebook',
+    'a.htm': 'html',
+    'a.docx': 'word',
+    'a.docm': 'word',
+    'a.ppsx': 'slides'
+  })
   Object.assign(kinds, { 'a.csv': 'sheet', 'a.epub': 'ebook', 'a.png': 'image', 'a.mp3': 'media' })
   for (const [name, kind] of Object.entries(kinds)) {
     assert.equal(documentKind(`/x/${name}`), kind)

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { mkdtempSync, rmSync, writeFileSync } = require('node:fs')
+const { copyFileSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const { test } = require('node:test')
@@ -35,6 +35,10 @@ test('slides are read in the order of the deck, with the words of their diagrams
   const deck = join(dir, 'deck.pptx')
   writeFileSync(deck, await zip.generateAsync({ type: 'nodebuffer' }))
   assert.equal(await convertToText(deck), 'Waves & wind\nIn a diagram\n\nLast')
+  for (const name of ['show.ppsx', 'macros.pptm', 'both.PPSM']) {
+    copyFileSync(deck, join(dir, name))
+    assert.equal(await convertToText(join(dir, name)), await convertToText(deck))
+  }
 })
 
 test('a page of sheets prints one to a page and gets smaller in a narrow window', () => {

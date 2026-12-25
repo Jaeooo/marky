@@ -2,7 +2,7 @@ import { utilityProcess } from 'electron'
 import { existsSync } from 'fs'
 import { readFile, stat } from 'fs/promises'
 import { join } from 'path'
-import { isOldContainer } from './convert'
+import { isOldContainer, SLIDES_EXT } from './convert'
 import type { Job } from './convert-worker'
 import { filePasswords } from './pdf-file'
 import { drawSlides } from './slides'
@@ -18,7 +18,7 @@ export async function convertedPage(path: string, tempDir: string): Promise<stri
   if (cached && existsSync(cached)) return cached
   const password = filePasswords.get(path)
   let target: string
-  if (/\.pptx$/i.test(path)) {
+  if (SLIDES_EXT.test(path)) {
     let data = await readFile(path)
     if (isOldContainer(data)) data = Buffer.from((await inWorker({ unlock: path, password })).data)
     target = await drawSlides(path, data, tempDir)
