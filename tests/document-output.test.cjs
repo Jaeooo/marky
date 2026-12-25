@@ -70,7 +70,7 @@ function setup({ save, printReason = '', writeError, password } = {}) {
         }
       },
       './docs': { PDF_EXT: /\.pdf$/i },
-      './pdf-file': { pdfPasswords: new Map([['/tmp/source.pdf', password]]) },
+      './pdf-file': { filePasswords: new Map([['/tmp/source.pdf', password]]) },
       'fs/promises': {
         readFile: async (path) => {
           calls.reads.push(path)

@@ -1,7 +1,7 @@
 import { utilityProcess, type UtilityProcess } from 'electron'
 import { stat } from 'fs/promises'
 import { join } from 'path'
-import { pdfPasswords } from './pdf-file'
+import { filePasswords } from './pdf-file'
 
 // Texts of documents for the folder search, read in a utility process (convert-worker.ts):
 // a long PDF or book would freeze every window.
@@ -80,7 +80,7 @@ function forgetOldest(): void {
 export async function readPages(path: string): Promise<string[] | null> {
   const { mtimeMs, size } = await stat(path)
   if (size > MAX_FILE_BYTES) return null
-  const password = pdfPasswords.get(path)
+  const password = filePasswords.get(path)
   const version = [mtimeMs, size, password].join('\0')
   let entry = texts.get(path)
   if (entry?.version !== version) {

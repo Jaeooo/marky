@@ -31,7 +31,7 @@ function main(path, password = false) {
       PDF_EXT: /\.pdf$/i,
       senderDoc: (e) => (e.sender === 'page' ? { id: 7 } : undefined)
     },
-    './pdf-file': { pdfPasswords: new Map(password ? [[path, 'x']] : []) }
+    './pdf-file': { filePasswords: new Map(password ? [[path, 'x']] : []) }
   })
   module.registerDocumentInfo()
   return { ...module, handlers, shown }

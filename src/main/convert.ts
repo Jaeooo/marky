@@ -18,7 +18,7 @@ export const CONVERT_EXTENSIONS = [
   'epub'
 ]
 
-/** The message of an error about a file that needs a password. */
+/** The message of an error about a file that needs a password, or another one. */
 export const LOCKED = 'locked'
 
 const escapeHtml = (text: string): string =>
@@ -79,15 +79,17 @@ ${fit}.sheet > svg { display: block; }
 const outlineMeta = (entries: OutlineEntry[]): string =>
   `<meta name="muni-outline" content="${escapeHtml(JSON.stringify(entries))}">`
 
-async function docx(path: string): Promise<string> {
+async function docx(path: string, password?: string): Promise<string> {
   const mammoth = await import('mammoth')
-  const { value } = await mammoth.convertToHtml({ path })
+  const { value } = await mammoth.convertToHtml({
+    buffer: await readUnlocked(path, password)
+  })
   return page(path, spaced(value))
 }
 
-async function sheets(path: string): Promise<string> {
+async function sheets(path: string, password?: string): Promise<string> {
   const XLSX = await import('xlsx')
-  const book = XLSX.read(await readFile(path), { type: 'buffer', dense: true })
+  const book = XLSX.read(await readUnlocked(path, password), { type: 'buffer', dense: true })
   const single = book.SheetNames.length === 1
   const body = book.SheetNames.map(
     (name) =>
@@ -234,6 +236,24 @@ async function epub(path: string, dir: string): Promise<{ target: string; html: 
   }
 }
 
+/** Office files with a password, and all the old ones, begin like this; the newer are zips. */
+export const isOldContainer = (data: Buffer): boolean =>
+  data.subarray(0, 4).toString('hex') === 'd0cf11e0'
+
+/** The bytes of an Office file, without the password that protects them. */
+export async function readUnlocked(path: string, password?: string): Promise<Buffer> {
+  const data = await readFile(path)
+  if (!isOldContainer(data)) return data
+  const { decrypt, isEncrypted } = await import('officecrypto-tool')
+  if (!isEncrypted(data)) return data
+  if (password === undefined) throw new Error(LOCKED)
+  try {
+    return await decrypt(data, { password })
+  } catch (error) {
+    throw /password is incorrect/i.test(String(error)) ? new Error(LOCKED) : error
+  }
+}
+
 /** A new folder for one converted page. */
 export async function pageFolder(tempDir: string): Promise<string> {
   const root = join(tempDir, 'marky-preview')
@@ -242,23 +262,27 @@ export async function pageFolder(tempDir: string): Promise<string> {
 }
 
 /** Converts a file to an HTML page on disk and returns the page's path. Slides: see slides.ts. */
-export async function convertToHtml(path: string, tempDir: string): Promise<string> {
+export async function convertToHtml(
+  path: string,
+  tempDir: string,
+  password?: string
+): Promise<string> {
   const dir = await pageFolder(tempDir)
   const ext = /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase()
   let target = join(dir, 'index.html')
   let html: string
-  if (ext === 'docx') html = await docx(path)
+  if (ext === 'docx') html = await docx(path, password)
   else if (ext === 'epub') ({ target, html } = await epub(path, dir))
-  else if (/^hwpx?$/.test(ext ?? '')) html = await (await import('./hwp')).hwpPage(path)
-  else html = await sheets(path)
+  else if (/^hwpx?$/.test(ext ?? '')) html = await (await import('./hwp')).hwpPage(path, password)
+  else html = await sheets(path, password)
   await writeFile(target, html)
   return target
 }
 
 /** Each paragraph of the slides, and of the diagrams on them. */
-async function slidesText(path: string): Promise<string> {
+async function slidesText(data: Buffer): Promise<string> {
   const { default: JSZip } = await import('jszip')
-  const zip = await JSZip.loadAsync(await readFile(path))
+  const zip = await JSZip.loadAsync(data)
   const text = async (name: string): Promise<string> =>
     (await zip.file(name)?.async('string')) ?? ''
   /** The files that this one names, by the id it uses for them. */
@@ -297,11 +321,11 @@ async function slidesText(path: string): Promise<string> {
 }
 
 /** The file's text alone: nothing is written to disk. */
-export async function convertToText(path: string): Promise<string> {
-  if (/\.pptx$/i.test(path)) return slidesText(path)
-  if (/\.hwpx?$/i.test(path)) return (await import('./hwp')).hwpText(path)
-  if (/\.docx$/i.test(path)) return htmlText(await docx(path))
-  if (!/\.epub$/i.test(path)) return htmlText(await sheets(path))
+export async function convertToText(path: string, password?: string): Promise<string> {
+  if (/\.pptx$/i.test(path)) return slidesText(await readUnlocked(path, password))
+  if (/\.hwpx?$/i.test(path)) return (await import('./hwp')).hwpText(path, password)
+  if (/\.docx$/i.test(path)) return htmlText(await docx(path, password))
+  if (!/\.epub$/i.test(path)) return htmlText(await sheets(path, password))
   const { spine, text } = await openBook(path)
   const chapters = await Promise.all(spine.map(text))
   return chapters.map((xhtml) => htmlText(bodyOf(xhtml))).join('\n\n')

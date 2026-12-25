@@ -20,19 +20,22 @@ function engine(): Promise<typeof import('@rhwp/core')> {
   })())
 }
 
-async function open(path: string): Promise<HwpDocument> {
+async function open(path: string, password?: string): Promise<HwpDocument> {
   const { HwpDocument } = await engine()
   try {
-    return new HwpDocument(new Uint8Array(await readFile(path)))
+    const data = new Uint8Array(await readFile(path))
+    return password === undefined
+      ? new HwpDocument(data)
+      : HwpDocument.openWithPassword(data, password)
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    throw new Error(/비밀번호|암호/.test(reason) ? LOCKED : reason)
+    throw new Error(/비밀번호가 (필요|일치)/.test(reason) ? LOCKED : reason)
   }
 }
 
 /** The document as one page, with a sheet for each of its pages. */
-export async function hwpPage(path: string): Promise<string> {
-  const document = await open(path)
+export async function hwpPage(path: string, password?: string): Promise<string> {
+  const document = await open(path, password)
   try {
     // A formula at the top of a page can reach over its margin, and would lose its first line.
     document.setClipEnabled(false)
@@ -74,8 +77,8 @@ export async function hwpPage(path: string): Promise<string> {
 }
 
 /** All the words of the document, those in its tables and boxes too. */
-export async function hwpText(path: string): Promise<string> {
-  const document = await open(path)
+export async function hwpText(path: string, password?: string): Promise<string> {
+  const document = await open(path, password)
   try {
     return JSON.parse(document.getTextFileUnicode()) as string
   } finally {

@@ -4,7 +4,7 @@ import { basename, dirname, extname } from 'path'
 import type { DocumentKind, FileInfo } from '../shared/document-info'
 import { CONVERT_EXT, IMAGE_EXT, MARKDOWN_EXTENSIONS, MEDIA_EXT } from './document-links'
 import { openDocs, PDF_EXT, senderDoc } from './docs'
-import { pdfPasswords } from './pdf-file'
+import { filePasswords } from './pdf-file'
 
 export function documentKind(path: string): DocumentKind {
   const extension = extname(path).slice(1).toLowerCase()
@@ -29,7 +29,7 @@ export async function fileInfo(path: string): Promise<FileInfo> {
     folder: dirname(path),
     kind: documentKind(path),
     extension: extname(path).slice(1).toUpperCase(),
-    password: pdfPasswords.has(path)
+    password: filePasswords.has(path)
   }
   const file = await stat(path).catch(() => null)
   if (!file) return info

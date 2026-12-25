@@ -25,7 +25,7 @@ import { listFolder } from './folder-listing'
 import { searchDocuments, searchFolder } from './folder-search'
 import { FolderWatch } from './folder-watch'
 import { Highlights } from './highlights'
-import { pdfPageLabels, pdfPasswords } from './pdf-file'
+import { pdfPageLabels, filePasswords } from './pdf-file'
 import { ReadingPositions } from './reading-positions'
 import { RecentFiles } from './recent-files'
 
@@ -113,7 +113,7 @@ export function listRecent(): RecentEntry[] {
 
 /** Keep what the home screen shows of a file, unless the file is protected by a password. */
 export async function saveCover(path: string, cover: Cover): Promise<void> {
-  if (pdfPasswords.has(path)) return
+  if (filePasswords.has(path)) return
   if (await covers.save(path, cover)) broadcast('recent:updated', listRecent())
 }
 
@@ -323,7 +323,7 @@ export function registerLibraryIpc(): void {
   ipcMain.handle('covers:wanted', async (e, path: unknown) => {
     const doc = senderDoc(e)
     if (!doc || typeof path !== 'string' || openDocs.get(doc.id) !== path) return false
-    if (!pdfPasswords.has(path)) return !(await covers.has(path))
+    if (!filePasswords.has(path)) return !(await covers.has(path))
     // It may have had no password when its cover was made.
     void covers.remove(path)
     return false

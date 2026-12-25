@@ -11,7 +11,7 @@ import {
 } from '../shared/document-output'
 import { PDF_EXT } from './docs'
 import { errorText } from './error-text'
-import { pdfPasswords } from './pdf-file'
+import { filePasswords } from './pdf-file'
 import { asMarkdown } from './document-links'
 import { readText } from './text-file'
 
@@ -113,7 +113,7 @@ export async function outputDocument({
     if (!page) {
       const title = basename(path)
       const document: OutputDocument = PDF_EXT.test(path)
-        ? { title, data: await readFile(path), password: pdfPasswords.get(path) }
+        ? { title, data: await readFile(path), password: filePasswords.get(path) }
         : {
             title,
             source: asMarkdown(path, await readText(path)),

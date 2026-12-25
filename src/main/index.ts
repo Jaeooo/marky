@@ -27,7 +27,7 @@ import {
 import { normalizeReadingPosition } from '../shared/reading-position'
 import { OpenTabs } from './open-tabs'
 import { registerDocumentInfo } from './document-info'
-import { pdfPageLabels, pdfPasswords } from './pdf-file'
+import { pdfPageLabels, filePasswords } from './pdf-file'
 import { DocumentNavigation } from './document-navigation'
 import { isCodeFile, OPEN_EXT, resolveDocumentLink } from './document-links'
 import { linkPreview } from './link-preview'
@@ -937,7 +937,15 @@ app.whenReady().then(() => {
   ipcMain.on('pdf:password', (e, path: unknown, password: unknown) => {
     const doc = senderDoc(e)
     if (doc && typeof path === 'string' && openDocs.get(doc.id) === path)
-      if (typeof password === 'string') pdfPasswords.set(path, password)
+      if (typeof password === 'string') filePasswords.set(path, password)
+  })
+
+  ipcMain.on('document:unlock', (e, path: unknown, password: unknown) => {
+    const doc = senderDoc(e)
+    if (!doc || typeof path !== 'string' || openDocs.get(doc.id) !== path) return
+    if (typeof password !== 'string') return
+    filePasswords.set(path, password)
+    void navigation.get(doc.id)?.open(path)
   })
 
   ipcMain.handle('document:open-link', (e, href: unknown) => {

@@ -3,8 +3,8 @@ export function isCompletePdf(data: Buffer): boolean {
   return data.subarray(-1024).includes('%%EOF')
 }
 
-/** Passwords that opened a PDF, by path, so it is asked for once. In memory only. */
-export const pdfPasswords = new Map<string, string>()
+/** Passwords of PDF, Office and Hangul files, by path, so each is asked for once. In memory only. */
+export const filePasswords = new Map<string, string>()
 
 /** The page names of PDFs opened in this run, by path; none for a PDF that only counts. */
 export const pdfPageLabels = new Map<string, string[]>()

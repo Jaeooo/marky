@@ -63,6 +63,8 @@ export interface HtmlPayload {
   url: string
   /** Set for image files, which Marky's own viewer shows. */
   image?: { data: Uint8Array; siblings: string[] }
+  /** Set, and `url` of no use, while the file waits for its password. */
+  locked?: { wrong: boolean }
 }
 
 type Unsubscribe = () => void
@@ -191,6 +193,9 @@ const api = {
   /** Remembers what opened a protected PDF, until Muni closes. */
   reportPdfPassword: (path: string, password: string): void =>
     ipcRenderer.send('pdf:password', path, password),
+  /** Opens the Office or Hangul file on screen again, with its password. */
+  unlockDocument: (path: string, password: string): void =>
+    ipcRenderer.send('document:unlock', path, password),
   /** The open PDF's own names for its pages; null when it has none. */
   reportPageLabels: (path: string, labels: string[] | null): void =>
     ipcRenderer.send('pdf:page-labels', path, labels),

@@ -5,8 +5,7 @@ import { readdir, readFile, stat } from 'fs/promises'
 import { pathToFileURL } from 'url'
 import type { ReadingPosition } from '../shared/reading-position'
 import { settings, t } from './app-settings'
-import { CONVERT_EXTENSIONS } from './convert'
-import { LOCKED } from './convert'
+import { CONVERT_EXTENSIONS, LOCKED } from './convert'
 import { convertedPage } from './convert-cache'
 import {
   asMarkdown,
@@ -32,9 +31,9 @@ import {
 } from './docs'
 import { errorText } from './error-text'
 import { watchFile } from './file-watch'
-import { goInPage, guestRestores } from './html-pages'
+import { forgetPage, goInPage, guestRestores } from './html-pages'
 import { addRecent, readingPositions } from './library'
-import { pdfPasswords } from './pdf-file'
+import { filePasswords } from './pdf-file'
 import { readText } from './text-file'
 import { growWindow } from './window-frame'
 
@@ -83,7 +82,7 @@ export async function loadFile(
         data,
         position,
         arrived: Boolean(target.position),
-        password: pdfPasswords.get(filePath)
+        password: filePasswords.get(filePath)
       })
       watchFile(doc, filePath)
       addRecent(filePath)
@@ -100,9 +99,17 @@ export async function loadFile(
       const image = IMAGE_EXT.test(filePath)
         ? { data: await readFile(filePath), siblings: await siblingImages(filePath) }
         : undefined
-      const page = CONVERT_EXT.test(filePath)
-        ? await convertedPage(filePath, app.getPath('temp'))
-        : filePath
+      let page = filePath
+      let locked: { wrong: boolean } | undefined
+      if (CONVERT_EXT.test(filePath))
+        try {
+          page = await convertedPage(filePath, app.getPath('temp'))
+        } catch (err) {
+          if (!(err instanceof Error) || err.message !== LOCKED) throw err
+          // The window asks for the password; one that it gave before was wrong.
+          locked = { wrong: filePasswords.delete(filePath) }
+          if (isCurrent()) forgetPage(doc)
+        }
       if (!isCurrent() || doc.isDestroyed()) return null
       // Pages scroll inside the webview; it restores this once the page has loaded.
       const position = PAGE_EXT.test(filePath)
@@ -113,7 +120,8 @@ export async function loadFile(
       doc.send('file:opened-html', {
         path: filePath,
         url: pathToFileURL(page).href + (target.hash ?? ''),
-        image
+        image,
+        locked
       })
       openDocs.set(doc.id, filePath)
       if (PAGE_EXT.test(filePath)) watchFile(doc, filePath)
@@ -158,7 +166,6 @@ export async function loadFile(
 
 /** A reader-facing reason a file could not be opened, in the app's language. */
 function openErrorText(err: unknown, path: string): string {
-  if (err instanceof Error && err.message === LOCKED) return `${t('dialog.locked')}\n\n${path}`
   const known = (err as NodeJS.ErrnoException | null)?.code !== undefined
   // A converter's own error is about the file's contents, not the disk.
   const reason = !known && CONVERT_EXT.test(path) ? t('dialog.convertFailed') : errorText(err, t)

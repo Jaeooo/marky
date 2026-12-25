@@ -5,7 +5,7 @@ import { CONVERT_EXT, MEDIA_EXT } from './document-links'
 import { PDF_EXT } from './docs'
 import { pdfPages } from './document-pages'
 import { htmlText } from './html-text'
-import { pdfPasswords } from './pdf-file'
+import { filePasswords } from './pdf-file'
 import { readText } from './text-file'
 
 /** Most characters of a document a model is sent in one prompt (about 100k tokens). */
@@ -14,7 +14,7 @@ export const DOCUMENT_TEXT_LIMIT = 300_000
 const HTML = /\.(html?|xhtml)$/i
 
 async function pdfText(path: string): Promise<string> {
-  const pages = await pdfPages(path, pdfPasswords.get(path), DOCUMENT_TEXT_LIMIT)
+  const pages = await pdfPages(path, filePasswords.get(path), DOCUMENT_TEXT_LIMIT)
   return pages.map((text, index) => `\n[Page ${index + 1}]\n${text}`).join('')
 }
 

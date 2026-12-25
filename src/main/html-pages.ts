@@ -39,6 +39,9 @@ export function pageOf(doc: WebContents): WebContents | undefined {
     : undefined
 }
 
+/** A file that waits for its password has no page; the one before it must not stand in. */
+export const forgetPage = (doc: WebContents): boolean => guests.delete(doc.id)
+
 /** The path of the page each document shows, once it is there to be scrolled. */
 const shown = new Map<number, string>()
 

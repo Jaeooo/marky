@@ -1,5 +1,5 @@
 import { session, WebContentsView, type Session } from 'electron'
-import { readFile, writeFile } from 'fs/promises'
+import { writeFile } from 'fs/promises'
 import { basename, join } from 'path'
 import type { SlidesPage } from '../shared/page'
 import { pageFolder, sheetsPage } from './convert'
@@ -8,7 +8,7 @@ const ORIGIN = 'https://slides.invalid'
 const TIME_LIMIT = 60_000
 
 /** The files being drawn. A page is given its own file, and reaches nothing else. */
-const files = new Map<string, string>()
+const files = new Map<string, Buffer<ArrayBuffer>>()
 let next = 0
 let drawing: Session | undefined
 
@@ -23,9 +23,9 @@ function slidesSession(): Session {
   })
   drawing.protocol.handle('https', async ({ url }) => {
     const [, id, file] = new URL(url).pathname.split('/')
-    const path = files.get(id)
-    if (!path) return new Response(null, { status: 404 })
-    if (file) return new Response(await readFile(path))
+    const data = files.get(id)
+    if (!data) return new Response(null, { status: 404 })
+    if (file) return new Response(data)
     return new Response('<!doctype html><html><body></body></html>', {
       headers: {
         'content-type': 'text/html',
@@ -42,10 +42,14 @@ function slidesSession(): Session {
  * Makes one page of a PowerPoint file, and returns the page's path. Only a browser can lay the
  * text out, so a page that is on no window draws the slides.
  */
-export async function drawSlides(path: string, tempDir: string): Promise<string> {
+export async function drawSlides(
+  path: string,
+  data: Buffer<ArrayBuffer>,
+  tempDir: string
+): Promise<string> {
   const { default: script } = await import('../renderer/src/html/slides-script?script')
   const id = String(++next)
-  files.set(id, path)
+  files.set(id, data)
   const view = new WebContentsView({
     webPreferences: { session: slidesSession(), sandbox: true, backgroundThrottling: false }
   })

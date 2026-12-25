@@ -44,7 +44,7 @@ export async function pdfPages(
 export async function documentPages(path: string, password?: string): Promise<string[]> {
   let pages: string[]
   if (/\.pdf$/i.test(path)) pages = await pdfPages(path, password)
-  else if (CONVERT_EXT.test(path)) pages = [await convertToText(path)]
+  else if (CONVERT_EXT.test(path)) pages = [await convertToText(path, password)]
   else if (/\.html?$/i.test(path)) pages = [htmlText(await readText(path))]
   // A notebook's pictures are text in its file, but not to a reader.
   else pages = [asMarkdown(path, await readText(path)).replace(/!\[\]\(data:[^)]*\)/g, '')]

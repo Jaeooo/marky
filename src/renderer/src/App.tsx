@@ -53,6 +53,7 @@ const MarkdownLinks = lazy(() => import('./components/MarkdownLinks'))
 const MediaPreview = lazy(() => import('./components/MediaPreview'))
 const QuickOpen = lazy(() => import('./components/QuickOpen'))
 const PdfView = lazy(() => import('./components/PdfView'))
+const PdfPassword = lazy(() => import('./components/PdfPassword'))
 const ImageView = lazy(() => import('./components/ImageView'))
 const HtmlView = lazy(() => import('./components/HtmlView'))
 const SettingsPage = lazy(() => import('./components/SettingsPage'))
@@ -104,6 +105,7 @@ interface OpenHtml {
   path: string
   url: string
   image?: { data: Uint8Array; siblings: string[] }
+  locked?: { wrong: boolean }
 }
 
 function basename(p: string): string {
@@ -450,7 +452,7 @@ export default function App(): JSX.Element {
       setFile(null)
       setPdf(null)
       // Images and media never have any.
-      setHeadings(PAGE_PATH.test(data.path) ? UNREAD_HEADINGS : [])
+      setHeadings(PAGE_PATH.test(data.path) && !data.locked ? UNREAD_HEADINGS : [])
     })
     // Listeners are attached now, so it is safe for main to send a file that
     // was queued by a Finder / CLI launch.
@@ -1126,6 +1128,12 @@ export default function App(): JSX.Element {
                   data={html.image.data}
                   siblings={html.image.siblings}
                   zoom={zoom}
+                />
+              ) : html?.locked ? (
+                <PdfPassword
+                  key={html.path}
+                  wrong={html.locked.wrong}
+                  onSubmit={(password) => window.marky.unlockDocument(html.path, password)}
                 />
               ) : html ? (
                 <HtmlView

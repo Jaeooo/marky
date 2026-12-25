@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from './ui'
 import { TextInput } from './ui/Controls'
 
-/** Asks for a protected PDF's password, over the reading area. */
+/** Asks for the password of a protected file, over the reading area. */
 export default function PdfPassword({
   wrong,
   onSubmit
