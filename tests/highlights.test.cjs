@@ -127,3 +127,18 @@ test('a highlight over a selection leaves out the white space at its ends', () =
   assert.equal(highlightOver(index, 3, 5), null)
   assert.equal(highlightOver(index, -1, 5), null)
 })
+
+test('the last letter of a highlight counts on both of its halves', () => {
+  const globals = { Node: { TEXT_NODE: 3 } }
+  const { highlightAt } = loadTs(resolve('src/renderer/src/highlights/marks.ts'), {}, globals)
+  const node = { nodeType: 3 }
+  const index = { content: 'abcdef', nodes: [node], starts: [0] }
+  // Letters 10 pixels wide; the highlight is "bcd".
+  const at = (x) => {
+    const startOffset = Math.round(x / 10)
+    const getBoundingClientRect = () => ({ left: startOffset * 10 })
+    const caret = { startContainer: node, startOffset, getBoundingClientRect }
+    return Boolean(highlightAt(index, [{ start: 1, end: 4 }], caret, x))
+  }
+  assert.deepEqual([7, 12, 32, 38, 42].map(at), [false, true, true, true, false])
+})

@@ -78,8 +78,7 @@ const calls: PageCalls = {
   },
   menu({ x, y }) {
     const caret = document.caretRangeFromPoint(x, y)
-    const clicked =
-      caret && highlightAt(textIndex(), placed, caret.startContainer, caret.startOffset)
+    const clicked = caret && highlightAt(textIndex(), placed, caret, x)
     return { canAdd: calls.selected(null) !== null, clicked: clicked?.highlight ?? null }
   },
   selected() {

@@ -75,13 +75,15 @@ export function highlightOver(
   }
 }
 
-/** The highlight on top at a place in the text. */
+/** The highlight on top at a point: `caret` is what caretRangeFromPoint gives for it. */
 export function highlightAt<T extends Placed>(
   index: TextIndex,
   placed: T[],
-  node: Node,
-  offset: number
+  caret: Range,
+  x: number
 ): T | undefined {
-  const at = offsetIn(index, node, offset)
+  // On the right half of a letter the caret is behind it.
+  const behind = x < caret.getBoundingClientRect().left ? 1 : 0
+  const at = offsetIn(index, caret.startContainer, caret.startOffset) - behind
   return placed.find((item) => at >= item.start && at < item.end)
 }

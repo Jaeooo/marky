@@ -261,8 +261,8 @@ export function useHighlights({
           ? highlightAt(
               buildTextIndex(root, pdf),
               located.current.filter((item) => item.root === root),
-              caret.startContainer,
-              caret.startOffset
+              caret,
+              x
             )
           : undefined
       return menuFor(selected().length > 0, String(window.getSelection()), clicked?.highlight)
