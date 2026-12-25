@@ -68,8 +68,9 @@ local.set('page:call', (call, value) => {
 function goTo(window: Window, hash: string): void {
   leavePlace()
   if (hash.startsWith('#muni-chapter-')) sideOf(window)?.follow(hash)
-  // No new entry in the history of the app's own page.
-  else window.location.replace(hash || '#')
+  // No new entry in the history of the app's own page. The whole address: a bare hash would
+  // be added to the app's address, and the frame would leave the page.
+  else window.location.replace(new URL(hash || '#', window.location.href))
 }
 
 /** A click on a link: only one to a place in this page leads anywhere, as in Electron. */

@@ -73,7 +73,14 @@ test('an HTML page shows, keeps its place, and runs and loads nothing', async ()
     await inPage(app, `getComputedStyle(document.querySelector('h1')).color === 'rgb(1, 2, 3)'`)
     await inPage(app, `document.images[0].naturalWidth === 7`)
     const doc = await app.doc(`document.body.innerText.includes('첫째')`)
-    // The outline leads into the page, and back returns.
+    // A link leads into the page, and back returns.
+    await sleep(700)
+    await inPage(app, `(document.querySelector('a').click(), true)`)
+    await inPage(app, `document.querySelector('h1') && document.scrollingElement.scrollTop > 1000`)
+    await doc.until(`marky.navigateDocument('back').then(() => true)`)
+    await inPage(app, `document.querySelector('h1') && document.scrollingElement.scrollTop < 50`)
+    await sleep(700)
+    // So does the outline.
     await doc.run(`marky.callPage('goTo', 'page-heading-1')`)
     await inPage(app, `document.scrollingElement.scrollTop > 1000`)
     await sleep(1500) // It glides there.
