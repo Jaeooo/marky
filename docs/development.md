@@ -1,4 +1,4 @@
-# Marky 개발과 배포
+# Muni 개발과 배포
 
 개발 환경, 프로젝트 구조, 패키징과 자동 업데이트 배포 절차를 정리한다.
 
@@ -108,6 +108,10 @@ npm run build:mac    # dist/ 에 dmg + zip
 npm run build:win    # dist/ 에 nsis 설치 파일
 ```
 
+두 명령은 앱에 들어가는 외부 패키지의 라이선스를 `out/THIRD_PARTY_NOTICES.txt`에 모아 앱과 함께 넣는다.
+HEIC 사진을 푸는 `libheif-js`는 LGPL이라서 사용자가 바꿔 넣을 수 있도록 `app.asar` 밖에 둔다.
+이 패키지의 버전을 올릴 때는 `scripts/third-party-notices.cjs`에 적힌 libheif와 libde265의 버전도 고친다.
+
 Windows 아이콘은 `build/icon.ico`(16~256px, 36px 기준 타일 34px)이며 창과 설치 파일이 함께 쓴다.
 앱 안의 로고와 macOS 앱 아이콘은 `build/icon.icon/Assets/artwork.png`를 쓴다.
 
@@ -120,7 +124,7 @@ macOS 빌드는 Xcode 26 이상의 `actool`이 필요하다. `build/icon.icon`�
 `native/quick-look/`는 macOS 12 이상에서 동작하는 데이터 기반 Quick Look Preview Extension이다.
 `scripts/after-pack.cjs`가 아이콘과 `Contents/PlugIns/MarkyPreview.appex`를 서명 전에 생성한다.
 Swift 확장은 요청받은 문서를 JavaScriptCore에서 HTML로 변환해 `QLPreviewReply`로 반환한다.
-Marky 본체나 Electron을 실행하지 않는다. `src/quick-look/render.ts`는 앱과 같은 remark 파서·GFM을 사용하고,
+Muni 본체나 Electron을 실행하지 않는다. `src/quick-look/render.ts`는 앱과 같은 remark 파서·GFM을 사용하고,
 문서 CSS는 공통 디자인 토큰과 Tailwind Typography에서 생성한다. 화면은 시스템의 밝은·어두운 모드를 따른다.
 
 **운영 방침 (2026-10-30): HTML+CSS 렌더러를 유지하고 렌더러 선택 설정은 추가하지 않는다.**
@@ -156,7 +160,7 @@ npm run build:quick-look -- x64 # Intel용 교차 컴파일
 [QLPreviewProvider](https://developer.apple.com/documentation/quicklookui/qlpreviewprovider).
 
 2026-10-29 검증: Apple Silicon·Intel 확장 교차 컴파일, 설치 앱·확장 `codesign --verify --deep --strict` 통과.
-macOS 27 Finder에서 Marky 본체가 꺼진 상태의 `.md`·UTF-16 `.markdown` 렌더링, 한글·표·코드,
+macOS 27 Finder에서 앱 본체가 꺼진 상태의 `.md`·UTF-16 `.markdown` 렌더링, 한글·표·코드,
 스크롤·Space 재열기/닫기·Esc 닫기를 확인했다. 실제 화면은 시스템 Dark에서 확인했으며 Light는 생성 CSS 검사 범위다.
 116개 테스트와 타입·린트 검사를 통과했다.
 
@@ -165,16 +169,24 @@ macOS 27 Finder에서 Marky 본체가 꺼진 상태의 `.md`·UTF-16 `.markdown`
 자동 업데이트는 GitHub Releases 피드를 쓴다. 공개 저장소여야 앱에 토큰 없이
 업데이트를 내려받을 수 있다.
 
-```bash
-# package.json 의 version 을 올린 뒤
-GH_TOKEN=$(gh auth token) npm run release:mac
-GH_TOKEN=$(gh auth token) npm run release:win
-```
+1. `package.json`과 `package-lock.json`의 버전을 올리고 [변경 기록](../CHANGELOG.md)에 배포일을 적어 커밋한 뒤 push한다.
+2. Windows와 Mac에서 같은 커밋을 받아 `npm ci`를 실행한다. 커밋하지 않은 수정이 있는 폴더에서는 빌드하지 않는다.
+3. 각 컴퓨터에서 올린다. 두 명령은 같은 초안에 파일을 더한다.
+
+   ```bash
+   GH_TOKEN=$(gh auth token) npm run release:win   # Windows
+   GH_TOKEN=$(gh auth token) npm run release:mac   # Mac
+   ```
+
+4. GitHub의 초안에 `latest.yml`과 `latest-mac.yml`이 모두 있는지 확인하고 공개한다. 하나라도 없으면 그 운영체제의 업데이트 확인이 실패한다.
+
+앱은 `Jaeooo/muni`의 릴리스를 확인한다. 0.2.0까지는 옛 저장소 이름인 `Jaeooo/marky`를 확인하며 GitHub가 새 이름으로 넘겨준다.
+`marky`라는 저장소를 새로 만들면 이 연결이 끊긴다.
 
 `dmg`/`zip`/`nsis` 산출물과 `latest-mac.yml`·`latest.yml` 피드가 해당 버전의
 릴리스에 올라간다. 앱은 실행 4초 뒤 조용히 확인하고, 새 버전이 있으면
 백그라운드로 받은 다음 "지금 다시 시작" 여부를 묻는다. 메뉴의
-`Marky → 업데이트 확인…`(Windows 는 `Help`)으로 직접 확인할 수도 있다.
+`Muni → 업데이트 확인…`(Windows 는 `Help`)으로 직접 확인할 수도 있다.
 개발 빌드(`npm run dev`)에서는 확인하지 않는다.
 
 macOS 자동 업데이트는 코드 서명이 필요하다. 현재는 Apple Development

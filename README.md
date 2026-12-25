@@ -1,13 +1,17 @@
-# Marky
+# Muni
 
-깔끔한 Markdown·PDF·HTML 뷰어. macOS · Windows 데스크톱 앱.
+깔끔한 문서 뷰어. Markdown, PDF, HTML, Office, 한글, 전자책을 한 앱에서 읽는다. macOS · Windows 데스크톱 앱.
 
 ## 주요 기능
 
-- Markdown 표·수식·코드·Mermaid 다이어그램과 저장 시 자동 새로고침
-- 문서 검색·링크 탐색, 현재 위치를 표시하는 목차, 확대·축소와 읽던 위치 복원
-- PDF 페이지 탐색·텍스트 선택·복사, 읽기 전용 HTML 뷰어
-- 최근 파일 고정·빠르게 열기, 멀티 윈도우, 라이트·다크·클리어 테마와 설정
+- Markdown의 표·수식·코드·Mermaid 다이어그램 표시, 파일이 바뀌면 자동 새로고침
+- PDF의 목차·링크·쪽 그림·글자 선택, 여백 잘라 보기와 부분 확대
+- Word·PowerPoint·Excel·OpenDocument·한글·전자책과 이미지 열기, 암호가 걸린 문서 지원
+- 문서와 폴더 검색, 하이라이트, 북마크, 읽던 위치 복원
+- Windows의 탭과 나란히 보기, 라이트·다크 테마와 읽기 설정
+- 설치된 Claude Code나 Codex로 읽는 문서에 대해 질문하기
+
+동작 하나하나는 [기능 문서](docs/features/README.md)에 있다.
 
 ## 시작하기
 
@@ -26,14 +30,7 @@ npm run build:win    # dist/에 nsis 설치 파일
 
 npm run typecheck
 npm run lint
-npm run test:search
-npm run test:headings
-npm run test:reading
-npm run test:pdf
-npm run test:recent
-npm run test:settings
-npm run test:navigation
-npm run test:quick-open
+npm test
 ```
 
 macOS 아이콘 빌드에는 Xcode 26 이상의 `actool`이 필요하다.
@@ -42,7 +39,12 @@ macOS 아이콘 빌드에는 Xcode 26 이상의 `actool`이 필요하다.
 ## 문서
 
 - [변경 기록](CHANGELOG.md): 배포 버전과 미출시 기능
+- [기능 문서](docs/features/README.md): 영역별 동작과 화면
 - [사용 가이드](docs/usage.md): 검색·목차·배율·테마·PDF·이어 읽기
 - [개발과 배포](docs/development.md): 스택·구조·검증·패키징·릴리스 절차
 - [디자인 시스템](design/design-system.html): 색·글자·간격·아이콘·위젯을 보여주는 한 페이지(내려받아 Muni나 브라우저로 연다). 화면별 동작은 [동작 규칙](design/design-system.md)
 - [기능 백로그](BACKLOG.md): 다음 작업의 우선순위와 구현 범위
+
+## 라이선스
+
+[MIT](LICENSE). 앱에 들어가는 외부 패키지의 라이선스는 설치 폴더의 `resources/THIRD_PARTY_NOTICES.txt`에 있다.

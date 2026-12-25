@@ -9,6 +9,7 @@ afterPack: scripts/after-pack.cjs
 
 files:
   - out/**
+  - '!out/THIRD_PARTY_NOTICES.txt'
   - resources/**
   - package.json
   # pdfjs-dist's optional Node canvas backend — unused (we render via the
@@ -20,21 +21,19 @@ files:
   - '!node_modules/libheif-js/libheif-wasm/libheif.{js,wasm}'
   - '!node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs'
 
-# Built into out/, so their packages and the notices in them are not packed.
 extraResources:
-  - from: node_modules/reamkit
-    to: licenses/reamkit
-    filter: [LICENSE]
+  # Written by scripts/third-party-notices.cjs.
+  - from: out/THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
+  # Its package has notices of its own for the code inside it.
   - from: node_modules/@aiden0z/pptx-renderer
     to: licenses/pptx-renderer
     filter: [LICENSE, THIRD_PARTY_NOTICES.md, licenses/**]
-  # LGPL: its licence goes with it.
-  - from: node_modules/libheif-js
-    to: licenses/libheif-js
-    filter: [LICENSE, libheif-wasm/LICENSE]
 
 asarUnpack:
   - resources/**
+  # LGPL: its user must be able to replace it, so it stays a file of its own.
+  - node_modules/libheif-js/**
 
 fileAssociations:
   - ext: md
@@ -100,10 +99,13 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  # GitHub turns spaces into dots, and latest.yml would then name another file.
+  artifactName: ${productName}-Setup-${version}.${ext}
 
 publish:
   provider: github
   owner: Jaeooo
-  repo: marky
-  # Drafts are invisible to the update feed, so publish straight away.
-  releaseType: release
+  repo: muni
+  # The Windows and Mac files are uploaded from two computers. The update feed does not see a
+  # draft, so nobody gets a release that lacks one of them. Publish it on GitHub once both are in.
+  releaseType: draft
