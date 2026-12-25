@@ -17,6 +17,8 @@ td, th { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); pa
 h2.sheet { font-size: 13px; font-weight: 600; opacity: .6; margin: 32px 0 8px; }
 h2.sheet:first-child { margin-top: 0; }
 section.chapter + section.chapter { margin-top: 48px; }
+@page { margin: 16mm; }
+@media print { :root { color-scheme: light; } body, body.wide { max-width: none; padding: 0; } }
 `
 
 function page(title: string, body: string, head = '', wide = false): string {

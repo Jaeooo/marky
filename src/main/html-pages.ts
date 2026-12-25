@@ -28,6 +28,14 @@ export function reloadPage(doc: WebContents, path: string): void {
   if (position) guestRestores.set(doc.id, position)
   guest.reload()
 }
+/** The page a document shows in its webview: an HTML page, Office file or e-book. */
+export function pageOf(doc: WebContents): WebContents | undefined {
+  const guest = guests.get(doc.id)
+  return guest && !guest.isDestroyed() && PAGE_EXT.test(openDocs.get(doc.id) ?? '')
+    ? guest
+    : undefined
+}
+
 const GUEST_SCROLL_POLL_MS = 1000
 
 export function followGuestScroll(doc: WebContents, guest: WebContents): void {

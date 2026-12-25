@@ -73,7 +73,7 @@ import {
   TABBED,
   watchers
 } from './docs'
-import { followGuestScroll, forgetGuest } from './html-pages'
+import { followGuestScroll, forgetGuest, pageOf } from './html-pages'
 import {
   bookmarkHere,
   forgetDoc,
@@ -227,7 +227,8 @@ function canOutputDocument(doc: WebContents | undefined, action: DocumentOutputA
     win &&
     canFindDocument(doc) &&
     !(action === 'pdf' && PDF_EXT.test(openDocs.get(doc.id) ?? '')) &&
-    !HTML_EXT.test(openDocs.get(doc.id) ?? '') &&
+    // Images, audio and video share the HTML path, but only its pages go to paper.
+    (!HTML_EXT.test(openDocs.get(doc.id) ?? '') || pageOf(doc)) &&
     !isDocumentOutputBusy(win)
   )
 }
@@ -243,6 +244,7 @@ function requestDocumentOutput(doc: WebContents, action: DocumentOutputAction): 
   void outputDocument({
     owner,
     contents: doc,
+    page: pageOf(doc),
     path,
     action,
     style: {
@@ -393,7 +395,10 @@ function showDocumentContextMenu(
     highlight: highlight && !HTML_EXT.test(path) ? highlight : undefined,
     folds,
     table,
-    output: HTML_EXT.test(path) ? undefined : (action) => requestDocumentOutput(doc, action),
+    output:
+      HTML_EXT.test(path) && !PAGE_EXT.test(path)
+        ? undefined
+        : (action) => requestDocumentOutput(doc, action),
     outputEnabled: canOutputDocument(doc, 'print'),
     // Images and media keep no reading position, so they take no bookmark.
     bookmark:
@@ -585,6 +590,8 @@ function setupDoc(doc: WebContents, win: BrowserWindow, filePath?: string): void
 
   doc.on('did-attach-webview', (_event, guest) => {
     followGuestScroll(doc, guest)
+    // Print waits for the page to be there.
+    syncDocumentMenu()
     guest.on('focus', () => paneFocused(doc))
     // Guest key events do not bubble into App, where the floating panel lives.
     guest.on('before-input-event', (_e, input) => {

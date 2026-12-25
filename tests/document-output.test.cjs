@@ -273,3 +273,19 @@ test('a PDF that forbids printing says so in a plain sentence', async () => {
   assert.equal(h.calls.print.length, 0)
   assert.deepEqual(h.calls.errors, [['output.failedTitle', 'output.printForbidden']])
 })
+
+test('an open page goes to PDF or paper itself, without a window or reading its file', async () => {
+  const h = setup()
+  const calls = []
+  const page = {
+    printToPDF: async () => (calls.push('pdf'), Buffer.from('%PDF-page')),
+    print: (_options, callback) => (calls.push('print'), callback(true, ''))
+  }
+  await h.api.outputDocument({ ...h.options, path: '/tmp/book.epub', page })
+  await h.api.outputDocument({ ...h.options, path: '/tmp/book.epub', page, action: 'print' })
+  assert.deepEqual(calls, ['pdf', 'print'])
+  assert.equal(h.calls.windows.length, 0)
+  assert.equal(h.calls.reads.length, 0)
+  assert.equal(String(h.calls.writes[0].data), '%PDF-page')
+  assert.equal(h.api.isDocumentOutputBusy(h.owner), false)
+})
