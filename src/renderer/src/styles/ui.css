@@ -143,9 +143,27 @@
     animation: skeleton-appear 150ms ease-out 700ms both;
   }
 
+  /* Finding in a list: a row of that list with a rule under it, so nothing outweighs the
+     entries. The rule darkens in place of a focus ring. */
   .sidebar-field {
-    @apply shrink-0 pb-1;
-    padding-inline: var(--sidebar-inset);
+    @apply mb-1 flex h-8 shrink-0 items-center border-b border-control-line/60 pr-1 transition-colors focus-within:border-muted;
+    margin-left: var(--sidebar-row-inset);
+    margin-right: var(--sidebar-inset);
+    transition-duration: var(--duration-ui);
+  }
+
+  .sidebar-field-line {
+    @apply flex min-w-0 flex-1 cursor-text items-center gap-2 text-muted transition-colors focus-within:text-ink;
+    transition-duration: var(--duration-ui);
+  }
+
+  .sidebar-field .ui-input {
+    @apply h-full flex-1 rounded-none border-0 bg-transparent px-0 focus-visible:ring-0;
+  }
+
+  /* The app's own clear button stands beside the field. */
+  .sidebar-field .ui-input::-webkit-search-cancel-button {
+    @apply hidden;
   }
 
   .sidebar-list {

@@ -84,6 +84,8 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     outputEnabled
   } = options
   const items: MenuItemConstructorOptions[] = []
+  /** How the document is shown: one submenu. */
+  const shown: MenuItemConstructorOptions[] = []
   if (selectionText) {
     items.push({
       label: t('context.copy'),
@@ -180,8 +182,8 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
         registerAccelerator: false,
         click: () => contents.send('pdf:zoom-area', 'back')
       })
-    items.push(
-      { type: 'separator' },
+    items.push({ type: 'separator' })
+    shown.push(
       {
         type: 'checkbox',
         label: t('context.continuous'),
@@ -194,6 +196,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
         checked: pdf.spread,
         click: () => contents.send('pdf:spread', !pdf.spread)
       },
+      { type: 'separator' },
       {
         label: t('context.rotateRight'),
         accelerator: SHORTCUTS.rotatePdf,
@@ -205,7 +208,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     )
   }
   if (folds) {
-    items.push(
+    shown.push(
       {
         label: t('context.foldAll'),
         enabled: folds.canFold,
@@ -246,17 +249,15 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       registerAccelerator: false,
       click: () => contents.send('document:info-request')
     },
-    { type: 'separator' },
-    {
-      label: t('context.zoom'),
-      submenu: [
-        zoomItem('viewer.zoomIn', 'in', 'CmdOrCtrl+Plus', view.zoom < DOCUMENT_ZOOM_STEPS.at(-1)!),
-        zoomItem('viewer.zoomOut', 'out', 'CmdOrCtrl+-', view.zoom > DOCUMENT_ZOOM_STEPS[0]),
-        zoomItem('viewer.zoomReset', 'reset', 'CmdOrCtrl+0', view.zoom !== defaultZoom)
-      ]
-    }
+    { type: 'separator' }
   )
-  items.push({
+  shown.push(
+    zoomItem('viewer.zoomIn', 'in', 'CmdOrCtrl+Plus', view.zoom < DOCUMENT_ZOOM_STEPS.at(-1)!),
+    zoomItem('viewer.zoomOut', 'out', 'CmdOrCtrl+-', view.zoom > DOCUMENT_ZOOM_STEPS[0]),
+    zoomItem('viewer.zoomReset', 'reset', 'CmdOrCtrl+0', view.zoom !== defaultZoom),
+    { type: 'separator' }
+  )
+  shown.push({
     label: t('menu.focusMode'),
     type: 'checkbox',
     checked: focusMode.on,
@@ -265,7 +266,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
     click: focusMode.toggle
   })
   if (view.hasHeadings) {
-    items.push({
+    shown.push({
       label: t('context.tableOfContents'),
       type: 'checkbox',
       checked: view.sidebarOpen,
@@ -274,6 +275,7 @@ export function showDocumentMenu(options: DocumentMenuOptions): void {
       click: () => contents.send('sidebar:toggle')
     })
   }
+  items.push({ label: t('menu.view'), submenu: shown })
   if (output) {
     items.push(
       { type: 'separator' },

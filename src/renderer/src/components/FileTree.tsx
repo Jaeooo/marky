@@ -4,7 +4,8 @@ import type { FolderMatch, FolderSort } from '../../../shared/folder'
 import { shortDates } from '../folder/folder-list'
 import { useFolderListing } from '../folder/useFolderListing'
 import TreeGuides, { treeIndent } from './TreeGuides'
-import { Button, TextInput } from './ui'
+import SidebarField from './SidebarField'
+import { Button } from './ui'
 
 interface Props {
   root: string
@@ -87,18 +88,16 @@ export default function FileTree({
     })
   }
 
+  const field = useRef<HTMLInputElement>(null)
   const searching = query.trim() !== ''
   return (
     <>
-      <div className="sidebar-field">
-        <TextInput
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('viewer.searchFolder')}
-          aria-label={t('viewer.searchFolder')}
-        />
-      </div>
+      <SidebarField
+        inputRef={field}
+        label={t('viewer.searchFolder')}
+        value={query}
+        onChange={setQuery}
+      />
       <ul ref={list} className="sidebar-list" style={{ overflowAnchor: 'none' }}>
         {!searching ? (
           rows(root, 0, [])

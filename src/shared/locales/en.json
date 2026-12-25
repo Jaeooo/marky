@@ -122,6 +122,7 @@
     "sidebarOutline": "Outline",
     "guessedOutline": "Guessed from text",
     "guessedOutlineHint": "This PDF has no bookmarks. The outline was made from text sizes and numbering, so it may be wrong.",
+    "clearField": "Clear",
     "filterOutline": "Search the outline",
     "foldOutline": "Collapse all",
     "unfoldOutline": "Expand all",

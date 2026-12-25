@@ -29,7 +29,10 @@
 }
 
 .change-mark[aria-current='true']:not([data-kind='removed']) {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--change) 45%, transparent);
+  /* The one gone to: solid and wider, grown away from the text. */
+  width: 5px;
+  margin-left: -2px;
+  background: rgb(from var(--change) r g b);
 }
 
 .change-mark[aria-current='true'][data-kind='removed'] {

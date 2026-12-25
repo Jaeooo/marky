@@ -46,6 +46,8 @@ export class FolderWatch {
   /** Look again now, whatever the watches said: some network drives never tell. */
   recheck(): void {
     if (!this.root) return
+    // Windows says nothing when the root is moved, and its watch goes with the old folder.
+    for (const key of [...this.watchers.keys()]) this.drop(key)
     this.open()
     for (const dir of this.shown) this.changed.add(dir)
     this.flush()

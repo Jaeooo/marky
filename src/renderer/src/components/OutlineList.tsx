@@ -9,7 +9,8 @@ import {
 } from '../headings/outline-tree'
 import type { Heading } from './Sidebar'
 import TreeGuides, { outlineGuides, treeIndent } from './TreeGuides'
-import { Button, FoldAllIcon, IconButton, TextInput, UnfoldAllIcon } from './ui'
+import SidebarField from './SidebarField'
+import { Button, FoldAllIcon, IconButton, UnfoldAllIcon } from './ui'
 
 /** Shorter outlines are a plain list, without filter and folding. */
 const LONG_OUTLINE = 12
@@ -140,33 +141,28 @@ export default memo(function OutlineList({
       }}
     >
       {long && (
-        <div className="sidebar-field flex items-center gap-1">
-          <TextInput
-            ref={fieldRef}
-            type="search"
-            className="flex-1"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || !filtering || e.nativeEvent.isComposing) return
-              const first = rows.find((row) => !row.context)
-              if (first) onSelect(headings[first.index].id)
-            }}
-            placeholder={t('viewer.filterOutline')}
-            aria-label={t('viewer.filterOutline')}
-          />
-          {foldable.size > 0 && (
+        <SidebarField
+          inputRef={fieldRef}
+          label={t('viewer.filterOutline')}
+          value={typed}
+          onChange={setTyped}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || !filtering || e.nativeEvent.isComposing) return
+            const first = rows.find((row) => !row.context)
+            if (first) onSelect(headings[first.index].id)
+          }}
+        >
+          {foldable.size > 0 && !filtering && (
             <IconButton
               size="sm"
-              label={t(anyOpen || filtering ? 'viewer.foldOutline' : 'viewer.unfoldOutline')}
-              title={t(anyOpen || filtering ? 'viewer.foldOutline' : 'viewer.unfoldOutline')}
-              disabled={filtering}
+              label={t(anyOpen ? 'viewer.foldOutline' : 'viewer.unfoldOutline')}
+              title={t(anyOpen ? 'viewer.foldOutline' : 'viewer.unfoldOutline')}
               onClick={toggleAll}
             >
-              {anyOpen || filtering ? <FoldAllIcon /> : <UnfoldAllIcon />}
+              {anyOpen ? <FoldAllIcon /> : <UnfoldAllIcon />}
             </IconButton>
           )}
-        </div>
+        </SidebarField>
       )}
       <ul ref={listRef} className="sidebar-list" onKeyDown={onRowKey}>
         {filtering && rows.length === 0 && (

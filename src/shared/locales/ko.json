@@ -119,6 +119,7 @@
     "sidebarOutline": "목차",
     "guessedOutline": "본문에서 추정",
     "guessedOutlineHint": "이 PDF에는 책갈피가 없어 글자 크기와 번호를 보고 만든 목차입니다. 실제와 다를 수 있습니다.",
+    "clearField": "지우기",
     "filterOutline": "목차에서 찾기",
     "foldOutline": "모두 접기",
     "unfoldOutline": "모두 펼치기",

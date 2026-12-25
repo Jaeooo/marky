@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
-const { join, resolve } = require('node:path')
+const { join, resolve, sep } = require('node:path')
 const { test } = require('node:test')
 const loadTs = require('./helpers/load-ts.cjs')
 
@@ -23,13 +23,20 @@ function realWatch(t) {
   return { watch, changes }
 }
 
-/** A FolderWatch on a pretended disk: the test sends the events. `gone`: folders that fail. */
+const native = (path) => path.replaceAll('/', sep)
+const posix = (path) => path.replaceAll(sep, '/')
+
+/**
+ * A FolderWatch on a pretended disk: the test sends the events. `gone`: folders that fail.
+ * The test writes every path with /, on Windows too.
+ */
 function fakeWatch(t, oneHandle) {
   const handles = []
   const gone = new Map()
   const { FolderWatch } = loadTs(resolve('src/main/folder-watch.ts'), {
     fs: {
-      watch(dir, { recursive }, send) {
+      watch(path, { recursive }, send) {
+        const dir = posix(path)
         if (gone.has(dir)) throw Object.assign(new Error(), { code: gone.get(dir) })
         const handle = {
           dir,
@@ -44,7 +51,12 @@ function fakeWatch(t, oneHandle) {
     }
   })
   const changes = []
-  const watch = new FolderWatch((change) => changes.push(plain(change)), oneHandle)
+  const watch = new FolderWatch(
+    ({ dirs, watching }) => changes.push({ dirs: plain(dirs).map(posix), watching }),
+    oneHandle
+  )
+  const show = watch.show.bind(watch)
+  watch.show = (dirs, sort) => show(dirs.map(native), sort)
   t.after(() => watch.close())
   const open = () => handles.map(({ dir, recursive }) => (recursive ? `${dir} and below` : dir))
   return { watch, changes, handles, gone, open }
@@ -100,6 +112,8 @@ test('says so when the root goes away, and recovers when it is back', async (t) 
   watch.show([dir], 'name')
   renameSync(dir, `${dir}-moved`)
   await wait(500)
+  // Windows tells nothing here; the app looks again when its window gets the focus.
+  if (process.platform === 'win32') watch.recheck()
   assert.deepEqual(changes, [{ dirs: [dir], watching: false }])
   mkdirSync(dir)
   watch.recheck()
