@@ -83,7 +83,12 @@ test('questions are answered, stopped, kept and deleted', async () => {
       const answer = messages.at(-1)
       assert.equal(answer.id, id)
       assert.equal(answer.text, text)
-      return { events, answer, call: calls().at(-1), messages }
+      return {
+        events,
+        answer,
+        call: calls().findLast((call) => call.args[0] !== 'delete'),
+        messages
+      }
     }
 
     const statuses = await doc.run('marky.agentStatus()')

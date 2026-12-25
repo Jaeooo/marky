@@ -125,8 +125,21 @@ fn read_page(path: &str, asked: Option<&str>) -> std::io::Result<Response<Cow<'s
     Ok(answer)
 }
 
+/// The library for HEIC photos, which stays a file of its own that a reader may replace.
+fn heif_library() -> Option<Response<Cow<'static, [u8]>>> {
+    let file = std::env::current_exe().ok()?.with_file_name("resources").join("libheif.mjs");
+    let answer = Response::builder().header(header::CONTENT_TYPE, "text/javascript");
+    answer.body(std::fs::read(file).ok()?.into()).ok()
+}
+
 /// Answers https://tauri.localhost/page/ and then a file's address, in place of the app's files.
 pub fn serve_page(request: Request<Vec<u8>>, response: &mut Response<Cow<'static, [u8]>>) {
+    if request.uri().path() == "/libheif.mjs" {
+        if let Some(library) = heif_library() {
+            *response = library
+        }
+        return;
+    }
     let Some(path) = request.uri().path().strip_prefix("/page") else { return };
     let asked = request.headers().get(header::RANGE).and_then(|value| value.to_str().ok());
     let page = file_of(path).and_then(|path| read_page(&path, asked).ok());

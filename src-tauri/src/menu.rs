@@ -277,7 +277,7 @@ impl App {
             // Windows' own key, shown here for reference.
             item(t("menu.closeWindow"), move |app| app.close_window(win)).key("Alt+F4"),
         ];
-        let help = vec![item(t("menu.checkForUpdates"), |_| ())];
+        let help = vec![item(t("menu.checkForUpdates"), |app| app.check_for_updates(true))];
         [("file", file), ("edit", edit), ("view", view), ("window", window), ("help", help)]
             .map(|(name, items)| Item::new(t(&format!("menu.{name}")), Does::Open(items)))
             .into()

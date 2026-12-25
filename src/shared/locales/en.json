@@ -64,6 +64,12 @@
     "diskFull": "The disk is full.",
     "unexpected": "Something went wrong: {{detail}}"
   },
+  "webview": {
+    "missing": "Muni needs Microsoft Edge WebView2",
+    "detail": "Download it from Microsoft, install it, and open Muni again.",
+    "get": "Download",
+    "close": "Close"
+  },
   "updater": {
     "readyTitle": "{{name}} {{version}} is ready to install",
     "readyDetail": "It will open as the new version the next time the app starts.",

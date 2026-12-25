@@ -18,13 +18,13 @@ const MAX_PICTURE_PIXELS: u64 = 1 << 24;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Sign {
     Question,
-    Warning,
+    Information,
     Error,
 }
 
-/// Windows' message box with buttons of its own names. The first button is the default and
-/// what closing the box means. Returns the button's place.
-fn message_box(owner: Option<isize>, sign: Sign, message: &str, detail: &str, buttons: &[String]) -> usize {
+/// Windows' message box with buttons of its own names. The first button is the default;
+/// none is for closing the box. Returns the button's place.
+pub fn message_box(owner: Option<isize>, sign: Sign, message: &str, detail: &str, buttons: &[String]) -> Option<usize> {
     const FIRST: i32 = 100;
     let texts: Vec<HSTRING> = buttons.iter().map(HSTRING::from).collect();
     let buttons: Vec<TASKDIALOG_BUTTON> = (FIRST..)
@@ -50,12 +50,22 @@ fn message_box(owner: Option<isize>, sign: Sign, message: &str, detail: &str, bu
     }
     match sign {
         Sign::Question => {}
-        Sign::Warning => config.Anonymous1.pszMainIcon = TD_WARNING_ICON,
+        Sign::Information => config.Anonymous1.pszMainIcon = TD_INFORMATION_ICON,
         Sign::Error => config.Anonymous1.pszMainIcon = TD_ERROR_ICON,
     }
     let mut pressed = 0;
     let shown = unsafe { TaskDialogIndirect(&config, Some(&mut pressed), None, None) };
-    if shown.is_err() { 0 } else { (pressed - FIRST).max(0) as usize }
+    shown.ok().and_then(|()| usize::try_from(pressed - FIRST).ok())
+}
+
+/// Without WebView2 no window can show anything. Windows 11 has it; an old Windows 10 may not.
+pub fn no_browser() {
+    let t = |key: &str| crate::i18n::t(crate::i18n::system_language(), key, &[]);
+    let buttons = [t("webview.get"), t("webview.close")];
+    if message_box(None, Sign::Error, &t("webview.missing"), &t("webview.detail"), &buttons) == Some(0) {
+        let page = w!("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
+        unsafe { ShellExecuteW(None, w!("open"), page, None, None, SW_SHOWNORMAL) };
+    }
 }
 
 /// Adds a file to the taskbar button's list of recent files.
@@ -117,12 +127,18 @@ impl App {
     }
 
     pub fn error_box(&self, title: &str, text: &str) {
-        if self.noted("error", &format!("{title}: {text}")) {
+        self.info_box(Sign::Error, title, text)
+    }
+
+    /// Tells the reader something; the app goes on.
+    pub fn info_box(&self, sign: Sign, title: &str, text: &str) {
+        let kind = if sign == Sign::Error { "error" } else { "info" };
+        if self.noted(kind, &format!("{title}: {text}")) {
             return;
         }
         let owner = self.handle_of(self.focused_window());
         let (title, text) = (title.to_owned(), text.to_owned());
-        std::thread::spawn(move || message_box(owner, Sign::Error, &title, &text, &[]));
+        std::thread::spawn(move || message_box(owner, sign, &title, &text, &[]));
     }
 
     /// Asks the reader and goes on with the place of the button pressed; the first one is the
@@ -141,7 +157,18 @@ impl App {
         }
         let owner = self.handle_of(win);
         let (message, detail, buttons) = (message.to_owned(), detail.to_owned(), buttons.to_vec());
-        work(move || message_box(owner, Sign::Question, &message, &detail, &buttons), then)
+        work(move || message_box(owner, Sign::Question, &message, &detail, &buttons).unwrap_or(0), then)
+    }
+
+    /// Offers something of two buttons: the first one, the default, takes it. Closing does not.
+    pub fn offer(&mut self, message: &str, detail: &str, buttons: &[String; 2], then: impl FnOnce(&mut App, bool) + Send + 'static) {
+        if self.noted("ask", &format!("{message} {detail} [{}]", buttons.join("|"))) {
+            let taken = self.test_answer() == "0";
+            return then(self, taken);
+        }
+        let owner = self.handle_of(self.focused_window());
+        let (message, detail, buttons) = (message.to_owned(), detail.to_owned(), buttons.to_vec());
+        work(move || message_box(owner, Sign::Information, &message, &detail, &buttons), |app, place| then(app, place == Some(0)))
     }
 
     /// Hands an address to the browser or the mail program.

@@ -150,7 +150,7 @@ impl App {
         }
         argv.extend(flags.iter().map(|flag| flag.to_string()));
         // As the preload script reads them in Electron, before the page's first paint.
-        let script = format!("window.__MUNI_ARGV__ = {}", json!(argv));
+        let script = format!("window.__MUNI_ARGV__ = {}{}", json!(argv), self.carried);
         let own = |url: &url::Url| url.host_str() == Some("tauri.localhost");
         let from = label.clone();
         WebviewBuilder::new(label, WebviewUrl::App(page.into()))

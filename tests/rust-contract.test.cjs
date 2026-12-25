@@ -29,6 +29,16 @@ test('the Rust app has every channel the pages use', () => {
   assert.deepEqual(missing, [])
 })
 
+test('both apps have the same version', () => {
+  const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
+  assert.equal(
+    JSON.parse(readFileSync(resolve('src-tauri/tauri.conf.json'), 'utf8')).version,
+    version
+  )
+  const crate = readFileSync(resolve('src-tauri/Cargo.toml'), 'utf8')
+  assert.equal(/^version = "(.+)"/m.exec(crate)[1], version)
+})
+
 test('both apps tell the models the same', () => {
   const { SYSTEM, editRules } = loadTs(
     resolve('src/main/agent.ts'),

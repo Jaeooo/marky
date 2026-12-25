@@ -122,6 +122,9 @@ pub struct App {
     pub answering: HashMap<String, Arc<Running>>,
     /// Claude's limits as last reported; the same for every conversation.
     pub claude_plan: Value,
+    pub checking_updates: bool,
+    /// Puts what the Electron app's pages kept into the pages; for the first start.
+    pub carried: String,
     /// What goes to paper or into a PDF, by the window it was asked for in.
     pub outputs: HashMap<u32, crate::output::Output>,
     /// Windows whose old look lies over them until their pages have drawn the new theme.
@@ -183,17 +186,25 @@ fn switch(name: &str) -> Option<String> {
 }
 
 pub fn run() {
+    if tauri::webview_version().is_err() {
+        return crate::dialogs::no_browser();
+    }
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![crate::ipc::connect, crate::ipc::ipc])
         .register_asynchronous_uri_scheme_protocol("munifile", crate::files::serve)
         .setup(|app| {
             let tauri = app.handle().clone();
-            // The Electron app keeps its own folder until this one can do all it does.
             let user_data = match switch("user-data-dir") {
                 Some(dir) => PathBuf::from(dir),
-                None => app.path().data_dir()?.join("muni-rust"),
+                None => app.path().data_dir()?.join("marky"),
             };
             std::fs::create_dir_all(&user_data)?;
+            let files: Vec<String> = std::env::args()
+                .skip(1)
+                .filter(|arg| !arg.starts_with("--") && crate::links::can_open(arg))
+                .map(|arg| crate::links::resolve(&arg))
+                .collect();
+            let Some(lock) = crate::instance::lock(&user_data, &files) else { std::process::exit(0) };
             let settings = settings::load(&user_data);
             let mut state = App {
                 tauri,
@@ -211,6 +222,8 @@ pub fn run() {
                 chats: Chats::new(user_data.join("agent")),
                 answering: HashMap::new(),
                 claude_plan: Value::Null,
+                checking_updates: false,
+                carried: crate::carry_over::script(&user_data),
                 user_data,
                 docs: BTreeMap::new(),
                 wins: BTreeMap::new(),
@@ -233,11 +246,6 @@ pub fn run() {
                 }
             });
             thread::spawn(|| crate::converted::clear(false));
-            let files: Vec<String> = std::env::args()
-                .skip(1)
-                .filter(|arg| !arg.starts_with("--") && crate::links::can_open(arg))
-                .map(|arg| crate::links::resolve(&arg))
-                .collect();
             post(move |app| {
                 let tabs = OpenTabs::open(app.user_data.join("open-tabs.json"));
                 let (mut paths, mut active) = tabs.read();
@@ -254,15 +262,18 @@ pub fn run() {
                 for (index, path) in paths.into_iter().enumerate().filter(|(index, _)| *index != active) {
                     app.add_sleeping_tab(win, path, Some(index));
                 }
-                app.open_tabs = Some(tabs)
+                app.open_tabs = Some(tabs);
+                app.start_updates()
             });
+            lock.listen();
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("Muni could not start")
         .run(|_, event| {
             if let tauri::RunEvent::Exit = event {
-                crate::converted::clear(true)
+                crate::converted::clear(true);
+                crate::updater::install()
             }
         })
 }

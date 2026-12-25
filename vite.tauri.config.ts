@@ -42,6 +42,20 @@ const forWindow = {
   }
 }
 
+/**
+ * The library for HEIC photos is a file beside the app (scripts/tauri-files.cjs), which
+ * src-tauri/src/files.rs answers with.
+ */
+const heifFile: Plugin = {
+  name: 'muni-heif-file',
+  enforce: 'pre',
+  resolveId: (source) => (source === 'libheif-js/wasm-bundle.js' ? '\0libheif' : null),
+  load: (id) =>
+    id === '\0libheif'
+      ? "const file = '/libheif.mjs'\nexport default (await import(/* @vite-ignore */ file)).default()"
+      : null
+}
+
 /** The same pages as Electron's, with src/tauri/electron.ts in Electron's place. */
 export default defineConfig(
   mergeConfig((electron as { renderer: UserConfig }).renderer, {
@@ -77,7 +91,7 @@ export default defineConfig(
             : null
       }
     ],
-    worker: { format: 'es', plugins: () => [docTables] },
+    worker: { format: 'es', plugins: () => [docTables, heifFile] },
     build: {
       outDir: here('out/tauri'),
       emptyOutDir: true,

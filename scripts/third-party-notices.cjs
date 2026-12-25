@@ -1,12 +1,14 @@
 /**
  * Writes out/THIRD_PARTY_NOTICES.txt: the licence texts of every package that ships in the app,
  * both the ones packed as node_modules and the ones built into out/. `npm run build` runs it and
- * electron-builder puts the file beside the app.
+ * electron-builder puts the file beside the app. With `--tauri` it is for the Tauri app: the Rust
+ * packages too.
  */
 const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.join(__dirname, '..')
+const tauri = process.argv.includes('--tauri')
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 /** Kept out of the app by electron-builder.yml. */
@@ -21,7 +23,7 @@ Public License, version 3. libheif-js holds them compiled to WebAssembly, unchan
   libde265 1.0.15   https://github.com/strukturag/libde265/tree/v1.0.15
   build             https://github.com/catdad-experiments/libheif-emscripten/tree/v1.23.7
 The library is a separate file, so it can be replaced with a changed build:
-  resources/app.asar.unpacked/node_modules/libheif-js (on a Mac under Muni.app/Contents)`
+${tauri ? '  resources/libheif.mjs' : '  resources/app.asar.unpacked/node_modules/libheif-js (on a Mac under Muni.app/Contents)'}`
 }
 
 function sources(dir) {
@@ -88,9 +90,26 @@ for (const file of fs.readdirSync(path.join(root, 'src/renderer/src/styles/brand
         fs.readFileSync(path.join(root, 'src/renderer/src/styles/brand', file), 'utf8').trim()
     )
 
+if (tauri) {
+  const { execFileSync } = require('node:child_process')
+  const args = ['metadata', '--format-version', '1', '--filter-platform', 'x86_64-pc-windows-msvc']
+  const options = { cwd: path.join(root, 'src-tauri'), maxBuffer: 1 << 28 }
+  for (const crate of JSON.parse(execFileSync('cargo', args, options)).packages) {
+    if (!crate.source) continue // Muni itself
+    const texts = fs
+      .readdirSync(path.dirname(crate.manifest_path), { withFileTypes: true })
+      .filter((file) => file.isFile() && /^(licen[cs]e|copying|notice|unlicense)/i.test(file.name))
+      .map((file) =>
+        fs.readFileSync(path.join(path.dirname(crate.manifest_path), file.name), 'utf8').trim()
+      )
+    const head = `${crate.name} ${crate.version}\nLicence: ${crate.license ?? 'see below'}`
+    parts.push([head + (crate.repository ? `\n${crate.repository}` : ''), ...texts].join('\n\n'))
+  }
+}
+
 const line = '='.repeat(80)
 fs.writeFileSync(
   path.join(root, 'out/THIRD_PARTY_NOTICES.txt'),
   `Muni is made with the software below.\n\n${line}\n` + parts.join(`\n\n${line}\n`) + '\n'
 )
-console.log(`THIRD_PARTY_NOTICES.txt: ${found.size} packages`)
+console.log(`THIRD_PARTY_NOTICES.txt: ${parts.length} packages`)

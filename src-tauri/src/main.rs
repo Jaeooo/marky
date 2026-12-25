@@ -3,6 +3,7 @@
 mod agent;
 mod agent_cli;
 mod app;
+mod carry_over;
 mod chats;
 mod converted;
 mod dialogs;
@@ -12,7 +13,9 @@ mod file_watch;
 mod files;
 mod focus_mode;
 mod folder;
+mod http;
 mod i18n;
+mod instance;
 mod ipc;
 mod library;
 mod links;
@@ -27,6 +30,7 @@ mod stores;
 mod tabs;
 mod text;
 mod theme_sweep;
+mod updater;
 mod win_menu;
 mod windows_frame;
 

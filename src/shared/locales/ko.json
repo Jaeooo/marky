@@ -64,6 +64,12 @@
     "diskFull": "디스크에 남은 공간이 없습니다.",
     "unexpected": "문제가 발생했습니다: {{detail}}"
   },
+  "webview": {
+    "missing": "Microsoft Edge WebView2가 없어서 Muni를 열 수 없어요",
+    "detail": "Microsoft에서 내려받아 설치한 뒤 Muni를 다시 여세요.",
+    "get": "내려받기",
+    "close": "닫기"
+  },
   "updater": {
     "readyTitle": "{{name}} {{version}} 설치 준비 완료",
     "readyDetail": "다시 시작하면 새 버전이 열려요.",
