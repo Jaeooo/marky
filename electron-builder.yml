@@ -20,8 +20,11 @@ files:
   - '!node_modules/libheif-js/libheif-wasm/libheif.{js,wasm}'
   - '!node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs'
 
-# Built into out/, so its package and the notices in it are not packed.
+# Built into out/, so their packages and the notices in them are not packed.
 extraResources:
+  - from: node_modules/reamkit
+    to: licenses/reamkit
+    filter: [LICENSE]
   - from: node_modules/@aiden0z/pptx-renderer
     to: licenses/pptx-renderer
     filter: [LICENSE, THIRD_PARTY_NOTICES.md, licenses/**]

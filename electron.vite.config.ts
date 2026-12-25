@@ -23,9 +23,27 @@ const scriptText = {
   }
 }
 
+/**
+ * A Word 97 table row can leave out the colours and borders of its last cells. The library that
+ * reads .doc then takes the bytes that follow for them: black cells, borders 30 points wide.
+ */
+const docTables = {
+  name: 'muni-doc-tables',
+  transform(code: string, id: string) {
+    if (!/reamkit[\\/].*doc-text\.js$/.test(id)) return null
+    let fixed = code
+    for (const end of ['s.op + i * 10 + 10', 'tcBase + i * 20 + 20']) {
+      if (fixed.split(`${end} <= d.length`).length !== 2)
+        throw new Error(`reamkit: "${end}" not found, see muni-doc-tables`)
+      fixed = fixed.replace(`${end} <= d.length`, `${end} <= s.op + s.len`)
+    }
+    return { code: fixed, map: null }
+  }
+}
+
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin(), scriptText],
+    plugins: [externalizeDepsPlugin(), scriptText, docTables],
     build: {
       rollupOptions: {
         input: {

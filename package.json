@@ -53,7 +53,6 @@
     "odf-kit": "^0.15.0",
     "officecrypto-tool": "^0.0.19",
     "pdfjs-dist": "^4.10.38",
-    "reamkit": "^1.40.1",
     "utif2": "^4.1.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
@@ -87,6 +86,7 @@
     "react-dom": "^18.3.1",
     "react-i18next": "^17.0.15",
     "react-markdown": "^9.0.1",
+    "reamkit": "^1.40.1",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-katex": "^7.0.1",
     "rehype-raw": "^7.0.0",

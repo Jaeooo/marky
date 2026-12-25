@@ -44,11 +44,7 @@ export async function wordsPage(path: string, data: Buffer): Promise<string> {
   if (isOldContainer(data)) {
     const { Ream } = await import('reamkit')
     const html = Buffer.from(await Ream.parse(new Uint8Array(data)).convert('html')).toString()
-    // Word draws no line wider than 6 points: a wider one is a wrong number, and hides the text.
-    const drawn = html.replace(/border-\w+:(\d+(?:\.\d+)?)pt [^;"]*;?/g, (line, width) =>
-      Number(width) > 6 ? '' : line
-    )
-    return onPaper(path, spaced(drawn))
+    return onPaper(path, spaced(html))
   }
   throw new Error('Unknown kind of text document')
 }
@@ -60,7 +56,7 @@ export async function wordsPage(path: string, data: Buffer): Promise<string> {
  */
 const readable = (xml: string): string =>
   xml
-    .replace(/<office:annotation\b[\s\S]*?<\/office:annotation>/g, '')
+    .replace(/<office:annotation(?=[\s>])[\s\S]*?<\/office:annotation>/g, '')
     .replace(/<\/?text:(?:date|time)\b[^>]*>/g, '')
     .replace(/<style:text-properties\b[^>]*>/g, (style) =>
       ['font-weight', 'font-style'].reduce((tag, name) => {
@@ -81,7 +77,9 @@ export async function odtPage(path: string, data: Buffer): Promise<string> {
     if (xml) zip.file(name, readable(xml))
   }
   data = await zip.generateAsync({ type: 'nodebuffer' })
-  return paper(path, spaced(odtToHtml(new Uint8Array(data), { fragment: true })))
+  const html = odtToHtml(new Uint8Array(data), { fragment: true })
+  // A formula or a chart leaves an empty box: its picture is in a format that browsers lack.
+  return paper(path, spaced(html.replace(/<img\b(?![^>]*\ssrc="data:image\/)[^>]*>/g, '')))
 }
 
 /** What the reader of old PowerPoint files says when a password is missing or wrong. */

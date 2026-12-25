@@ -90,7 +90,7 @@ test('an OpenDocument text keeps its headings and its own words for a date', asy
   const path = folder(t)(
     'a.odt',
     await odt(
-      '<text:h text:outline-level="2">물결</text:h><text:p><text:span text:style-name="T1">관측</text:span><office:annotation><text:p>memo</text:p></office:annotation> <text:date text:date-value="2026-12-25T00:00:00">12월 25일</text:date></text:p>'
+      '<text:h text:outline-level="2">물결</text:h><text:p><text:span text:style-name="T1">관측</text:span><office:annotation office:name="a"><text:p>memo</text:p></office:annotation> <office:annotation-end office:name="a"/><text:date text:date-value="2026-12-25T00:00:00">12월 25일</text:date><office:annotation office:name="b"><text:p>memo</text:p></office:annotation></text:p>'
     )
   )
   assert.equal(await convertToText(path), '물결\n\n관측 12월 25일')

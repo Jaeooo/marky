@@ -268,7 +268,7 @@ export async function readUnlocked(path: string, password?: string): Promise<Buf
   const data = await readFile(path)
   if (/\.od[st]$/i.test(path)) return (await import('./odf-password')).unlockOdf(data, password)
   // An old PowerPoint file is unlocked by what reads it.
-  if (!isOldContainer(data) || isOldSlides(data)) return data
+  if (!isOldContainer(data) || (SLIDES_EXT.test(path) && isOldSlides(data))) return data
   const { decrypt, isEncrypted } = await import('officecrypto-tool')
   if (!isEncrypted(data)) return data
   try {
