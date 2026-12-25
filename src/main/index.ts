@@ -134,6 +134,8 @@ import type { DocumentOutputAction } from '../shared/document-output'
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   app.setPath('userData', join(app.getPath('appData'), 'marky'))
 }
+// Menus and update messages name the app; package.json still says marky.
+app.setName('Muni')
 
 // Native occlusion tracking can leave a tab view "hidden" after the window
 // shows, painting a black document until the window is resized.

@@ -526,7 +526,8 @@ export default function App(): JSX.Element {
   const handleHeadings = useCallback((h: Heading[]) => setHeadings(h), [])
   // `html`: opened again, the same page stays as it is and does not report a second time.
   useLayoutEffect(() => {
-    if (html && page.ready) setHeadings(page.ready.headings)
+    // Right after another file is opened, `page` still holds the last one.
+    if (html && page.ready?.path === html.path) setHeadings(page.ready.headings)
   }, [html, page.ready])
   // A PDF's outline reuses the heading list; its entries jump to pages instead of scrolling.
   type GoInPdf = (page: number, at?: PagePoint, title?: string) => void
