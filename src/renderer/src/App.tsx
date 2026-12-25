@@ -688,6 +688,25 @@ export default function App(): JSX.Element {
   const zoom = DOCUMENT_ZOOM_STEPS[zoomIndex]
   // What the reader sees; only the step is saved.
   const shownZoom = (pdf && pdfAreaZoom) ?? zoom
+  const placeInFile = useCallback((): ReadingPosition | null => {
+    const scroller = scrollRef.current
+    if (!scroller) return null
+    return {
+      zoom,
+      scrollTop: unfoldedTop(articleRef.current, scroller.scrollTop),
+      scrollLeft: scroller.scrollLeft,
+      end: scrollEnd(scroller, articleRef.current)
+    }
+  }, [zoom])
+  /** From the outline: back returns to the place left. PDFs and pages remember it themselves. */
+  const goToHeading = useCallback(
+    (id: string) => {
+      const position = file && placeInFile()
+      if (position) window.marky.rememberPlace(file.path, position)
+      scrollToHeading(id)
+    },
+    [file, placeInFile, scrollToHeading]
+  )
   const saveReadingScroll = useCallback(
     (position: ReadingPosition) => {
       if (file) window.marky.saveReadingPosition(file.path, position)
@@ -894,14 +913,8 @@ export default function App(): JSX.Element {
       return
     event.preventDefault()
     // Save before dispatch so a click immediately after scrolling/zooming captures this visit.
-    const scroller = scrollRef.current
-    if (scroller) {
-      const position = {
-        zoom,
-        scrollTop: unfoldedTop(articleRef.current, scroller.scrollTop),
-        scrollLeft: scroller.scrollLeft,
-        end: scrollEnd(scroller, articleRef.current)
-      }
+    const position = placeInFile()
+    if (position) {
       window.marky.saveReadingPosition(file.path, position)
       if (articleRef.current) leaveBy(file.path, position, linkNumber(articleRef.current, anchor))
     }
@@ -963,7 +976,7 @@ export default function App(): JSX.Element {
                 onPickFolder={() => void chooseFolder()}
                 onCloseFolder={closeFolder}
                 activeHeadingId={currentHeadingId}
-                onSelect={scrollToHeading}
+                onSelect={goToHeading}
                 onToggle={toggleSidebar}
                 isMac={isMac}
                 width={sidebarWidth}

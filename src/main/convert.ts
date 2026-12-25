@@ -87,9 +87,26 @@ async function openBook(path: string): Promise<Book> {
 /** `chapter`: its place in the spine, or -1 for an entry that leads nowhere. */
 type OutlineEntry = [text: string, level: number, chapter: number, fragment: string]
 
+/** Where a link in one of the book's files leads: a chapter, or -1, and a place in it. */
+function placeInBook(
+  spine: string[],
+  from: string,
+  href: string
+): [chapter: number, place: string] {
+  const [, file, fragment = ''] = /^([^#]*)#?(.*)$/.exec(decodeEntities(href)) ?? []
+  try {
+    const name = file ? posix.join(posix.dirname(from), decodeURIComponent(file)) : from
+    return [spine.indexOf(name), decodeURIComponent(fragment)]
+  } catch {
+    return [-1, '']
+  }
+}
+
 const LINKS = /<(\/?)ol\b[^>]*>|<(a|span)\b([^>]*)>([\s\S]*?)<\/\2>/gi
 const POINTS =
   /<(\/?)navPoint\b[^>]*>|<text\b[^>]*>([\s\S]*?)<\/text>|<content\b[^>]*\bsrc="([^"]*)"/gi
+
+const NOWHERE: [number, string] = [-1, '']
 
 /** The book's own table of contents. */
 async function bookOutline({ contents, spine, text }: Book): Promise<OutlineEntry[]> {
@@ -97,11 +114,9 @@ async function bookOutline({ contents, spine, text }: Book): Promise<OutlineEntr
   const source = await text(contents)
   const entries: OutlineEntry[] = []
   const add = (title: string, level: number, href = ''): void => {
-    const [, file, fragment = ''] = /^([^#]*)#?(.*)$/.exec(decodeEntities(href)) ?? []
-    const name = posix.join(posix.dirname(contents), decodeURIComponent(file))
     const words = htmlText(title).replace(/\s+/g, ' ')
     if (words)
-      entries.push([words, level, file ? spine.indexOf(name) : -1, decodeURIComponent(fragment)])
+      entries.push([words, level, ...(href ? placeInBook(spine, contents, href) : NOWHERE)])
   }
   let level = 0
   if (/\.ncx$/i.test(contents)) {
@@ -122,6 +137,16 @@ async function bookOutline({ contents, spine, text }: Book): Promise<OutlineEntr
 }
 
 const bodyOf = (xhtml: string): string => /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(xhtml)?.[1] ?? ''
+
+/**
+ * Points the links between chapters into the one page. The script in the page follows them: an id
+ * can be in several chapters, so no link of the browser's own could name the right one.
+ */
+const linkedInPage = (body: string, spine: string[], name: string): string =>
+  body.replace(/(<a\b[^>]*?\shref=)(?:"([^"]*)"|'([^']*)')/gi, (link, start, double, single) => {
+    const [chapter, place] = placeInBook(spine, name, double ?? single)
+    return chapter < 0 ? link : `${start}"#muni-chapter-${chapter}:${encodeURIComponent(place)}"`
+  })
 
 /** Writes the book's files next to one page holding every spine chapter in order. */
 async function epub(path: string, dir: string): Promise<{ target: string; html: string }> {
@@ -150,7 +175,7 @@ async function epub(path: string, dir: string): Promise<{ target: string; html: 
     spine.map(async (name, index) => {
       const xhtml = await text(name)
       if (index === 0) head = (xhtml.match(/<link\b[^>]*stylesheet[^>]*>/gi) ?? []).join('')
-      return `<section class="chapter" id="muni-chapter-${index}">${bodyOf(xhtml)}</section>`
+      return `<section class="chapter" id="muni-chapter-${index}">${linkedInPage(bodyOf(xhtml), spine, name)}</section>`
     })
   )
   // Read by the script in the page: renderer/src/html/page-script.ts.

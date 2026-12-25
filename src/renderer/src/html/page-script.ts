@@ -25,6 +25,12 @@ interface OutlineItem {
   element: Element
 }
 
+/** A place in an e-book. Chapters were files of their own, so the same id can be in several. */
+function bookPlace(chapter: number | string, fragment: string): Element | null {
+  const section = document.getElementById(`muni-chapter-${chapter}`)
+  return (fragment && section?.querySelector(`[id="${CSS.escape(fragment)}"]`)) || section
+}
+
 /** The contents of an e-book, which main/convert.ts wrote into the page. */
 function bookOutline(): OutlineItem[] {
   const saved = document.querySelector<HTMLMetaElement>('head > meta[name="muni-outline"]')
@@ -38,10 +44,7 @@ function bookOutline(): OutlineItem[] {
   // From the end: an entry that leads nowhere, such as the name of a part, goes with the next one.
   let next: Element | null = null
   for (const [text, level, chapter, fragment] of entries.reverse()) {
-    const section = document.getElementById(`muni-chapter-${chapter}`)
-    // Chapters were files of their own, so the same id can be in several.
-    const place: Element | null =
-      (fragment && section?.querySelector(`[id="${CSS.escape(fragment)}"]`)) || section || next
+    const place: Element | null = bookPlace(chapter, fragment) || next
     if (!place) continue
     next = place
     items.push({ text, level, element: place })
@@ -64,6 +67,11 @@ const idOf = (at: number): string => `page-heading-${at}`
 function openDetails(node: Node): void {
   for (let up = node.parentElement; up; up = up.parentElement)
     if (up instanceof HTMLDetailsElement) up.open = true
+}
+
+function show(element: Element): void {
+  openDetails(element)
+  element.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 function selectedRange(): Range | null {
@@ -110,14 +118,20 @@ const calls: PageCalls = {
   },
   goTo(id) {
     const element = outline.find((_, at) => idOf(at) === id)?.element
-    if (!element) return
-    openDetails(element)
-    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (element) show(element)
   }
 }
 
 const page = {
   calls,
+  /** Goes where a link in the page leads; main/convert.ts wrote those between chapters. */
+  follow(hash: string): void {
+    const [, chapter, fragment] = /^#muni-chapter-(\d+):(.*)$/.exec(hash) ?? []
+    const place = chapter
+      ? bookPlace(chapter, decodeURIComponent(fragment))
+      : document.getElementById(decodeURIComponent(hash.slice(1)))
+    if (place) show(place)
+  },
   headings: outline.map(({ text, level }, at): PageHeading => ({ id: idOf(at), text, level })),
   state(): PageState {
     const {

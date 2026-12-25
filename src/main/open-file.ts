@@ -31,7 +31,7 @@ import {
 } from './docs'
 import { errorText } from './error-text'
 import { watchFile } from './file-watch'
-import { guestRestores } from './html-pages'
+import { goInPage, guestRestores } from './html-pages'
 import { addRecent, readingPositions } from './library'
 import { pdfPasswords } from './pdf-file'
 import { readText } from './text-file'
@@ -91,6 +91,9 @@ export async function loadFile(
     }
 
     if (HTML_EXT.test(filePath)) {
+      // Likewise a place in the page already on screen.
+      if (target.position && (await goInPage(doc, filePath, target.position)))
+        return { position: target.position }
       if (!(await stat(filePath)).isFile()) throw new Error(t('dialog.notAFile'))
       if (!isCurrent() || doc.isDestroyed()) return null
       const image = IMAGE_EXT.test(filePath)

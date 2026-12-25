@@ -76,16 +76,22 @@ async function bookWith(dir, manifest, files) {
   for (const [name, text] of Object.entries(files)) zip.file(name, text)
   const book = join(dir, 'book.epub')
   writeFileSync(book, await zip.generateAsync({ type: 'nodebuffer' }))
-  return outlineOf(readFileSync(await convertToHtml(book, dir), 'utf8'))
+  return readFileSync(await convertToHtml(book, dir), 'utf8')
 }
 
+const outlineWith = async (...book) => outlineOf(await bookWith(...book))
+
 test('an EPUB 3 keeps its table of contents: levels, parts without a link, places in a chapter', async (t) => {
-  const outline = await bookWith(workspace(t), '<item id="n" href="nav.xhtml" properties="nav"/>', {
-    'O/nav.xhtml':
-      '<nav epub:type="toc"><ol><li><span>Part</span><ol><li><a href="t/one.xhtml">Wind &amp; <i>waves</i></a></li>' +
-      '<li><a href="t/two.xhtml#s%201">Sand</a></li></ol></li></ol></nav>' +
-      '<nav epub:type="landmarks"><ol><li><a href="t/one.xhtml">Start</a></li></ol></nav>'
-  })
+  const outline = await outlineWith(
+    workspace(t),
+    '<item id="n" href="nav.xhtml" properties="nav"/>',
+    {
+      'O/nav.xhtml':
+        '<nav epub:type="toc"><ol><li><span>Part</span><ol><li><a href="t/one.xhtml">Wind &amp; <i>waves</i></a></li>' +
+        '<li><a href="t/two.xhtml#s%201">Sand</a></li></ol></li></ol></nav>' +
+        '<nav epub:type="landmarks"><ol><li><a href="t/one.xhtml">Start</a></li></ol></nav>'
+    }
+  )
   assert.deepEqual(outline, [
     ['Part', 1, -1, ''],
     ['Wind & waves', 2, 0, ''],
@@ -97,7 +103,7 @@ test('an older EPUB keeps the contents of its NCX file, and a book without conte
   const ncx = '<item id="x" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
   const point = (text, src, inner = '') =>
     `<navPoint id="p"><navLabel><text>${text}</text></navLabel><content src="${src}"/>${inner}</navPoint>`
-  const outline = await bookWith(workspace(t), ncx, {
+  const outline = await outlineWith(workspace(t), ncx, {
     'O/toc.ncx': `<docTitle><text>Book</text></docTitle><navMap>${point('One', 't/one.xhtml', point('Inner', 't/one.xhtml#a'))}${point('Two', 't/two.xhtml')}</navMap>`
   })
   assert.deepEqual(outline, [
@@ -105,6 +111,25 @@ test('an older EPUB keeps the contents of its NCX file, and a book without conte
     ['Inner', 2, 0, 'a'],
     ['Two', 1, 1, '']
   ])
-  assert.deepEqual(await bookWith(workspace(t), '', {}), [])
-  assert.deepEqual(await bookWith(workspace(t), ncx, { 'O/toc.ncx': '<navMap></navMap>' }), [])
+  assert.deepEqual(await outlineWith(workspace(t), '', {}), [])
+  assert.deepEqual(await outlineWith(workspace(t), ncx, { 'O/toc.ncx': '<navMap></navMap>' }), [])
+})
+
+test('links between the chapters of an EPUB lead into the one page', async (t) => {
+  const html = await bookWith(workspace(t), '', {
+    'O/t/one.xhtml':
+      '<body><a class="x" href="two.xhtml">a</a><a href=\'two.xhtml#n%201\'>b</a><a href="#s1">c</a>' +
+      '<a href="https://example.com/two.xhtml">d</a><a href="100%.xhtml">e</a><img src="two.xhtml"></body>'
+  })
+  assert.deepEqual(
+    [...html.matchAll(/ (?:href|src)="([^"]*)"/g)].map((match) => match[1]),
+    [
+      '#muni-chapter-1:',
+      '#muni-chapter-1:n%201',
+      '#muni-chapter-0:s1',
+      'https://example.com/two.xhtml',
+      '100%.xhtml',
+      'two.xhtml'
+    ]
+  )
 })

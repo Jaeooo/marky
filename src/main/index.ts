@@ -73,7 +73,7 @@ import {
   TABBED,
   watchers
 } from './docs'
-import { followGuestScroll, forgetGuest, pageOf, registerPageIpc } from './html-pages'
+import { followGuestScroll, followInPage, forgetGuest, pageOf, registerPageIpc } from './html-pages'
 import {
   bookmarkHere,
   forgetDoc,
@@ -346,7 +346,9 @@ function documentLink(
     return {
       url: link.url,
       open: () => {
-        if (guest && link.path === path && link.hash) void guest.loadURL(link.url)
+        // An Office file or e-book shows a page made from it, which has a path of its own.
+        const inPage = guest?.getURL().split('#')[0] === link.url.split('#')[0]
+        if (guest && inPage && link.hash) followInPage(doc, guest, link.hash)
         else void navigation.get(doc.id)?.open(link.path, link.hash)
       }
     }

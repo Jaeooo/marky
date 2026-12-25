@@ -39,6 +39,29 @@ export function pageOf(doc: WebContents): WebContents | undefined {
     : undefined
 }
 
+/** The path of the page each document shows, once it is there to be scrolled. */
+const shown = new Map<number, string>()
+
+const scrollTo = (
+  guest: WebContents,
+  { scrollLeft, scrollTop }: ReadingPosition
+): Promise<unknown> =>
+  run(guest, `document.scrollingElement?.scrollTo(${scrollLeft}, ${scrollTop})`)
+
+/** Goes to a place in the page already open; false: it is not on screen. */
+export async function goInPage(
+  doc: WebContents,
+  path: string,
+  position: ReadingPosition
+): Promise<boolean> {
+  const guest = pageOf(doc)
+  if (!guest || openDocs.get(doc.id) !== path || shown.get(doc.id) !== path) return false
+  return scrollTo(guest, position).then(
+    () => true,
+    () => false
+  )
+}
+
 const GUEST_SCROLL_POLL_MS = 500
 
 const run = (guest: WebContents, code: string): Promise<unknown> =>
@@ -56,11 +79,38 @@ const HIGHLIGHT_CSS = `@media screen { ${[
   )
   .join(' ')} }`
 
+const placeIn = (doc: WebContents, state: PageState): ReadingPosition | null =>
+  normalizeReadingPosition({
+    zoom: documentViews.get(doc.id)?.zoom ?? 1,
+    scrollTop: state.scrollTop,
+    scrollLeft: state.scrollLeft,
+    end: state.end > 0 ? state.end : undefined
+  })
+
+const stateOf = (guest: WebContents): Promise<PageState | null> =>
+  run(guest, 'muniPage.state()').catch(() => null) as Promise<PageState | null>
+
+/** Before the reader goes elsewhere in the page: back returns to this place. */
+async function leavePlace(doc: WebContents, guest: WebContents): Promise<void> {
+  const path = openDocs.get(doc.id)
+  const state = await stateOf(guest)
+  const position = state && placeIn(doc, state)
+  if (path && position) navigation.get(doc.id)?.jump(path, position)
+}
+
+/** Goes where a link to a place in the page leads. */
+export function followInPage(doc: WebContents, guest: WebContents, hash: string): void {
+  void leavePlace(doc, guest)
+    .then(() => run(guest, `muniPage.follow(${JSON.stringify(hash)})`))
+    .catch(() => undefined)
+}
+
 export function registerPageIpc(): void {
   ipcMain.handle('page:call', async (e, call: unknown, value: unknown) => {
     const doc = senderDoc(e)
     const guest = doc && pageOf(doc)
-    if (!guest || !PAGE_CALLS.includes(call as keyof PageCalls)) return null
+    if (!doc || !guest || !PAGE_CALLS.includes(call as keyof PageCalls)) return null
+    if (call === 'goTo') await leavePlace(doc, guest)
     return run(guest, `muniPage.calls.${call}(${JSON.stringify(value ?? null)})`).catch(() => null)
   })
 }
@@ -70,11 +120,12 @@ export function followGuestScroll(doc: WebContents, guest: WebContents): void {
   guests.set(id, guest)
   let last = ''
   let lastHeading: string | null = null
+  let lastPosition: ReadingPosition | null = null
   let timer: ReturnType<typeof setInterval> | undefined
   const poll = async (): Promise<void> => {
     const path = openDocs.get(id)
     if (!path || !PAGE_EXT.test(path) || guest.isDestroyed() || doc.isDestroyed()) return
-    const state = (await run(guest, 'muniPage.state()').catch(() => null)) as PageState | null
+    const state = await stateOf(guest)
     if (!state || openDocs.get(id) !== path || doc.isDestroyed()) return
     if (state.heading !== lastHeading) {
       lastHeading = state.heading
@@ -83,13 +134,9 @@ export function followGuestScroll(doc: WebContents, guest: WebContents): void {
     const key = [state.scrollTop, state.scrollLeft, state.end].join(',')
     if (key === last) return
     last = key
-    const position = normalizeReadingPosition({
-      zoom: documentViews.get(id)?.zoom ?? 1,
-      scrollTop: state.scrollTop,
-      scrollLeft: state.scrollLeft,
-      end: state.end > 0 ? state.end : undefined
-    })
+    const position = placeIn(doc, state)
     if (!position) return
+    lastPosition = position
     readingPositions.set(path, position)
     navigation.get(id)?.updatePosition(path, position)
     syncBookmarkHere(doc)
@@ -100,22 +147,29 @@ export function followGuestScroll(doc: WebContents, guest: WebContents): void {
     const lines = normalizeCover(await run(guest, `(${firstLines})(document)`).catch(() => null))
     if (lines && openDocs.get(id) === path) void saveCover(path, lines)
   }
+  // A link inside the page.
+  guest.on('did-navigate-in-page', (_e, url, isMainFrame) => {
+    const path = openDocs.get(id)
+    if (!isMainFrame || !path || shown.get(id) !== path) return
+    const { hash } = new URL(url)
+    // Between the chapters of an e-book only the script in the page knows the way.
+    if (hash.startsWith('#muni-chapter-')) return followInPage(doc, guest, hash)
+    // The page has moved by now; the last poll was before that.
+    if (lastPosition) navigation.get(id)?.jump(path, lastPosition)
+  })
   guest.on('did-finish-load', () => {
     void cover()
     const position = guestRestores.get(id)
     guestRestores.delete(id)
     const start = async (): Promise<void> => {
-      if (position)
-        await run(
-          guest,
-          `document.scrollingElement?.scrollTo(${position.scrollLeft}, ${position.scrollTop})`
-        )
+      if (position) await scrollTo(guest, position)
       const path = openDocs.get(id)
       if (!path || !PAGE_EXT.test(path) || doc.isDestroyed()) return
       await guest.insertCSS(HIGHLIGHT_CSS)
       const headings = (await run(guest, `${pageScript}\nmuniPage.headings`)) as PageHeading[]
       if (openDocs.get(id) !== path || doc.isDestroyed()) return
       lastHeading = null
+      shown.set(id, path)
       doc.send('page:ready', { path, headings })
     }
     // Polling starts after the restore, so it never saves the page's first scroll of 0.
@@ -138,4 +192,5 @@ const GUEST_WORLD_ID = 1001
 
 export function forgetGuest(id: number): void {
   guestRestores.delete(id)
+  shown.delete(id)
 }
