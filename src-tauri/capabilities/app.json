@@ -1,6 +1,6 @@
 {
   "identifier": "app",
   "description": "Only Muni's own pages reach its commands, never an opened document.",
-  "webviews": ["bar-*", "doc-*"],
+  "webviews": ["bar-*", "doc-*", "out-*"],
   "permissions": ["allow-connect", "allow-ipc"]
 }

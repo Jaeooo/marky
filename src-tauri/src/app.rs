@@ -5,6 +5,8 @@
 use crate::{converted::Jobs, windows_frame::in_front, ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
 use serde_json::{json, Value};
 use std::{
+    cell::Cell,
+    rc::Rc,
     collections::{BTreeMap, HashMap, HashSet},
     path::PathBuf,
     sync::{mpsc, OnceLock},
@@ -29,6 +31,19 @@ pub fn work<T: Send + 'static>(
         let result = job();
         post(move |app| then(app, result))
     });
+}
+
+/// Two ends of a call, for one that answers itself or fails to start: the first to come counts.
+pub fn once<T, F: FnOnce(T)>(then: F) -> (impl FnOnce(T), impl FnOnce(T)) {
+    let one = Rc::new(Cell::new(Some(then)));
+    fn tell<T, F: FnOnce(T)>(of: Rc<Cell<Option<F>>>) -> impl FnOnce(T) {
+        move |value| {
+            if let Some(then) = of.take() {
+                then(value)
+            }
+        }
+    }
+    (tell(one.clone()), tell(one))
 }
 
 /// Later, on the thread that owns the state.
@@ -94,6 +109,8 @@ pub struct App {
     pub converted: HashMap<(String, std::time::SystemTime, u64), String>,
     pub texts: crate::folder::Texts,
     pub closed: Vec<String>,
+    /// What goes to paper or into a PDF, by the window it was asked for in.
+    pub outputs: HashMap<u32, crate::output::Output>,
     /// Windows whose old look lies over them until their pages have drawn the new theme.
     pub sweeps: HashMap<u32, crate::theme_sweep::Sweep>,
     /// Off screen, with dialogs written to a file: for tests.
@@ -187,6 +204,7 @@ pub fn run() {
                 converted: HashMap::new(),
                 texts: Default::default(),
                 closed: Vec::new(),
+                outputs: HashMap::new(),
                 sweeps: HashMap::new(),
                 test: std::env::var_os("MUNI_TEST").map(PathBuf::from),
                 next_id: 0,

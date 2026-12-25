@@ -85,6 +85,7 @@ impl App {
                 Some(d) => (d.win, format!("doc-{doc}")),
                 None => return,
             },
+            Sender::Output(_) => return,
         };
         let Some(sweep) = self.sweeps.get_mut(&win) else { return };
         if sweep.waiting.remove(&label) && sweep.waiting.is_empty() {

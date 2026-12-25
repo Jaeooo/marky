@@ -17,6 +17,7 @@ mod navigation;
 mod open_file;
 mod output;
 mod position;
+mod printer;
 mod settings;
 mod stores;
 mod tabs;

@@ -102,14 +102,17 @@ impl App {
         true
     }
 
-    /// What a test wants to be answered.
-    pub fn test_answer(&self) -> String {
+    /// What a test wants to be answered: the item of a menu, then the file to save.
+    fn test_answers(&self) -> String {
         let file = self.test.as_ref().map(|folder| folder.join("answer.txt"));
         let text = file.and_then(|file| std::fs::read_to_string(file).ok());
         text.unwrap_or_default().trim().to_owned()
     }
+    pub fn test_answer(&self) -> String {
+        self.test_answers().lines().next().unwrap_or_default().to_owned()
+    }
 
-    fn handle_of(&self, win: Option<u32>) -> Option<isize> {
+    pub fn handle_of(&self, win: Option<u32>) -> Option<isize> {
         Some(self.window(win?)?.hwnd().ok()?.0 as isize)
     }
 
@@ -216,6 +219,31 @@ impl App {
                 app.open_files(doc, paths.collect())
             },
         )
+    }
+
+    /// Where to save a file, with the name of `path` to begin with; none when the reader gave up.
+    pub fn save_dialog(
+        &mut self,
+        win: u32,
+        title: &str,
+        path: &Path,
+        then: impl FnOnce(&mut App, Option<String>) + Send + 'static,
+    ) {
+        if self.noted("save", &path.to_string_lossy()) {
+            let answer = self.test_answers().lines().last().map(str::to_owned);
+            return then(self, answer);
+        }
+        let (Some(window), Some(folder), Some(name)) = (self.window(win), path.parent(), path.file_name()) else {
+            return then(self, None);
+        };
+        let extension = path.extension().unwrap_or_default().to_string_lossy();
+        let dialog = FileDialog::new()
+            .set_parent(&window)
+            .set_title(title)
+            .set_directory(folder)
+            .set_file_name(name.to_string_lossy())
+            .add_filter(extension.to_uppercase(), &[&*extension]);
+        work(move || dialog.save_file().and_then(|path| path.to_str().map(str::to_owned)), then)
     }
 
     /// The folder for the sidebar; none when the reader picked none.

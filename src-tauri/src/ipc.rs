@@ -10,11 +10,13 @@ use tauri::{
     Webview,
 };
 
-/// Who sent a message: a document's page or a window's tab bar.
+/// Who sent a message: a document's page, a window's tab bar or an output.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Sender {
     Doc(u32),
     Bar(u32),
+    /// The page that lays a document out for paper.
+    Output(u32),
 }
 
 pub fn sender(label: &str) -> Option<Sender> {
@@ -23,6 +25,7 @@ pub fn sender(label: &str) -> Option<Sender> {
     match kind {
         "doc" => Some(Sender::Doc(id)),
         "bar" => Some(Sender::Bar(id)),
+        "out" => Some(Sender::Output(id)),
         _ => None,
     }
 }
@@ -97,8 +100,12 @@ pub struct Reply(Option<(String, u64)>);
 
 impl Reply {
     pub fn ok(self, app: &App, value: Value) {
+        self.ok_with(app, value, &[])
+    }
+    /// With file contents, which `bytes(0)` and so on stand for in the value.
+    pub fn ok_with(self, app: &App, value: Value, parts: &[Vec<u8>]) {
         if let Some((label, id)) = self.0 {
-            app.deliver(&label, json!({ "reply": id, "value": value }), &[])
+            app.deliver(&label, json!({ "reply": id, "value": value }), parts)
         }
     }
     /// `undefined`, which a page can tell from `null`.
@@ -267,6 +274,10 @@ impl App {
             (Sender::Doc(doc), "window:grow") => self.grow_window(doc),
             (Sender::Doc(_), "settings:request") => self.open_settings(),
             (Sender::Doc(doc), "tabs:close-self") => self.close_tab(doc),
+            (Sender::Doc(doc), "output:cancel") => self.cancel_output(doc),
+            (Sender::Output(id), "output:document") => self.output_document(id, reply),
+            (Sender::Output(id), "output:progress") => self.output_progress(id, arg(0), arg(1)),
+            (Sender::Output(id), "output:ready") => self.output_ready(id, arg(0).as_str()),
             (Sender::Bar(win), "tabs:ready") => self.sync_tabs(win),
             (Sender::Bar(win), "tabs:activate") => {
                 if let Some(doc) = self.tab_by_id(win, arg(0)) {

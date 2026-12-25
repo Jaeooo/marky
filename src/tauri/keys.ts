@@ -30,7 +30,27 @@ export function keyName(event: KeyboardEvent): string | undefined {
  * The menu gets the keys that a page did not use itself, as in Electron: this listens after all
  * of the page's own listeners but those on the window.
  */
+/**
+ * WebView2's own way to the app, the only one that takes files. Tauri listens to it too: a text
+ * of its form without its key is one that it leaves alone.
+ */
+interface Chrome {
+  webview: { postMessageWithAdditionalObjects(message: string, files: FileList): void }
+}
+const DROPPED = '{"cmd":"dropped","callback":0,"error":0,"payload":null,"__TAURI_INVOKE_KEY__":""}'
+
 export function reportInput(window: Window): void {
+  // Only the browser may tell the paths of dropped files, and it tells them to the app.
+  window.addEventListener('dragover', (event) => {
+    if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+  })
+  window.addEventListener('drop', (event) => {
+    const files = event.dataTransfer?.files
+    if (!files?.length) return
+    event.preventDefault()
+    const { chrome } = globalThis as unknown as { chrome: Chrome }
+    chrome.webview.postMessageWithAdditionalObjects(DROPPED, files)
+  })
   // With two documents side by side, the one with the keys is the active tab.
   window.addEventListener('focus', () => ipcRenderer.send('page:focused'))
   window.addEventListener('keydown', (event) => {

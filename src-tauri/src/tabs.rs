@@ -3,6 +3,7 @@
 
 use crate::{
     app::{post, App, Doc},
+    ipc::{sender, Sender},
     links,
     navigation::Navigation,
     open_file::navigation_json,
@@ -63,13 +64,12 @@ impl App {
     pub fn create_window(&mut self, file: Option<String>) -> u32 {
         let id = self.next_id();
         let (rect, maximized) = self.first_bounds(file.is_some());
-        let shift = if self.test.is_some() { -9000. } else { 0. };
         let window = WindowBuilder::new(&self.tauri, format!("win-{id}"))
             .title("Muni")
             .decorations(false)
             .theme(Some(self.window_theme()))
             .background_color(self.canvas())
-            .position(rect.x + shift, rect.y)
+            .position(rect.x, rect.y)
             .inner_size(rect.width, rect.height)
             .min_inner_size(480., 360.)
             .skip_taskbar(self.test.is_some())
@@ -89,6 +89,9 @@ impl App {
             }
             _ => {}
         });
+        if self.test.is_some() {
+            windows_frame::move_away(&window)
+        }
         let border = windows_frame::border_of(&window);
         crate::win_menu::listen(&window, id);
         let (width, _) = self.content_size(id);
@@ -138,12 +141,11 @@ impl App {
         }
     }
 
-    /// One of Muni's own pages in a window: its tab bar or a document.
-    fn add_page(&self, win: u32, label: String, flags: &[&str], at: (f64, f64, f64, f64)) {
-        let Some(window) = self.window(win) else { return };
+    /// One of Muni's own pages, or an opened one.
+    pub fn page_builder(&self, label: String, page: &str, flags: &[&str], dark: bool) -> WebviewBuilder<tauri::Wry> {
         let mut argv = vec![format!("--app-locale={}", self.language)];
         argv.push(format!("--file-origin={}", crate::files::ORIGIN));
-        if self.dark {
+        if dark {
             argv.push("--app-dark".into())
         }
         argv.extend(flags.iter().map(|flag| flag.to_string()));
@@ -151,7 +153,7 @@ impl App {
         let script = format!("window.__MUNI_ARGV__ = {}", json!(argv));
         let own = |url: &url::Url| url.host_str() == Some("tauri.localhost");
         let from = label.clone();
-        let page = WebviewBuilder::new(label, WebviewUrl::App("index.html".into()))
+        WebviewBuilder::new(label, WebviewUrl::App(page.into()))
             .use_https_scheme(true)
             .data_directory(self.user_data.join("webview"))
             .initialization_script(script)
@@ -164,15 +166,28 @@ impl App {
             .on_navigation(own)
             .on_web_resource_request(crate::files::serve_page)
             .on_new_window(move |url, _| {
-                if let Some(crate::ipc::Sender::Doc(doc)) = crate::ipc::sender(&from) {
+                if let Some(Sender::Doc(doc)) = sender(&from) {
                     post(move |app| app.open_link(doc, url.as_str()))
                 }
                 NewWindowResponse::Deny
-            });
+            })
+    }
+
+    /// The tab bar or a document in a window.
+    fn add_page(&self, win: u32, label: String, flags: &[&str], at: (f64, f64, f64, f64)) {
+        let Some(window) = self.window(win) else { return };
+        let page = self.page_builder(label, "index.html", flags, self.dark);
         let (x, y, width, height) = at;
         let made = window.add_child(page, LogicalPosition::new(x, y), LogicalSize::new(width, height));
         match made {
-            Ok(webview) => windows_frame::plain_page(&webview),
+            Ok(webview) => {
+                windows_frame::plain_page(&webview);
+                if let Some(Sender::Doc(doc)) = sender(webview.label()) {
+                    windows_frame::hear_dropped_files(&webview, move |paths| {
+                        post(move |app| app.open_files(doc, paths))
+                    })
+                }
+            }
             Err(error) => eprintln!("could not make a page: {error}"),
         }
     }
@@ -313,6 +328,7 @@ impl App {
     }
 
     fn forget_doc(&mut self, doc: u32) {
+        self.drop_output(doc);
         self.docs.remove(&doc);
         self.pages.remove(&format!("doc-{doc}"));
         self.drop_jobs(doc)

@@ -37,10 +37,6 @@ const PENDING = new Set(
   agent:status
   agent:stop
   document:open-anchor
-  output:cancel
-  output:document
-  output:progress
-  output:ready
 `
     .trim()
     .split(/\s+/)

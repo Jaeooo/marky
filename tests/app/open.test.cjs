@@ -45,6 +45,21 @@ test('a Markdown file given at the start opens with its picture, links and place
   }
 })
 
+test('files dropped on the window open', async () => {
+  const app = await start({ files: [files.markdown] })
+  try {
+    const doc = await app.doc(has('첫 제목'))
+    const data = { items: [], files: [files.code, files.cp949], dragOperationsMask: 1 }
+    for (const type of ['dragEnter', 'dragOver', 'drop'])
+      await doc.call('Input.dispatchDragEvent', { type, x: 400, y: 300, data })
+    await doc.until(has('print(x)'))
+    // The others get tabs of their own.
+    await (await app.bar()).until("document.querySelectorAll('[role=tab]').length === 2")
+  } finally {
+    await app.stop()
+  }
+})
+
 test('texts in other encodings, code, PDFs and pictures open', async () => {
   const app = await start()
   try {

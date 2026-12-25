@@ -160,6 +160,11 @@ pub fn border_of(window: &Window) -> (f64, f64) {
     }
 }
 
+/// Off the screen. A place given to a new window counts only when it is on one.
+pub fn move_away(window: &Window) {
+    let _ = window.set_position(tauri::PhysicalPosition::new(-20000, 0));
+}
+
 pub fn show_without_focus(window: &Window) {
     use windows::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_SHOWNOACTIVATE};
     if let Ok(hwnd) = window.hwnd() {
@@ -187,6 +192,58 @@ pub fn devtools(webview: &Webview, method: &'static str, args: Value) {
         let args = windows::core::HSTRING::from(args.to_string());
         if let Ok(core) = page.controller().CoreWebView2() {
             let _ = core.CallDevToolsProtocolMethod(&method, &args, None);
+        }
+    });
+}
+
+/// The same, and tells what came of it.
+pub fn devtools_answer(
+    webview: &Webview,
+    method: &str,
+    args: Value,
+    then: impl FnOnce(Option<Value>) + Send + 'static,
+) {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler as Handler;
+    use windows::core::HSTRING;
+    let (method, args) = (HSTRING::from(method), HSTRING::from(args.to_string()));
+    let _ = webview.with_webview(move |page| unsafe {
+        let (finished, failed) = crate::app::once(then);
+        let handler = Handler::create(Box::new(move |result, answer| {
+            finished(result.ok().and_then(|()| serde_json::from_str(&answer).ok()));
+            Ok(())
+        }));
+        let core = page.controller().CoreWebView2();
+        if core.and_then(|core| core.CallDevToolsProtocolMethod(&method, &args, &handler)).is_err() {
+            failed(None)
+        }
+    });
+}
+
+/// Tells the paths of files dropped on a page: src/tauri/keys.ts sends the files.
+pub fn hear_dropped_files(webview: &Webview, mut tell: impl FnMut(Vec<String>) + Send + 'static) {
+    use webview2_com::{take_pwstr, Microsoft::Web::WebView2::Win32::*, WebMessageReceivedEventHandler};
+    use windows::core::{Interface, PWSTR};
+    let _ = webview.with_webview(move |page| unsafe {
+        let hear = WebMessageReceivedEventHandler::create(Box::new(move |_, message| {
+            // The app's other messages come without files.
+            let Some(message) = message else { return Ok(()) };
+            let files = message.cast::<ICoreWebView2WebMessageReceivedEventArgs2>()?.AdditionalObjects();
+            let Ok(files) = files else { return Ok(()) };
+            let (mut count, mut paths) = (0, Vec::new());
+            files.Count(&mut count)?;
+            for index in 0..count {
+                let Ok(file) = files.GetValueAtIndex(index)?.cast::<ICoreWebView2File>() else { continue };
+                let mut path = PWSTR::null();
+                file.Path(&mut path)?;
+                paths.push(take_pwstr(path))
+            }
+            if !paths.is_empty() {
+                tell(paths)
+            }
+            Ok(())
+        }));
+        if let Ok(core) = page.controller().CoreWebView2() {
+            let _ = core.add_WebMessageReceived(&hear, &mut 0);
         }
     });
 }

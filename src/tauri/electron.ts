@@ -128,6 +128,6 @@ export const contextBridge = {
 }
 
 export const webUtils = {
-  // shortcut: dropped files have no path yet; the tabs' stage brings it.
+  // A page never learns a path here: the app takes the files themselves (keys.ts).
   getPathForFile: (_file: File): string => ''
 }
