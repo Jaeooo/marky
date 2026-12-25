@@ -39,6 +39,9 @@ impl Navigation {
     fn current(&mut self) -> Option<&mut Target> {
         self.entries.get_mut(self.index)
     }
+    pub fn loading(&self) -> bool {
+        self.busy
+    }
     pub fn is_current(&self, generation: u64) -> bool {
         self.generation == generation
     }

@@ -36,42 +36,20 @@ const PENDING = new Set(
   agent:open-chat
   agent:status
   agent:stop
-  agent:subject
-  bookmark:add-request
-  document:find
-  document:go-to-line
-  document:info-request
   document:open-anchor
-  document:select-all
-  document:zoom
   file:changed
   file:changed-pdf
   file:missing
-  focus:drawn
-  focus:end
-  focus:hold
-  focus:sidebar
-  focus:updated
   folder:changed
   folder:list
   folder:pick
   folder:search
   folder:search-update
   folder:watch
-  highlight:request
   output:cancel
   output:document
   output:progress
   output:ready
-  pdf:continuous
-  pdf:copy-region
-  pdf:rotate
-  pdf:spread
-  pdf:zoom-area
-  sections:fold-all
-  tabs:context
-  tabs:menu
-  theme:painted
 `
     .trim()
     .split(/\s+/)

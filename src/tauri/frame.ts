@@ -4,6 +4,7 @@ import type { ReadingPosition } from '../shared/reading-position'
 import type { PageCalls } from '../shared/page'
 import { PAGE_CALLS } from '../shared/page'
 import { emit, ipcRenderer, local } from './electron'
+import { reportInput } from './keys'
 import runForWindow from './page-side?for-window'
 import type { PageSide } from './page-side'
 
@@ -43,12 +44,27 @@ ipcRenderer.on('page:go', (_event, to: { path: string; position: ReadingPosition
   // Not loaded yet: it begins there.
   else restores.set(to.path, to.position)
 })
+ipcRenderer.on('page:follow', (_event, hash: string) => {
+  if (shown) goTo(shown.window, hash)
+})
+ipcRenderer.on('page:select-all', () => {
+  const { document } = shown?.window ?? {}
+  document?.getSelection()?.selectAllChildren(document.body ?? document.documentElement)
+})
 local.set('page:call', (call, value) => {
   if (!shown || !PAGE_CALLS.includes(call as keyof PageCalls)) return null
   if (call === 'goTo') leavePlace()
   const run = shown.page.calls[call as keyof PageCalls] as (value: unknown) => unknown
   return run(value ?? null) ?? null
 })
+
+/** To a place in the page, which its address names. */
+function goTo(window: Window, hash: string): void {
+  leavePlace()
+  if (hash.startsWith('#muni-chapter-')) sideOf(window)?.follow(hash)
+  // No new entry in the history of the app's own page.
+  else window.location.replace(hash || '#')
+}
 
 /** A click on a link: only one to a place in this page leads anywhere, as in Electron. */
 function followLink(event: MouseEvent, window: Window): void {
@@ -60,10 +76,7 @@ function followLink(event: MouseEvent, window: Window): void {
   const url = new URL(href, window.document.baseURI)
   const here = window.location
   if (url.pathname !== here.pathname || url.search !== here.search || !href.includes('#')) return
-  leavePlace()
-  if (url.hash.startsWith('#muni-chapter-')) sideOf(window)?.follow(url.hash)
-  // No new entry in the history of the app's own page.
-  else window.location.replace(url.hash || '#')
+  goTo(window, url.hash)
 }
 
 /** Wires a page up once it has loaded. Returns what undoes it. */
@@ -78,6 +91,7 @@ export function followPage(
   const follow = (event: MouseEvent): void => followLink(event, window)
   document.addEventListener('click', follow)
   document.addEventListener('auxclick', follow)
+  reportInput(window)
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.metaKey)
       emit('document:find-close')
@@ -86,7 +100,11 @@ export function followPage(
     event.preventDefault()
     const box = frame.getBoundingClientRect()
     const link = (event.target as Element | null)?.closest?.('a, area')
-    const href = link?.getAttribute('href') ?? ''
+    const to = link?.getAttribute('href') ?? link?.getAttribute('xlink:href')
+    // The file's own address, which the app knows it by.
+    const href = to
+      ? new URL(to, document.baseURI).href.replace(`${location.origin}/page/`, 'file://')
+      : ''
     const at = { x: box.x + event.clientX * zoom, y: box.y + event.clientY * zoom }
     const selectionText = window.getSelection()?.toString() ?? ''
     if (isPage) emit('page:context-menu', { ...at, selectionText, href })

@@ -170,6 +170,7 @@ impl App {
         let null = Value::Null;
         let arg = |index: usize| args.get(index).unwrap_or(&null);
         match (from, channel) {
+            (from, "theme:painted") => self.theme_painted(from),
             (_, "theme:get") => reply.ok(self, self.theme_state()),
             (_, "theme:toggle") => {
                 self.toggle_theme();
@@ -262,6 +263,7 @@ impl App {
                     }
                 }
             }
+            (Sender::Doc(doc), "page:focused") => self.pane_focused(doc),
             (Sender::Doc(doc), "window:grow") => self.grow_window(doc),
             (Sender::Doc(_), "settings:request") => self.open_settings(),
             (Sender::Doc(doc), "tabs:close-self") => self.close_tab(doc),
@@ -282,6 +284,8 @@ impl App {
             // Until every channel is here, a call that is not must fail where it is made.
             _ => {
                 let Some(reply) = self.handle_library(from, channel, args, reply) else { return };
+                let Some(reply) = self.handle_menus(from, channel, args, reply) else { return };
+                let Some(reply) = self.handle_focus(from, channel, args, reply) else { return };
                 if cfg!(debug_assertions) || self.test.is_some() {
                     eprintln!("not ported: {channel} from {from:?}");
                 }

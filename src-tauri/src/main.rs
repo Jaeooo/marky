@@ -4,17 +4,22 @@ mod app;
 mod converted;
 mod dialogs;
 mod files;
+mod focus_mode;
 mod i18n;
 mod ipc;
 mod library;
 mod links;
+mod menu;
 mod navigation;
 mod open_file;
+mod output;
 mod position;
 mod settings;
 mod stores;
 mod tabs;
 mod text;
+mod theme_sweep;
+mod win_menu;
 mod windows_frame;
 
 fn main() {

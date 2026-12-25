@@ -148,9 +148,19 @@ impl App {
         let before = self.theme_state();
         self.dark = dark(&self.settings);
         let state = self.theme_state();
-        // shortcut: no sweep over the window yet; it comes with the tabs' stage.
+        if before == state {
+            return;
+        }
+        let flip = before["dark"] != state["dark"];
+        if flip {
+            // The tab bar and the documents are pages that draw at their own times, so one
+            // picture of the old look covers them until all have drawn the new one.
+            for win in self.wins.keys().copied().collect::<Vec<_>>() {
+                self.cover_for_theme(win)
+            }
+        }
         self.broadcast("theme:updated", json!([state]));
-        if before["dark"] != state["dark"] {
+        if flip {
             for win in self.wins.keys() {
                 self.theme_window(*win)
             }
@@ -158,7 +168,10 @@ impl App {
     }
 
     pub fn toggle_theme(&mut self) {
-        let theme = if self.dark { "light" } else { "dark" };
+        self.set_theme(if self.dark { "light" } else { "dark" })
+    }
+
+    pub fn set_theme(&mut self, theme: &str) {
         if let Err(detail) = self.update_settings(&json!({ "theme": theme })) {
             let text = i18n::t(self.language, "dialog.unexpected", &[("detail", &detail)]);
             self.error_box(&self.t("settings.saveFailed"), &text)

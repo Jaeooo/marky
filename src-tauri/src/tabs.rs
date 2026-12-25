@@ -16,20 +16,41 @@ use tauri::{
 };
 
 /// Tab bar height (TabBar.tsx h-10); the documents start below it.
-const TAB_BAR_HEIGHT: f64 = 40.;
+pub const TAB_BAR_HEIGHT: f64 = 40.;
+
+/// How a window's documents lie to its tab bar in focus mode (focus_mode.rs):
+/// - tall: below it, but as tall as the window already, so they can draw that size first;
+/// - over: from the window's top;
+/// - under: the same, with the tab bar above them.
+///
+/// A moved page shows its last frame at the new place until it has drawn another, so a move
+/// and a new size must not come together where that frame would not fit.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Cover {
+    Tall,
+    Over,
+    Under,
+}
 
 pub struct Win {
     pub tabs: Vec<u32>,
     pub active: u32,
     /// Two tabs shown side by side whenever either is active: left, right.
     pub pair: Option<(u32, u32)>,
+    /// How the documents lie to the tab bar in focus mode.
+    pub cover: Option<Cover>,
+    pub focus: Option<crate::focus_mode::Focus>,
+    /// Counts the changes of focus mode, so an overtaken one stops.
+    pub turn: u64,
+    /// How much larger the window is than what is in it, in pixels, while not maximized.
+    pub border: (f64, f64),
     /// Still at the home screen's compact size, waiting for its first file.
     pub home_sized: bool,
 }
 
 impl Win {
     /// The tabs on screen: the active one, or the pair it belongs to.
-    fn shown(&self) -> Vec<u32> {
+    pub fn shown(&self) -> Vec<u32> {
         match self.pair {
             Some((left, right)) if left == self.active || right == self.active => vec![left, right],
             _ => vec![self.active],
@@ -60,7 +81,6 @@ impl App {
                 app.layout_tabs(id);
                 app.sync_tabs(id)
             }),
-            WindowEvent::Focused(true) => post(move |app| app.window_focused(id)),
             WindowEvent::ThemeChanged(_) => post(|app| app.apply_theme()),
             WindowEvent::CloseRequested { api, .. } => {
                 // Saving its place asks the window, which must not wait for that here.
@@ -69,10 +89,14 @@ impl App {
             }
             _ => {}
         });
+        let border = windows_frame::border_of(&window);
+        crate::win_menu::listen(&window, id);
         let (width, _) = self.content_size(id);
         self.add_page(id, format!("bar-{id}"), &["--tab-bar"], (0., 0., width, TAB_BAR_HEIGHT));
         let home_sized = file.is_none();
-        self.wins.insert(id, Win { tabs: Vec::new(), active: 0, pair: None, home_sized });
+        self.wins.insert(id, Win {
+            tabs: Vec::new(), active: 0, pair: None, cover: None, focus: None, turn: 0, border, home_sized,
+        });
         let doc = self.add_tab(id, file, false);
         if maximized && self.test.is_none() {
             let _ = window.maximize();
@@ -89,8 +113,8 @@ impl App {
     pub fn close_window(&mut self, win: u32) {
         let Some(window) = self.window(win) else { return };
         // A window that never left the home screen would teach "remember" the home size.
-        if self.wins.get(&win).is_some_and(|w| !w.home_sized) {
-            self.save_window(&window)
+        if let Some(w) = self.wins.get(&win).filter(|w| !w.home_sized) {
+            self.save_window(&window, w.border)
         }
         for doc in self.wins.remove(&win).map(|w| w.tabs).unwrap_or_default() {
             self.forget_doc(doc)
@@ -160,6 +184,7 @@ impl App {
             nav: Navigation::default(),
             path: None,
             locked: false,
+            page: None,
             pending: file,
             ready: false,
             pending_settings: settings_tab,
@@ -219,22 +244,37 @@ impl App {
         }
         self.layout_tabs(win);
         self.focus_doc(doc);
-        self.sync_tabs(win)
+        self.sync_tabs(win);
+        self.check_focus_mode()
     }
 
     /// Give a document the keys, if its window has them.
     pub fn focus_doc(&self, doc: u32) {
         let Some(d) = self.docs.get(&doc) else { return };
-        let focused = self.window(d.win).is_some_and(|w| w.is_focused().unwrap_or(false));
+        let focused = self.window(d.win).is_some_and(|w| windows_frame::in_front(&w));
         if let (true, Some(page)) = (focused, self.webview(doc)) {
             let _ = page.set_focus();
         }
     }
 
-    /// Windows hands the keys to the window itself on Alt+Tab; the open tab gets them.
-    fn window_focused(&mut self, win: u32) {
+    /// Windows hands the keys to the window itself on Alt+Tab; the open tab gets them. A click
+    /// in a document gives them to that document by itself.
+    pub fn window_focused(&mut self, win: u32, clicked: bool) {
+        if clicked && self.mouse_in(win).is_some_and(|(_, y)| y >= TAB_BAR_HEIGHT) {
+            return;
+        }
         if let Some(w) = self.wins.get(&win) {
             self.focus_doc(w.active)
+        }
+    }
+
+    /// A pane beside the active one took the keys, by a click in it: it is the active tab now.
+    pub fn pane_focused(&mut self, doc: u32) {
+        let Some(win) = self.docs.get(&doc).map(|d| d.win) else { return };
+        let Some(w) = self.wins.get_mut(&win) else { return };
+        if w.active != doc && w.shown().contains(&doc) {
+            w.active = doc;
+            self.sync_tabs(win)
         }
     }
 
@@ -326,7 +366,8 @@ impl App {
             d.path = None
         }
         self.navigation_changed(doc);
-        self.send(doc, "file:closed", json!([]))
+        self.send(doc, "file:closed", json!([]));
+        self.check_focus_mode()
     }
 
     pub fn tab_by_id(&self, win: u32, id: &Value) -> Option<u32> {
@@ -334,7 +375,7 @@ impl App {
         self.wins.get(&win)?.tabs.iter().copied().find(|tab| *tab == id)
     }
 
-    fn content_size(&self, win: u32) -> (f64, f64) {
+    pub fn content_size(&self, win: u32) -> (f64, f64) {
         let size = self.window(win).and_then(|window| {
             let size = window.inner_size().ok()?;
             Some(size.to_logical::<f64>(window.scale_factor().ok()?))
@@ -350,7 +391,10 @@ impl App {
             Some((_, right)) if right == doc => (half, width - half),
             _ => (0., width),
         };
-        (x, TAB_BAR_HEIGHT, width, (height - TAB_BAR_HEIGHT).max(0.))
+        let cover = self.wins.get(&win).and_then(|w| w.cover);
+        let top = if matches!(cover, Some(Cover::Over | Cover::Under)) { 0. } else { TAB_BAR_HEIGHT };
+        let less = if cover.is_some() { 0. } else { TAB_BAR_HEIGHT };
+        (x, top, width, (height - less).max(0.))
     }
 
     pub fn layout_tabs(&self, win: u32) {
@@ -370,10 +414,17 @@ impl App {
         };
         place(format!("bar-{win}"), (0., 0., width, TAB_BAR_HEIGHT));
         let shown = w.shown();
+        // Where they overlap: the tab bar, or the documents, on top.
+        if w.cover == Some(Cover::Under) {
+            windows_frame::raise(tauri::Manager::get_webview(&self.tauri, &format!("bar-{win}")))
+        }
         for doc in &shown {
             place(format!("doc-{doc}"), self.bounds_of(win, *doc));
             if let Some(page) = self.webview(*doc) {
                 let _ = page.show();
+                if w.cover == Some(Cover::Over) {
+                    windows_frame::raise(Some(page))
+                }
             }
         }
         for doc in w.tabs.iter().filter(|doc| !shown.contains(doc)) {
@@ -390,7 +441,11 @@ impl App {
 
     /// What the tab bar lines up with: the open document's card, or with two side by side
     /// from the left one's to the right one's.
-    fn bar_edges(&self, win: &Win) -> Value {
+    pub fn bar_edges(&self, win: &Win) -> Value {
+        // The bars lie over the document, so there are no panels to line up with.
+        if win.focus.as_ref().is_some_and(|focus| focus.show == crate::focus_mode::Show::Bars) {
+            return json!({ "left": 0, "right": 0 });
+        }
         let shown = win.shown();
         let edges = |doc: Option<&u32>| {
             doc.and_then(|doc| self.docs.get(doc)).map_or((0., 0.), |d| d.edges)
@@ -468,7 +523,8 @@ impl App {
             d.view = Some(state.clone());
             let win = d.win;
             self.sync_bookmark(doc);
-            self.sync_tabs(win)
+            self.sync_tabs(win);
+            self.check_focus_mode()
         }
     }
 
@@ -486,6 +542,7 @@ impl App {
         if let Some(path) = pending {
             self.open_in(doc, &path)
         }
+        self.send_focus_mode(doc);
         self.navigation_changed(doc);
         if let Some(dedicated) = settings {
             self.send(doc, "settings:open", json!([dedicated]))
@@ -497,6 +554,7 @@ impl App {
         let Some(win) = self.focused_window().or_else(|| self.wins.keys().next().copied()) else {
             return;
         };
+        self.end_focus_mode(win);
         let open = self.wins[&win].tabs.iter().copied().find(|tab| self.settings_open(*tab));
         match open {
             Some(tab) => self.activate_tab(tab),
@@ -578,6 +636,15 @@ impl App {
         self.pair_tabs(doc, copy)
     }
 
+    /// What Windows itself does with a selection, for the mouse: the keys go to the page.
+    pub fn edit(&self, doc: u32, command: &str) {
+        self.focus_doc(doc);
+        if let Some(page) = self.webview(doc) {
+            let event = json!({ "type": "keyDown", "key": "", "commands": [command] });
+            windows_frame::devtools(&page, "Input.dispatchKeyEvent", event)
+        }
+    }
+
     /// The document a tab shows, or will once it is opened.
     pub fn doc_path(&self, doc: u32) -> Option<String> {
         let d = self.docs.get(&doc)?;
@@ -604,6 +671,39 @@ impl App {
             },
         };
         self.bring_forward(self.docs[&doc].win)
+    }
+
+    /// Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, wrapping around.
+    pub fn switch_tab(&mut self, win: u32, step: i64) {
+        let Some(w) = self.wins.get(&win).filter(|w| w.tabs.len() > 1) else { return };
+        let at = w.tabs.iter().position(|tab| *tab == w.active).unwrap_or(0) as i64;
+        self.activate_tab(w.tabs[(at + step).rem_euclid(w.tabs.len() as i64) as usize])
+    }
+
+    /// Ctrl+1 to 8 pick that tab; Ctrl+9 the last, as in browsers.
+    pub fn go_to_tab(&mut self, win: u32, index: usize) {
+        let Some(w) = self.wins.get(&win) else { return };
+        let tab = if index == 8 { w.tabs.last() } else { w.tabs.get(index) };
+        if let Some(tab) = tab.copied() {
+            self.activate_tab(tab)
+        }
+    }
+
+    pub fn reopen_closed(&mut self, doc: u32) {
+        let Some(path) = self.closed.pop() else { return };
+        let Some(d) = self.docs.get(&doc) else { return };
+        // An empty tab takes it; otherwise it gets one of its own.
+        if d.path.is_none() && d.ready {
+            self.open_in(doc, &path)
+        } else {
+            self.add_tab(d.win, Some(path), false);
+        }
+    }
+
+    pub fn toggle_fullscreen(&self, win: u32) {
+        if let Some(window) = self.window(win) {
+            let _ = window.set_fullscreen(!window.is_fullscreen().unwrap_or(false));
+        }
     }
 
     pub fn bring_forward(&self, win: u32) {

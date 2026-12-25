@@ -102,6 +102,13 @@ impl App {
         true
     }
 
+    /// What a test wants to be answered.
+    pub fn test_answer(&self) -> String {
+        let file = self.test.as_ref().map(|folder| folder.join("answer.txt"));
+        let text = file.and_then(|file| std::fs::read_to_string(file).ok());
+        text.unwrap_or_default().trim().to_owned()
+    }
+
     fn handle_of(&self, win: Option<u32>) -> Option<isize> {
         Some(self.window(win?)?.hwnd().ok()?.0 as isize)
     }
@@ -126,9 +133,8 @@ impl App {
         then: impl FnOnce(&mut App, usize) + Send + 'static,
     ) {
         if self.noted("ask", &format!("{message} {detail} [{}]", buttons.join("|"))) {
-            let file = self.test.as_ref().map(|folder| folder.join("answer.txt"));
-            let answer = file.and_then(|file| std::fs::read_to_string(file).ok());
-            return then(self, answer.and_then(|text| text.trim().parse().ok()).unwrap_or(0));
+            let answer = self.test_answer().parse().unwrap_or(0);
+            return then(self, answer);
         }
         let owner = self.handle_of(win);
         let (message, detail, buttons) = (message.to_owned(), detail.to_owned(), buttons.to_vec());
@@ -153,6 +159,18 @@ impl App {
         let shown = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{path}\"")).spawn();
         if let Err(error) = shown {
             eprintln!("could not show a file in its folder: {error}")
+        }
+    }
+
+    pub fn copy_text(&self, text: &str) {
+        if !self.noted("copy", text) {
+            let _ = arboard::Clipboard::new().and_then(|mut board| board.set_text(text));
+        }
+    }
+
+    pub fn copy_html(&self, html: &str, text: &str) {
+        if !self.noted("copy", text) {
+            let _ = arboard::Clipboard::new().and_then(|mut board| board.set_html(html, Some(text)));
         }
     }
 
@@ -206,8 +224,8 @@ impl App {
             return then(self, None);
         };
         if self.noted("open", "folder") {
-            let file = self.test.as_ref().map(|folder| folder.join("answer.txt"));
-            return then(self, file.and_then(|file| std::fs::read_to_string(file).ok()));
+            let answer = Some(self.test_answer()).filter(|path| !path.is_empty());
+            return then(self, answer);
         }
         let dialog = FileDialog::new().set_parent(&window);
         let text = |path: &Path| path.to_str().map(links::resolve);

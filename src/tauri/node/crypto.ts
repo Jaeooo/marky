@@ -18,8 +18,10 @@ function hashOf(name: string): (typeof HASHES)[keyof typeof HASHES] {
   if (!found) throw new Error(`Unknown digest ${name}`)
   return found
 }
-type Data = string | Uint8Array
-const bytes = (data: Data): Uint8Array => (typeof data === 'string' ? Buffer.from(data) : data)
+/** In a browser the `cfb` library gives lists of numbers for bytes. */
+type Data = string | Uint8Array | number[]
+const bytes = (data: Data): Uint8Array =>
+  data instanceof Uint8Array ? data : Buffer.from(data as string)
 
 interface Hash {
   update(data: Data): Hash

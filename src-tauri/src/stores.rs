@@ -249,8 +249,9 @@ impl Bookmarks {
 
 const PER_FILE_LIMIT: usize = 500;
 
+pub const HIGHLIGHT_COLORS: [&str; 4] = ["yellow", "green", "blue", "pink"];
 pub fn is_highlight_color(value: &Value) -> bool {
-    value.as_str().is_some_and(|color| ["yellow", "green", "blue", "pink"].contains(&color))
+    value.as_str().is_some_and(|color| HIGHLIGHT_COLORS.contains(&color))
 }
 
 /// What a page may ask to be highlighted, without anything else it sent.

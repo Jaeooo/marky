@@ -89,13 +89,13 @@ impl App {
     }
 
     /// Remember the last window's size and place for the next one.
-    pub fn save_window(&self, window: &Window) {
+    pub fn save_window(&self, window: &Window, border: (f64, f64)) {
         let (Some(rect), Ok(scale)) = (normal_bounds(window), window.scale_factor()) else { return };
         let maximized = window.is_maximized().unwrap_or(false);
         let state = json!({
             "x": number((rect.x / scale).round()), "y": number((rect.y / scale).round()),
-            "width": number((rect.width / scale).round()),
-            "height": number((rect.height / scale).round()), "maximized": maximized
+            "width": number(((rect.width - border.0) / scale).round()),
+            "height": number(((rect.height - border.1) / scale).round()), "maximized": maximized
         });
         // Without it, the next window falls back to the size setting.
         let _ = write_file(&self.user_data.join("window-state.json"), &state.to_string());
@@ -142,11 +142,53 @@ fn normal_bounds(window: &Window) -> Option<Rect> {
     Some(Rect { x: r.left as f64, y: r.top as f64, width, height })
 }
 
+/// Whether the window is the one in use. Its pages have windows of their own, so the window
+/// itself often has no keys while they do.
+pub fn in_front(window: &Window) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    window.hwnd().is_ok_and(|own| own == unsafe { GetForegroundWindow() })
+}
+
+/// A window is made by the size of what is in it, but Windows tells where its edges are.
+pub fn border_of(window: &Window) -> (f64, f64) {
+    match (window.outer_size(), window.inner_size()) {
+        (Ok(outer), Ok(inner)) => (
+            outer.width as f64 - inner.width as f64,
+            outer.height as f64 - inner.height as f64,
+        ),
+        _ => (0., 0.),
+    }
+}
+
 pub fn show_without_focus(window: &Window) {
     use windows::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_SHOWNOACTIVATE};
     if let Ok(hwnd) = window.hwnd() {
         let _ = unsafe { ShowWindowAsync(hwnd, SW_SHOWNOACTIVATE) };
     }
+}
+
+/// Puts a page above the others of its window.
+pub fn raise(webview: Option<Webview>) {
+    use windows::Win32::UI::WindowsAndMessaging::*;
+    let Some(webview) = webview else { return };
+    let _ = webview.with_webview(|page| unsafe {
+        let mut own = Default::default();
+        if page.controller().ParentWindow(&mut own).is_ok() {
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            let _ = SetWindowPos(own, Some(HWND_TOP), 0, 0, 0, 0, flags);
+        }
+    });
+}
+
+/// Has the browser do something to a page that has no function of its own.
+pub fn devtools(webview: &Webview, method: &'static str, args: Value) {
+    let _ = webview.with_webview(move |page| unsafe {
+        let method = windows::core::HSTRING::from(method);
+        let args = windows::core::HSTRING::from(args.to_string());
+        if let Ok(core) = page.controller().CoreWebView2() {
+            let _ = core.CallDevToolsProtocolMethod(&method, &args, None);
+        }
+    });
 }
 
 /// Leaves out what a browser adds to a page: its own menu, the address in the corner, and

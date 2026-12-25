@@ -206,7 +206,12 @@ impl App {
         let at = position.as_ref().map(Position::json);
         if let Some(d) = self.docs.get_mut(&doc) {
             d.path = Some(path.clone());
-            d.locked = matches!(loaded, Loaded::Locked { .. })
+            d.locked = matches!(loaded, Loaded::Locked { .. });
+            d.page = match &loaded {
+                Loaded::Page => Some(links::file_url(path)),
+                Loaded::Converted(page) => Some(links::file_url(page)),
+                _ => None,
+            }
         }
         match loaded {
             Loaded::Text(content) => {

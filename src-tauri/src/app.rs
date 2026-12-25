@@ -2,7 +2,7 @@
 //! change happens in order on a single thread; slow work runs elsewhere and posts its result
 //! back. That thread may wait for the window thread, but the window thread never for it.
 
-use crate::{converted::Jobs, ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
+use crate::{converted::Jobs, windows_frame::in_front, ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -31,12 +31,19 @@ pub fn work<T: Send + 'static>(
     });
 }
 
+/// Later, on the thread that owns the state.
+pub fn after(ms: u64, task: impl FnOnce(&mut App) + Send + 'static) {
+    work(move || thread::sleep(std::time::Duration::from_millis(ms)), |app, ()| task(app))
+}
+
 /// A document renderer and what the app knows about it.
 pub struct Doc {
     pub win: u32,
     pub nav: Navigation,
     /// The open file.
     pub path: Option<String>,
+    /// The address of the page in its frame, for a document shown as one.
+    pub page: Option<String>,
     /// It waits for its password, so nothing of it shows.
     pub locked: bool,
     /// A file waiting for the page to listen.
@@ -83,6 +90,8 @@ pub struct App {
     /// Pages made of files, by the version they were made from.
     pub converted: HashMap<(String, std::time::SystemTime, u64), String>,
     pub closed: Vec<String>,
+    /// Windows whose old look lies over them until their pages have drawn the new theme.
+    pub sweeps: HashMap<u32, crate::theme_sweep::Sweep>,
     /// Off screen, with dialogs written to a file: for tests.
     pub test: Option<PathBuf>,
     next_id: u32,
@@ -115,10 +124,17 @@ impl App {
         self.wins
             .keys()
             .copied()
-            .find(|&id| self.window(id).is_some_and(|w| w.is_focused().unwrap_or(false)))
+            .find(|&id| self.window(id).is_some_and(|w| in_front(&w)))
+            // Off screen, no window has the keys.
+            .or_else(|| self.wins.keys().next().copied().filter(|_| self.test.is_some()))
     }
     pub fn focused_doc(&self) -> Option<u32> {
         Some(self.wins.get(&self.focused_window()?)?.active)
+    }
+    pub fn quit(&mut self) {
+        for win in self.wins.keys().copied().collect::<Vec<_>>() {
+            self.close_window(win)
+        }
     }
     pub fn theme_state(&self) -> Value {
         json!({ "dark": self.dark, "mode": self.settings["theme"],
@@ -166,6 +182,7 @@ pub fn run() {
                 jobs: Jobs::default(),
                 converted: HashMap::new(),
                 closed: Vec::new(),
+                sweeps: HashMap::new(),
                 test: std::env::var_os("MUNI_TEST").map(PathBuf::from),
                 next_id: 0,
             };

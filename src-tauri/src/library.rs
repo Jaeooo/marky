@@ -43,15 +43,13 @@ impl App {
             "recent:list" => reply.ok(self, self.list_recent()),
             "recent:remove" => {
                 if let Some(path) = arg(0).as_str() {
-                    self.recent.remove(path);
-                    self.recent_changed()
+                    self.remove_recent(path)
                 }
                 reply.done(self)
             }
             "recent:set-pinned" => {
                 if let (Some(path), Some(pinned)) = (arg(0).as_str(), arg(1).as_bool()) {
-                    self.recent.set_pinned(path, pinned);
-                    self.recent_changed()
+                    self.pin_recent(path, pinned)
                 }
                 reply.done(self)
             }
@@ -200,6 +198,14 @@ impl App {
         self.broadcast("recent:updated", json!([self.list_recent()]))
     }
 
+    pub fn remove_recent(&mut self, path: &str) {
+        self.recent.remove(path);
+        self.recent_changed()
+    }
+    pub fn pin_recent(&mut self, path: &str, pinned: bool) {
+        self.recent.set_pinned(path, pinned);
+        self.recent_changed()
+    }
     pub fn add_recent(&mut self, path: &str) {
         self.recent.add(path);
         if self.test.is_none() {

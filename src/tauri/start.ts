@@ -2,7 +2,10 @@
 // in windows and processes of its own, and here only a page can do.
 import { ipcRenderer } from './electron'
 import './frame'
+import { reportInput } from './keys'
 import type { Job } from '../main/convert-worker'
+
+reportInput(window)
 
 ipcRenderer.on(
   'convert:run',
