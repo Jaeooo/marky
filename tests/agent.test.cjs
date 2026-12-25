@@ -16,12 +16,12 @@ const stubs = {
 }
 
 test('HTML text keeps the words and line breaks, drops tags, scripts and styles', () => {
-  const { htmlText } = loadTs(resolve('src/main/document-text.ts'), stubs)
+  const { htmlText } = loadTs(resolve('src/main/html-text.ts'))
   assert.equal(
     htmlText(
-      '<head><title>x</title></head><style>p{}</style><h1>제목</h1><p>첫 <b>문단</b></p><script>alert(1)</script><p>둘</p>'
+      '<head><title>x</title></head><style>p{}</style><h1>제목</h1><p>첫 <b>문단</b></p><script>alert(1)</script><p>둘 &amp; &#49;<!-- <p>no</p> --></p><table><tr><td>가</td><td>나</td></tr></table>'
     ),
-    '제목\n 첫 문단 \n 둘'
+    '제목\n\n첫 문단\n\n둘 & 1\n\n가 나'
   )
 })
 

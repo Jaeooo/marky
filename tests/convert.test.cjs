@@ -6,7 +6,9 @@ const { test } = require('node:test')
 const JSZip = require('jszip')
 const loadTs = require('./helpers/load-ts.cjs')
 // The test loader compiles to CommonJS without interop, so the default import is given here.
-const { convertToHtml } = loadTs(resolve('src/main/convert.ts'), { jszip: { default: JSZip } })
+const { convertToHtml, convertToText } = loadTs(resolve('src/main/convert.ts'), {
+  jszip: { default: JSZip }
+})
 
 function workspace(t) {
   const dir = mkdtempSync(join(tmpdir(), 'muni-convert-test-'))
@@ -37,6 +39,7 @@ test('an EPUB becomes one page of its chapters, and entries that climb out of th
   const html = readFileSync(page, 'utf8')
   assert.ok(html.indexOf('First chapter') < html.indexOf('Second chapter'))
   assert.ok(page.startsWith(join(dir, 'marky-preview')))
+  assert.equal(await convertToText(book), 'First chapter\n\nSecond chapter')
   // Nothing landed above the book's own folder.
   const bookDir = dirname(dirname(page))
   assert.equal(existsSync(join(bookDir, '..', 'escaped.txt')), false)

@@ -1,5 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { dirname, join, posix } from 'path'
+import type JSZip from 'jszip'
+import { htmlText } from './html-text'
 
 /** Office and e-book files, converted to a static HTML page for the sandboxed HTML viewer. */
 export const CONVERT_EXTENSIONS = ['docx', 'xlsx', 'xls', 'xlsm', 'ods', 'csv', 'tsv', 'epub']
@@ -43,8 +45,14 @@ async function sheets(path: string): Promise<string> {
   return page(path, body, '', true)
 }
 
-/** Writes the book's files next to one page holding every spine chapter in order. */
-async function epub(path: string, dir: string): Promise<{ target: string; html: string }> {
+interface Book {
+  zip: JSZip
+  /** The files of the chapters, in reading order. */
+  spine: string[]
+  text: (name: string) => Promise<string>
+}
+
+async function openBook(path: string): Promise<Book> {
   const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(await readFile(path))
   const text = (name: string): Promise<string> =>
@@ -62,6 +70,14 @@ async function epub(path: string, dir: string): Promise<{ target: string; html: 
     .map((m) => items.get(m[1]))
     .filter((p): p is string => Boolean(p))
   if (!spine.length) throw new Error('Empty EPUB')
+  return { zip, spine, text }
+}
+
+const bodyOf = (xhtml: string): string => /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(xhtml)?.[1] ?? ''
+
+/** Writes the book's files next to one page holding every spine chapter in order. */
+async function epub(path: string, dir: string): Promise<{ target: string; html: string }> {
+  const { zip, spine, text } = await openBook(path)
 
   // Extract everything (images, fonts, CSS) so relative links resolve on disk.
   await Promise.all(
@@ -85,8 +101,7 @@ async function epub(path: string, dir: string): Promise<{ target: string; html: 
     spine.map(async (name, index) => {
       const xhtml = await text(name)
       if (index === 0) head = (xhtml.match(/<link\b[^>]*stylesheet[^>]*>/gi) ?? []).join('')
-      const body = /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(xhtml)?.[1] ?? ''
-      return `<section class="chapter">${body}</section>`
+      return `<section class="chapter">${bodyOf(xhtml)}</section>`
     })
   )
   return {
@@ -108,6 +123,15 @@ export async function convertToHtml(path: string, tempDir: string): Promise<stri
   else html = await sheets(path)
   await writeFile(target, html)
   return target
+}
+
+/** The file's text alone: nothing is written to disk. */
+export async function convertToText(path: string): Promise<string> {
+  if (/\.docx$/i.test(path)) return htmlText(await docx(path))
+  if (!/\.epub$/i.test(path)) return htmlText(await sheets(path))
+  const { spine, text } = await openBook(path)
+  const chapters = await Promise.all(spine.map(text))
+  return chapters.map((xhtml) => htmlText(bodyOf(xhtml))).join('\n\n')
 }
 
 /** Removes every converted page; called on quit. */

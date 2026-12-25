@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { resolve } = require('node:path')
 const { test } = require('node:test')
 const loadTs = require('./helpers/load-ts.cjs')
-const { shownFolders, withEntries, shortDates } = loadTs(
+const { addMatch, shownFolders, withEntries, shortDates } = loadTs(
   resolve('src/renderer/src/folder/folder-list.ts')
 )
 
@@ -46,4 +46,12 @@ test('dates are as short as they can be', () => {
   assert.equal(at('ko', 2026, 11, 3, 9, 5), '12. 3.')
   assert.equal(at('ko', 2025, 11, 3, 9, 5), '25. 12. 3.')
   assert.equal(at('en', 2026, 11, 3, 9, 5), '12/3')
+})
+
+test('a match in a document replaces the one its name gave, or joins the end', () => {
+  const named = { path: 'a.pdf', name: 'a.pdf', line: 0, snippet: '' }
+  const inText = { ...named, page: 3, snippet: 'text' }
+  const other = { ...named, path: 'b.pdf' }
+  assert.deepEqual([...addMatch([named, other], inText)], [inText, other])
+  assert.deepEqual([...addMatch([other], inText)], [other, inText])
 })

@@ -1,9 +1,10 @@
 import { readFile } from 'fs/promises'
 import { app } from 'electron'
 import { convertedPage } from './convert-cache'
-import { inReadingOrder } from '../shared/reading-order'
 import { CONVERT_EXT, MEDIA_EXT } from './document-links'
 import { PDF_EXT } from './docs'
+import { pdfPages } from './document-pages'
+import { htmlText } from './html-text'
 import { pdfPasswords } from './pdf-file'
 import { readText } from './text-file'
 
@@ -12,38 +13,9 @@ export const DOCUMENT_TEXT_LIMIT = 300_000
 
 const HTML = /\.(html?|xhtml)$/i
 
-/** Visible text of an HTML page: tags, scripts and styles removed, entities left as written. */
-export function htmlText(html: string): string {
-  return html
-    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<(br|\/p|\/div|\/h\d|\/li|\/tr)\b[^>]*>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n\s*\n+/g, '\n\n')
-    .trim()
-}
-
 async function pdfText(path: string): Promise<string> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
-  const data = new Uint8Array(await readFile(path))
-  const doc = await pdfjs.getDocument({
-    data,
-    password: pdfPasswords.get(path),
-    isEvalSupported: false
-  }).promise
-  try {
-    let out = ''
-    for (let i = 1; i <= doc.numPages && out.length < DOCUMENT_TEXT_LIMIT; i++) {
-      const content = await (await doc.getPage(i)).getTextContent()
-      const line = inReadingOrder(content.items).map((item) =>
-        'str' in item ? item.str + (item.hasEOL ? '\n' : '') : ''
-      )
-      out += `\n[Page ${i}]\n${line.join('')}`
-    }
-    return out
-  } finally {
-    await doc.destroy()
-  }
+  const pages = await pdfPages(path, pdfPasswords.get(path), DOCUMENT_TEXT_LIMIT)
+  return pages.map((text, index) => `\n[Page ${index + 1}]\n${text}`).join('')
 }
 
 /**

@@ -3,11 +3,13 @@ import type { WebContents } from 'electron'
 import { join, resolve } from 'path'
 import type { Bookmark } from '../shared/bookmark'
 import { normalizeCover, type Cover } from '../shared/cover'
+import type { FolderSearch, FolderSearchUpdate } from '../shared/folder'
 import { isHighlightColor, normalizeNewHighlight, type Highlight } from '../shared/highlight'
 import { normalizeReadingPosition, type ReadingPosition } from '../shared/reading-position'
 import type { RecentEntry } from '../shared/recent-files'
 import { Bookmarks } from './bookmarks'
 import { Covers } from './covers'
+import { readPages } from './document-reader'
 import {
   broadcast,
   docWindows,
@@ -20,7 +22,7 @@ import {
   senderDoc
 } from './docs'
 import { listFolder } from './folder-listing'
-import { searchFolder } from './folder-search'
+import { searchDocuments, searchFolder } from './folder-search'
 import { FolderWatch } from './folder-watch'
 import { Highlights } from './highlights'
 import { pdfPageLabels, pdfPasswords } from './pdf-file'
@@ -182,13 +184,31 @@ export function registerLibraryIpc(): void {
   app.on('browser-window-focus', (_e, win) => {
     for (const [doc, owner] of docWindows) if (owner === win) folderWatches.get(doc.id)?.recheck()
   })
-  ipcMain.handle('folder:search', (e, dir: unknown, query: unknown) => {
-    if (typeof dir !== 'string' || typeof query !== 'string') return []
-    const id = e.sender.id
-    const run = (folderSearches.get(id) ?? 0) + 1
-    folderSearches.set(id, run)
-    return searchFolder(resolve(dir), query, () => folderSearches.get(id) === run).catch(() => [])
-  })
+  ipcMain.handle(
+    'folder:search',
+    async (e, dir: unknown, query: unknown): Promise<FolderSearch> => {
+      if (typeof dir !== 'string' || typeof query !== 'string')
+        return { matches: [], reading: false }
+      const id = e.sender.id
+      const run = (folderSearches.get(id) ?? 0) + 1
+      folderSearches.set(id, run)
+      const isCurrent = (): boolean => folderSearches.get(id) === run
+      const root = resolve(dir)
+      const { matches, documents } = await searchFolder(root, query, isCurrent)
+      if (!documents.length || !isCurrent()) return { matches, reading: false }
+      const update = (fields: Partial<FolderSearchUpdate>): void => {
+        if (isCurrent() && !e.sender.isDestroyed())
+          e.sender.send('folder:search-update', { dir, query, ...fields })
+      }
+      // After this reply: the page adds what follows to it.
+      setImmediate(() => {
+        void searchDocuments(root, documents, query, readPages, isCurrent, (match) =>
+          update({ match })
+        ).then(() => update({ done: true }))
+      })
+      return { matches, reading: true }
+    }
+  )
   const listHighlights = (path: string): Highlight[] => {
     const labels = pdfPageLabels.get(path)
     return highlights

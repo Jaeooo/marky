@@ -1,4 +1,4 @@
-import type { FolderEntry } from '../../../shared/folder'
+import type { FolderEntry, FolderMatch } from '../../../shared/folder'
 
 /** What was read of each folder. `null`: unreadable. Missing: not read yet. */
 export type Listing = ReadonlyMap<string, FolderEntry[] | null>
@@ -29,6 +29,12 @@ export function withEntries(listing: Listing, dir: string, entries: FolderEntry[
           entry.modified === entries[i].modified
       ))
   return same ? listing : new Map(listing).set(dir, entries)
+}
+
+/** A match in a document's text joins the results, or replaces the one its file name gave. */
+export function addMatch(matches: FolderMatch[], match: FolderMatch): FolderMatch[] {
+  const at = matches.findIndex(({ path }) => path === match.path)
+  return at < 0 ? [...matches, match] : matches.with(at, match)
 }
 
 /**

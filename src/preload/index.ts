@@ -15,7 +15,13 @@ import type { FileInfo } from '../shared/document-info'
 import type { OutputDocument, OutputProgress } from '../shared/document-output'
 import type { Bookmark } from '../shared/bookmark'
 import type { Highlight, HighlightColor, NewHighlight } from '../shared/highlight'
-import type { FolderChange, FolderEntry, FolderMatch, FolderSort } from '../shared/folder'
+import type {
+  FolderChange,
+  FolderEntry,
+  FolderSearch,
+  FolderSearchUpdate,
+  FolderSort
+} from '../shared/folder'
 import type { Language } from '../shared/i18n'
 import type { NavigationDirection, NavigationState } from '../shared/navigation'
 import type {
@@ -342,8 +348,14 @@ const api = {
     ipcRenderer.on('folder:changed', listener)
     return () => ipcRenderer.removeListener('folder:changed', listener)
   },
-  searchFolder: (dir: string, query: string): Promise<FolderMatch[]> =>
+  /** Ends the search before it; an empty query only does that. */
+  searchFolder: (dir: string, query: string): Promise<FolderSearch> =>
     ipcRenderer.invoke('folder:search', dir, query),
+  onFolderSearchUpdate: (cb: (update: FolderSearchUpdate) => void): Unsubscribe => {
+    const listener = (_e: unknown, update: FolderSearchUpdate): void => cb(update)
+    ipcRenderer.on('folder:search-update', listener)
+    return () => ipcRenderer.removeListener('folder:search-update', listener)
+  },
   onFolderPickRequest: (cb: () => void): Unsubscribe => {
     const listener = (): void => cb()
     ipcRenderer.on('folder:pick-request', listener)

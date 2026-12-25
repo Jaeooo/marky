@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FolderMatch, FolderSort } from '../../../shared/folder'
-import { shortDates } from '../folder/folder-list'
+import { addMatch, shortDates } from '../folder/folder-list'
 import { useFolderListing } from '../folder/useFolderListing'
 import TreeGuides, { treeIndent } from './TreeGuides'
 import SidebarField from './SidebarField'
@@ -33,22 +33,35 @@ export default function FileTree({
   const [query, setQuery] = useState('')
   // `null` while a search is running.
   const [matches, setMatches] = useState<FolderMatch[] | null>([])
+  // Documents are still being read; their matches come in one by one.
+  const [reading, setReading] = useState(false)
 
   useEffect(() => {
+    setReading(false)
     if (!query.trim()) {
       setMatches([])
       return
     }
     setMatches(null)
     let stale = false
+    const off = window.marky.onFolderSearchUpdate((update) => {
+      if (stale || update.dir !== root || update.query !== query) return
+      if (update.done) setReading(false)
+      const { match } = update
+      if (match) setMatches((found) => addMatch(found ?? [], match))
+    })
     const timer = setTimeout(() => {
       void window.marky.searchFolder(root, query).then((found) => {
-        if (!stale) setMatches(found)
+        if (stale) return
+        setMatches(found.matches)
+        setReading(found.reading)
       })
     }, 250)
     return () => {
       stale = true
+      off()
       clearTimeout(timer)
+      void window.marky.searchFolder(root, '')
     }
   }, [root, query, refresh])
 
@@ -101,7 +114,7 @@ export default function FileTree({
       <ul ref={list} className="sidebar-list" style={{ overflowAnchor: 'none' }}>
         {!searching ? (
           rows(root, 0, [])
-        ) : matches === null ? null : matches.length === 0 ? (
+        ) : matches === null ? null : matches.length === 0 && !reading ? (
           <li className="sidebar-note">{t('viewer.searchFolderEmpty')}</li>
         ) : (
           matches.map((match) => (
@@ -115,12 +128,22 @@ export default function FileTree({
                 <span className="block truncate">{match.name}</span>
                 {match.snippet && (
                   <span className="block truncate text-ui-caption text-muted">
-                    {match.line}: {match.snippet}
+                    {match.page
+                      ? `${t('agent.page', { page: match.page })}: `
+                      : match.line
+                        ? `${match.line}: `
+                        : ''}
+                    {match.snippet}
                   </span>
                 )}
               </Button>
             </li>
           ))
+        )}
+        {searching && reading && (
+          <li className="sidebar-note" role="status">
+            {t('viewer.searchFolderReading')}
+          </li>
         )}
       </ul>
     </>

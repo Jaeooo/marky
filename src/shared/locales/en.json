@@ -139,6 +139,7 @@
     "removeBookmark": "Remove bookmark",
     "noBookmarks": "No bookmarks yet.\nPress {{shortcut}} while reading.",
     "searchFolderEmpty": "No matches.",
+    "searchFolderReading": "Searching the text of PDFs and other documents…",
     "folderUnreadable": "This folder cannot be read.",
     "previousImage": "Previous image",
     "nextImage": "Next image",
