@@ -60,9 +60,15 @@ const connected = invoke('connect', { channel: new Channel<Message | ArrayBuffer
 let seq = 0
 let calls = 0
 
+/** File contents a page sends; there are few and they are small. */
+const withBytes = (_key: string, value: unknown): unknown =>
+  value instanceof Uint8Array
+    ? { $base64: btoa(Array.from(value, (byte) => String.fromCharCode(byte)).join('')) }
+    : value
+
 function post(channel: string, args: unknown[], reply?: number): Promise<unknown> {
   // Values are taken now, as Electron did, not when the connection is there.
-  const message = JSON.parse(JSON.stringify({ seq: seq++, channel, args, reply }))
+  const message = JSON.parse(JSON.stringify({ seq: seq++, channel, args, reply }, withBytes))
   return connected.then(() => invoke('ipc', message))
 }
 

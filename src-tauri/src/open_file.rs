@@ -204,6 +204,7 @@ impl App {
                 self.send(doc, "file:opened-html", json!([{ "path": path, "url": url }]))
             }
         }
+        self.add_recent(path);
         self.grow_window(doc);
         let win = self.docs[&doc].win;
         self.sync_tabs(win);
@@ -229,7 +230,8 @@ impl App {
         if let Some(d) = self.docs.get_mut(&doc) {
             d.nav.update_position(path, &position)
         }
-        self.positions.insert(path.to_owned(), position);
+        self.set_position(path, position);
+        self.sync_bookmark(doc)
     }
 
     /// Files picked or dropped together: the first opens here, the others in tabs.

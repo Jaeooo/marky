@@ -232,6 +232,7 @@ impl App {
             }
             // Until every channel is here, a call that is not must fail where it is made.
             _ => {
+                let Some(reply) = self.handle_library(from, channel, args, reply) else { return };
                 if cfg!(debug_assertions) || self.test.is_some() {
                     eprintln!("not ported: {channel} from {from:?}");
                 }

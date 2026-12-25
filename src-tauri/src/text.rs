@@ -45,6 +45,11 @@ fn language(extension: &str) -> Option<&'static str> {
     Some(if language.is_empty() { name } else { language })
 }
 
+/// Shown as a block of code or text.
+pub fn is_text(path: &str) -> bool {
+    language(&extension(path)).is_some()
+}
+
 /// Source code, data and logs, shown with line numbers. Plain text is prose: it has none.
 pub fn is_code(path: &str) -> bool {
     language(&extension(path)).is_some_and(|language| language != "text")

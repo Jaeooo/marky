@@ -2,10 +2,10 @@
 //! change happens in order on a single thread; slow work runs elsewhere and posts its result
 //! back. That thread may wait for the window thread, but the window thread never for it.
 
-use crate::{ipc::Page, navigation::Navigation, position::Position, settings, tabs::Win};
+use crate::{ipc::Page, navigation::Navigation, settings, stores::*, tabs::Win};
 use serde_json::{json, Value};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     path::PathBuf,
     sync::{mpsc, OnceLock},
     thread,
@@ -48,6 +48,8 @@ pub struct Doc {
     pub view: Option<Value>,
     pub edges: (f64, f64),
     pub chat_title: String,
+    /// What the page last heard about a bookmark at its spot.
+    pub bookmark_sent: Option<bool>,
     pub side: Option<&'static str>,
     /// Made only to show a document a second time beside itself.
     pub second_view: bool,
@@ -62,8 +64,18 @@ pub struct App {
     pub docs: BTreeMap<u32, Doc>,
     pub wins: BTreeMap<u32, Win>,
     pub pages: HashMap<String, Page>,
-    /// shortcut: kept in memory only, until the stores of stage 2.
-    pub positions: HashMap<String, Position>,
+    pub recent: RecentFiles,
+    pub covers: Covers,
+    pub bookmarks: Bookmarks,
+    pub highlights: Highlights,
+    pub positions: ReadingPositions,
+    /// Set once this start has read the tabs of the last one.
+    pub open_tabs: Option<OpenTabs>,
+    /// The page names of PDFs opened in this run; none for a PDF that only counts.
+    pub page_labels: HashMap<String, Vec<String>>,
+    /// Windows with the question about resetting the settings open.
+    pub asking_reset: HashSet<u32>,
+    /// Of PDF, Office and Hangul files, so each is asked for once. In memory only.
     pub passwords: HashMap<String, String>,
     pub closed: Vec<String>,
     /// Off screen, with dialogs written to a file: for tests.
@@ -133,11 +145,18 @@ pub fn run() {
                 language: settings::language(&settings),
                 dark: settings::dark(&settings),
                 settings,
+                recent: RecentFiles::open(user_data.join("recent.json")),
+                covers: Covers(user_data.join("covers")),
+                bookmarks: Bookmarks::open(user_data.join("bookmarks.json")),
+                highlights: Highlights::open(user_data.join("highlights.json")),
+                positions: ReadingPositions::open(user_data.join("reading-positions.json")),
+                open_tabs: None,
+                page_labels: HashMap::new(),
+                asking_reset: HashSet::new(),
                 user_data,
                 docs: BTreeMap::new(),
                 wins: BTreeMap::new(),
                 pages: HashMap::new(),
-                positions: HashMap::new(),
                 passwords: HashMap::new(),
                 closed: Vec::new(),
                 test: std::env::var_os("MUNI_TEST").map(PathBuf::from),
@@ -156,11 +175,22 @@ pub fn run() {
                 .map(|arg| crate::links::resolve(&arg))
                 .collect();
             post(move |app| {
-                let doc = app.create_window(files.last().cloned());
-                let win = app.docs[&doc].win;
-                for (index, path) in files.iter().enumerate().take(files.len().saturating_sub(1)) {
-                    app.add_sleeping_tab(win, path.clone(), Some(index));
+                let tabs = OpenTabs::open(app.user_data.join("open-tabs.json"));
+                let (mut paths, mut active) = tabs.read();
+                for file in &files {
+                    if !paths.contains(file) {
+                        paths.push(file.clone())
+                    }
                 }
+                if let Some(last) = files.last() {
+                    active = paths.iter().position(|path| path == last).unwrap_or(0)
+                }
+                let doc = app.create_window(paths.get(active).cloned());
+                let win = app.docs[&doc].win;
+                for (index, path) in paths.into_iter().enumerate().filter(|(index, _)| *index != active) {
+                    app.add_sleeping_tab(win, path, Some(index));
+                }
+                app.open_tabs = Some(tabs)
             });
             Ok(())
         })

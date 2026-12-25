@@ -96,6 +96,7 @@ impl App {
             self.forget_doc(doc)
         }
         self.pages.remove(&format!("bar-{win}"));
+        self.positions.flush();
         let _ = window.destroy();
     }
 
@@ -165,6 +166,7 @@ impl App {
             view: None,
             edges: (0., 0.),
             chat_title: String::new(),
+            bookmark_sent: None,
             side: None,
             second_view: false,
         };
@@ -394,7 +396,7 @@ impl App {
     }
 
     /// Send a window's tab bar its tabs, the active tab's history, and the maximized state.
-    pub fn sync_tabs(&self, win: u32) {
+    pub fn sync_tabs(&mut self, win: u32) {
         let (Some(w), Some(window)) = (self.wins.get(&win), self.window(win)) else { return };
         let Some(active) = self.docs.get(&w.active) else { return };
         let tabs: Vec<_> = w
@@ -414,7 +416,26 @@ impl App {
             "navigation": navigation_json(history),
             "edges": self.bar_edges(w), "chatTitle": title
         });
-        self.send_bar(win, "tabs:updated", json!([state]))
+        self.send_bar(win, "tabs:updated", json!([state]));
+        self.save_open_tabs()
+    }
+
+    /// The files in the tabs of all windows, for the next start.
+    fn save_open_tabs(&mut self) {
+        let mut paths = Vec::new();
+        let mut front = -1;
+        for w in self.wins.values() {
+            for tab in &w.tabs {
+                let Some(path) = self.doc_path(*tab) else { continue };
+                if front < 0 && *tab == w.active {
+                    front = paths.len() as i64
+                }
+                paths.push(path)
+            }
+        }
+        if let Some(tabs) = &mut self.open_tabs {
+            tabs.save(&paths, front)
+        }
     }
 
     pub fn set_edges(&mut self, doc: u32, edges: &Value, started_at: &Value) {
@@ -443,6 +464,7 @@ impl App {
         if let Some(d) = self.docs.get_mut(&doc) {
             d.view = Some(state.clone());
             let win = d.win;
+            self.sync_bookmark(doc);
             self.sync_tabs(win)
         }
     }

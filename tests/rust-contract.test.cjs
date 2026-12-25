@@ -34,26 +34,13 @@ const PENDING = new Set(
   agent:stop
   agent:subject
   bookmark:add-request
-  bookmark:here
-  bookmarks:here
-  bookmarks:list
-  bookmarks:open
-  bookmarks:remove
-  bookmarks:toggle
-  bookmarks:updated
   context-menu:show
-  covers:list
-  covers:save
-  covers:wanted
   document:find
   document:find-close
   document:go-to-line
-  document:info
   document:info-request
   document:open-anchor
-  document:preview-link
   document:select-all
-  document:show-in-folder
   document:unlock
   document:zoom
   file:changed
@@ -71,11 +58,6 @@ const PENDING = new Set(
   folder:search-update
   folder:watch
   highlight:request
-  highlights:add
-  highlights:color
-  highlights:list
-  highlights:remove
-  highlights:updated
   output:cancel
   output:document
   output:progress
@@ -86,18 +68,10 @@ const PENDING = new Set(
   page:ready
   pdf:continuous
   pdf:copy-region
-  pdf:page-labels
   pdf:rotate
   pdf:spread
   pdf:zoom-area
-  picture:copy
-  recent:clear
-  recent:list
-  recent:remove
-  recent:set-pinned
-  recent:updated
   sections:fold-all
-  settings:reset
   tabs:context
   tabs:menu
   theme:painted
