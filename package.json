@@ -15,7 +15,7 @@
     "lint": "eslint . --ext .ts,.tsx",
     "test": "node --test tests/*.test.cjs",
     "tauri:pages": "vite build -c vite.tauri.config.ts",
-    "tauri:build": "npm run tauri:pages && cargo build --release --manifest-path src-tauri/Cargo.toml && node scripts/tauri-files.cjs src-tauri/target/release",
+    "tauri:build": "npm run tauri:pages && node scripts/build-tauri.cjs && node scripts/tauri-files.cjs src-tauri/target/release",
     "tauri:package": "npm run tauri:build && node scripts/package-tauri.cjs",
     "test:app": "node --test --test-concurrency=2 tests/app/*.test.cjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",

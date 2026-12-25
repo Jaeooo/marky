@@ -64,3 +64,21 @@ pub fn get(address: &str, mut part: impl FnMut(&[u8]) -> io::Result<()>) -> Resu
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// Asks the real server, so it runs only by hand: cargo test -- --ignored
+    #[test]
+    #[ignore]
+    fn a_release_file_arrives_through_githubs_redirects() {
+        let mut text = Vec::new();
+        let address = "https://github.com/Jaeooo/muni/releases/download/v0.2.0/latest-mac.yml";
+        super::get(address, |part| {
+            text.extend_from_slice(part);
+            Ok(())
+        })
+        .unwrap();
+        assert!(text.starts_with(b"version: 0.2.0"));
+        assert_eq!(super::get("https://no-such-host.invalid/", |_| Ok(())), Err(super::OFFLINE.into()))
+    }
+}

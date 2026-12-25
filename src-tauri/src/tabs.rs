@@ -370,7 +370,7 @@ impl App {
             return self.send(doc, "settings:close", json!([]));
         }
         let Some(d) = self.docs.get_mut(&doc) else { return };
-        let (win, open) = (d.win, d.path.is_some());
+        let (win, open) = (d.win, d.path.is_some() || d.pending.is_some());
         if let Some(path) = d.path.clone().or(d.pending.clone()) {
             self.closed.push(path);
             if self.closed.len() > 20 {
@@ -383,7 +383,8 @@ impl App {
         }
         if let Some(d) = self.docs.get_mut(&doc) {
             d.nav.clear();
-            d.path = None
+            d.path = None;
+            d.pending = None
         }
         self.navigation_changed(doc);
         self.send(doc, "file:closed", json!([]));
@@ -713,7 +714,7 @@ impl App {
         let Some(path) = self.closed.pop() else { return };
         let Some(d) = self.docs.get(&doc) else { return };
         // An empty tab takes it; otherwise it gets one of its own.
-        if d.path.is_none() && d.ready {
+        if d.path.is_none() && d.pending.is_none() && d.ready {
             self.open_in(doc, &path)
         } else {
             self.add_tab(d.win, Some(path), false);

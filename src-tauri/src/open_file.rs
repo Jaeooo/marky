@@ -84,9 +84,14 @@ impl App {
         let Some(d) = self.docs.get_mut(&doc) else { return then(self) };
         let generation = d.nav.start_open();
         let asked = position.is_some();
+        // An empty tab is taken from here on, not only once the file has been read.
+        if d.path.is_none() {
+            d.pending = Some(path.clone())
+        }
         self.navigation_changed(doc);
         let target = Target { path, hash, position };
         self.load(doc, generation, target.clone(), move |app, position| {
+            app.no_longer_pending(doc, &target.path);
             let target = position.map(|position| Target { position, ..target });
             let Some(d) = app.docs.get_mut(&doc) else { return then(app) };
             if d.nav.finish_open(generation, target, asked) {
@@ -94,6 +99,15 @@ impl App {
             }
             then(app)
         })
+    }
+
+    fn no_longer_pending(&mut self, doc: u32, path: &str) {
+        let Some(d) = self.docs.get_mut(&doc) else { return };
+        if d.pending.as_deref() == Some(path) {
+            d.pending = None;
+            let win = d.win;
+            self.sync_tabs(win)
+        }
     }
 
     pub fn navigate(&mut self, doc: u32, back: bool) {

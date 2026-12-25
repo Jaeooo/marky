@@ -2,6 +2,7 @@
 // pages through the browser's debugging port, so one check can compare the two.
 const { spawn } = require('node:child_process')
 const { existsSync, mkdtempSync, readFileSync, rmSync } = require('node:fs')
+const { createServer } = require('node:net')
 const { tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 
@@ -9,7 +10,14 @@ const EXE = process.env.MUNI_EXE ?? resolve(__dirname, '../../src-tauri/target/r
 /** What goes before the files, as when Electron runs an app.asar; separated by `|`. */
 const ARGS = (process.env.MUNI_ARGS ?? '').split('|').filter(Boolean)
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
-let port = 9400 + (process.pid % 500)
+/** A port that no other check, running at the same time, has. */
+const freePort = () =>
+  new Promise((done) => {
+    const server = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address()
+      server.close(() => done(port))
+    })
+  })
 
 /** One page, by the debugger's own protocol. */
 async function attach(target) {
@@ -87,7 +95,7 @@ async function attach(target) {
 /** Starts Muni; `files` open in it, `data` is a folder of saved data to use, `env` more variables. */
 async function start({ files = [], data, env = {} } = {}) {
   const folder = data ?? mkdtempSync(join(tmpdir(), 'muni-app-'))
-  const own = ++port
+  const own = await freePort()
   const child = spawn(
     EXE,
     [`--user-data-dir=${folder}`, `--remote-debugging-port=${own}`, ...ARGS, ...files],
@@ -140,6 +148,11 @@ async function start({ files = [], data, env = {} } = {}) {
         ? readFileSync(join(folder, 'dialogs.txt'), 'utf8')
         : '',
     output: () => output,
+    /** Waits for Muni to end by itself. */
+    ended: async () => {
+      for (const end = Date.now() + 8000; child.exitCode === null; await sleep(50))
+        if (Date.now() > end) throw new Error('Muni still runs')
+    },
     stop: async ({ keep = Boolean(data) } = {}) => {
       for (const one of seen.values()) one.close()
       if (child.exitCode === null) {
