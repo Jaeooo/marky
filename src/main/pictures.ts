@@ -120,12 +120,14 @@ function density(page: IFD, id: number): number {
  */
 function readable(page: IFD): boolean {
   const compression = tag(page, 259) ?? 1
-  const colour = tag(page, 262)
+  const colour = tag(page, 262) ?? 0
   const bits = tag(page, 258) ?? 1
   const samples = tag(page, 277) ?? 1
   const fax = [2, 3, 4].includes(compression)
   return (
     (fax || [1, 5, 6, 7, 8, 32773, 32946].includes(compression)) &&
+    // Grey, RGB, a palette, CMYK, and the colours of JPEG.
+    ([0, 1, 2, 3, 5].includes(colour) || (colour === 6 && [6, 7].includes(compression))) &&
     // Each colour in a part of its own.
     !(tag(page, 284) === 2 && samples > 1) &&
     // CMYK as JPEG or in 16 bits, and the old kind of JPEG in grey.
@@ -170,6 +172,8 @@ export async function tiffPage(path: string, data: Buffer, dir: string): Promise
   const size = { width: 0, height: 0 }
   let body = ''
   for (const [index, page] of pages.entries()) {
+    // Some files leave out how many values a pixel has: one for each number of bits.
+    page.t277 ??= [(page.t258 as number[] | undefined)?.length ?? 1]
     if (!readable(page)) throw new Error('Unknown kind of TIFF')
     UTIF.decodeImage(data, page)
     const orientation = tag(page, 274) ?? 1

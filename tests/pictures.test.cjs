@@ -6,6 +6,8 @@ const { test } = require('node:test')
 const { inflateSync } = require('node:zlib')
 const loadTs = require('./helpers/load-ts.cjs')
 // It marks itself as an ES module without a default; Node's own import() gives it one.
+// The code sets it in its own process, but these tests give it a global object of its own.
+global.window = {}
 const utif2 = { __esModule: true, default: require('utif2') }
 const { convertToHtml } = loadTs(resolve('src/main/convert.ts'), { utif2 }, { Buffer })
 const { heicPicture, png, upright } = loadTs(resolve('src/main/pictures.ts'), {}, { Buffer })
@@ -99,6 +101,11 @@ test('every page of a TIFF is a sheet of its real size', async (t) => {
   )
   assert.deepEqual(reds(readFileSync(join(target, '../1.png'))), [17, 255, 136])
   assert.deepEqual(reds(readFileSync(join(target, '../2.png'))), [5, 1, 6, 2, 7, 3, 8, 4])
+
+  const cmyk = grey(2, 1, 8).map(([id, value]) => [id, { 262: 5, 277: 4 }[id] ?? value])
+  const print = save('cmyk.tif', [{ tags: cmyk, bytes: [255, 0, 0, 0, 0, 0, 0, 0] }])
+  const printed = await convertToHtml(print, dir)
+  assert.deepEqual(reds(readFileSync(join(printed, '../1.png'))), [0, 255])
 
   // Colours that the decoder does not know must not open as an empty page.
   const lab = grey(1, 1, 8).map(([id, value]) => [id, id === 262 ? 8 : value])
