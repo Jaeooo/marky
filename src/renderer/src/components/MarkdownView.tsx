@@ -160,7 +160,8 @@ export default function MarkdownView({
           const safeUrl = key === 'href' && /^file:/i.test(url) ? url : defaultUrlTransform(url)
           if (baseUrl && (key === 'src' || (key === 'href' && safeUrl))) {
             try {
-              return new URL(key === 'src' ? url : safeUrl, baseUrl).href
+              if (key === 'src') return window.marky.fileSource(new URL(url, baseUrl).href)
+              return new URL(safeUrl, baseUrl).href
             } catch {
               return ''
             }

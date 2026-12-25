@@ -115,6 +115,11 @@ if (process.argv.includes('--app-dark')) {
   }
 }
 
+/** Where a page that is not a file itself gets files from; unset in Electron. */
+const fileOrigin = process.argv
+  .find((a) => a.startsWith('--file-origin='))
+  ?.slice('--file-origin='.length)
+
 const api = {
   /** Initial UI language ('en' | 'ko'), resolved from saved settings and the OS locale. */
   locale,
@@ -123,6 +128,9 @@ const api = {
     ipcRenderer.on('locale:updated', listener)
     return () => ipcRenderer.removeListener('locale:updated', listener)
   },
+  /** The address a page can load a local file from, given its file: address. */
+  fileSource: (url: string): string =>
+    fileOrigin && /^file:\/\//i.test(url) ? fileOrigin + url.slice('file://'.length) : url,
   isOutputWindow: process.argv.includes('--document-output'),
   /** This page is a Windows window's title bar with tabs, not a document. */
   isTabBar: process.argv.includes('--tab-bar'),
