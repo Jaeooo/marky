@@ -16,6 +16,12 @@ files:
   # codesigning.
   - '!node_modules/@napi-rs/**'
 
+# Built into out/, so its package and the notices in it are not packed.
+extraResources:
+  - from: node_modules/@aiden0z/pptx-renderer
+    to: licenses/pptx-renderer
+    filter: [LICENSE, THIRD_PARTY_NOTICES.md, licenses/**]
+
 asarUnpack:
   - resources/**
 

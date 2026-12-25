@@ -44,6 +44,7 @@
   },
   "dialog": {
     "openFailedTitle": "열기 실패",
+    "locked": "암호가 걸린 파일입니다. 만든 프로그램에서 암호를 푼 뒤 다시 여세요.",
     "fileNotFound": "파일이 없습니다. 옮겨졌거나 삭제되었을 수 있습니다.",
     "noPermission": "Muni가 이 파일을 읽을 권한이 없습니다.",
     "notAFile": "파일이 아니라 폴더입니다.",
@@ -415,6 +416,8 @@
       "notebook": "Jupyter 노트북",
       "html": "HTML 문서",
       "word": "Word 문서",
+      "slides": "PowerPoint 슬라이드",
+      "hangul": "한글 문서",
       "sheet": "표 문서",
       "ebook": "전자책",
       "image": "이미지",

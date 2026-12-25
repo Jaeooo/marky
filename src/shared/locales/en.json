@@ -44,6 +44,7 @@
   },
   "dialog": {
     "openFailedTitle": "Could not open the file",
+    "locked": "This file needs a password. Remove the password in the app that made it, then open it again.",
     "fileNotFound": "The file is not there. It may have been moved or deleted.",
     "noPermission": "Muni does not have permission to read this file.",
     "notAFile": "This is a folder, not a file.",
@@ -420,6 +421,8 @@
       "notebook": "Jupyter notebook",
       "html": "HTML document",
       "word": "Word document",
+      "slides": "PowerPoint slides",
+      "hangul": "Hangul document",
       "sheet": "Spreadsheet",
       "ebook": "E-book",
       "image": "Image",

@@ -41,12 +41,12 @@
 | 텍스트·코드   | `txt` `log` `json` `yaml` `toml` `xml` `ts` `py` `java` `c` `sql` 등             | [코드와 텍스트](./06-code.md)                          |
 | PDF           | `pdf`                                                                            | [PDF 보기](./07-pdf.md)                                |
 | 웹 문서       | `html` `htm`                                                                     | [HTML](./12-other-files.md#html)                       |
-| Office·전자책 | `docx` `xlsx` `xls` `xlsm` `ods` `csv` `tsv` `epub`                              | [Office와 전자책](./12-other-files.md#office와-전자책) |
+| Office·전자책 | `docx` `pptx` `hwp` `hwpx` `xlsx` `xls` `xlsm` `ods` `csv` `tsv` `epub`          | [Office와 전자책](./12-other-files.md#office와-전자책) |
 | 노트북        | `ipynb`                                                                          | [Jupyter 노트북](./12-other-files.md#jupyter-노트북)   |
 | 이미지        | `png` `jpg` `jpeg` `gif` `webp` `avif` `bmp` `ico` `apng` `svg`                  | [이미지](./12-other-files.md#이미지)                   |
 | 오디오·동영상 | `mp4` `webm` `mov` `m4v` `ogv` `mp3` `wav` `ogg` `oga` `m4a` `aac` `flac` `opus` | [오디오와 동영상](./12-other-files.md#오디오와-동영상) |
 
-PowerPoint(`pptx`)와 한글(`hwp`) 파일은 열 수 없다.
+예전 형식인 `doc`와 `ppt`, 암호가 걸린 Office·한글 파일은 열 수 없다.
 
 ## 열지 못했을 때
 

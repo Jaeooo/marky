@@ -21,11 +21,14 @@ module.exports = function loadTs(path, overrides = {}, globals = {}) {
       clearTimeout,
       TextDecoder,
       ...globals,
-      require: (name) =>
-        overrides[name] ??
-        (name.startsWith('.')
-          ? loadTs(resolve(dirname(path), `${name}.ts`), overrides, globals)
-          : require(name))
+      require: Object.assign(
+        (name) =>
+          overrides[name] ??
+          (name.startsWith('.')
+            ? loadTs(resolve(dirname(path), `${name}.ts`), overrides, globals)
+            : require(name)),
+        { resolve: require.resolve }
+      )
     },
     { filename: path }
   )

@@ -177,6 +177,8 @@ export async function outputDocument({
       const pdf = await paper.printToPDF({
         pageSize: 'A4',
         printBackground: true,
+        // Slides name the size of their paper; other pages leave it to pageSize.
+        preferCSSPageSize: true,
         displayHeaderFooter: false,
         scale: 1
       })

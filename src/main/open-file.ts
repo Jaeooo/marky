@@ -6,6 +6,7 @@ import { pathToFileURL } from 'url'
 import type { ReadingPosition } from '../shared/reading-position'
 import { settings, t } from './app-settings'
 import { CONVERT_EXTENSIONS } from './convert'
+import { LOCKED } from './convert'
 import { convertedPage } from './convert-cache'
 import {
   asMarkdown,
@@ -157,6 +158,7 @@ export async function loadFile(
 
 /** A reader-facing reason a file could not be opened, in the app's language. */
 function openErrorText(err: unknown, path: string): string {
+  if (err instanceof Error && err.message === LOCKED) return `${t('dialog.locked')}\n\n${path}`
   const known = (err as NodeJS.ErrnoException | null)?.code !== undefined
   // A converter's own error is about the file's contents, not the disk.
   const reason = !known && CONVERT_EXT.test(path) ? t('dialog.convertFailed') : errorText(err, t)

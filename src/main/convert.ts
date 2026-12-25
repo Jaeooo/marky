@@ -4,7 +4,22 @@ import type JSZip from 'jszip'
 import { decodeEntities, htmlText } from './html-text'
 
 /** Office and e-book files, converted to a static HTML page for the sandboxed HTML viewer. */
-export const CONVERT_EXTENSIONS = ['docx', 'xlsx', 'xls', 'xlsm', 'ods', 'csv', 'tsv', 'epub']
+export const CONVERT_EXTENSIONS = [
+  'docx',
+  'pptx',
+  'hwp',
+  'hwpx',
+  'xlsx',
+  'xls',
+  'xlsm',
+  'ods',
+  'csv',
+  'tsv',
+  'epub'
+]
+
+/** The message of an error about a file that needs a password. */
+export const LOCKED = 'locked'
 
 const escapeHtml = (text: string): string =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -29,6 +44,40 @@ const spaced = (html: string): string => html.replace(/<\/(?:p|h[1-6]|li|t[dhr])
 function page(title: string, body: string, head = '', wide = false): string {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${head}<style>${STYLE}</style></head><body${wide ? ' class="wide"' : ''}>${body}</body></html>`
 }
+
+/**
+ * A page of sheets that are laid out already, such as slides. They keep their own white paper in
+ * a dark theme, and print one to a page.
+ */
+export function sheetsPage(
+  title: string,
+  body: string,
+  size: { width: number; height: number },
+  outline: OutlineEntry[]
+): string {
+  const [width, height] = [Math.ceil(size.width), Math.ceil(size.height)]
+  // A sheet has a fixed size, so it is made smaller in steps to fit a narrower window.
+  let fit = ''
+  for (let room = width + 40; room > 320; room -= 40)
+    fit += `@media screen and (max-width: ${room}px) { .sheet { zoom: ${((room - 80) / width).toFixed(3)}; } }\n`
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${outlineMeta(outline)}<style>
+:root { color-scheme: light dark; background: color-mix(in srgb, CanvasText 8%, Canvas); }
+body { margin: 0; padding: 20px 0; }
+.sheet { width: ${width}px; height: ${height}px; margin: 0 auto 20px; overflow: hidden; color-scheme: light; background: #fff; color: #000; box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
+${fit}.sheet > svg { display: block; }
+@page { size: ${width}px ${height}px; margin: 0; }
+@media print {
+  :root { background: none; }
+  body { padding: 0; }
+  .sheet { margin: 0; box-shadow: none; break-inside: avoid; print-color-adjust: exact; }
+  .sheet + .sheet { break-before: page; }
+}
+</style></head><body>${body}</body></html>`
+}
+
+/** Read by the script in the page: renderer/src/html/page-script.ts. */
+const outlineMeta = (entries: OutlineEntry[]): string =>
+  `<meta name="muni-outline" content="${escapeHtml(JSON.stringify(entries))}">`
 
 async function docx(path: string): Promise<string> {
   const mammoth = await import('mammoth')
@@ -85,7 +134,7 @@ async function openBook(path: string): Promise<Book> {
 }
 
 /** `chapter`: its place in the spine, or -1 for an entry that leads nowhere. */
-type OutlineEntry = [text: string, level: number, chapter: number, fragment: string]
+export type OutlineEntry = [text: string, level: number, chapter: number, fragment: string]
 
 /** Where a link in one of the book's files leads: a chapter, or -1, and a place in it. */
 function placeInBook(
@@ -178,32 +227,79 @@ async function epub(path: string, dir: string): Promise<{ target: string; html: 
       return `<section class="chapter" id="muni-chapter-${index}">${linkedInPage(bodyOf(xhtml), spine, name)}</section>`
     })
   )
-  // Read by the script in the page: renderer/src/html/page-script.ts.
-  const outline = JSON.stringify(await bookOutline(book).catch(() => []))
-  head += `<meta name="muni-outline" content="${escapeHtml(outline)}">`
+  head += outlineMeta(await bookOutline(book).catch(() => []))
   return {
     target: join(dir, ...base.split('/').filter(Boolean), '.marky-book.html'),
     html: page(path, chapters.join(''), head)
   }
 }
 
-/** Converts a file to an HTML page on disk and returns the page's path. */
-export async function convertToHtml(path: string, tempDir: string): Promise<string> {
+/** A new folder for one converted page. */
+export async function pageFolder(tempDir: string): Promise<string> {
   const root = join(tempDir, 'marky-preview')
   await mkdir(root, { recursive: true })
-  const dir = await mkdtemp(join(root, 'doc-'))
+  return mkdtemp(join(root, 'doc-'))
+}
+
+/** Converts a file to an HTML page on disk and returns the page's path. Slides: see slides.ts. */
+export async function convertToHtml(path: string, tempDir: string): Promise<string> {
+  const dir = await pageFolder(tempDir)
   const ext = /\.([^.\\/]+)$/.exec(path)?.[1].toLowerCase()
   let target = join(dir, 'index.html')
   let html: string
   if (ext === 'docx') html = await docx(path)
   else if (ext === 'epub') ({ target, html } = await epub(path, dir))
+  else if (/^hwpx?$/.test(ext ?? '')) html = await (await import('./hwp')).hwpPage(path)
   else html = await sheets(path)
   await writeFile(target, html)
   return target
 }
 
+/** Each paragraph of the slides, and of the diagrams on them. */
+async function slidesText(path: string): Promise<string> {
+  const { default: JSZip } = await import('jszip')
+  const zip = await JSZip.loadAsync(await readFile(path))
+  const text = async (name: string): Promise<string> =>
+    (await zip.file(name)?.async('string')) ?? ''
+  /** The files that this one names, by the id it uses for them. */
+  const named = async (file: string): Promise<Map<string, string>> => {
+    const { dir, base } = posix.parse(file)
+    const tags = (await text(`${dir}/_rels/${base}.rels`)).match(/<Relationship\b[^>]*>/g) ?? []
+    return new Map(
+      tags.map((tag) => {
+        const target = decodeEntities(/\bTarget="([^"]*)"/.exec(tag)?.[1] ?? '')
+        return [
+          /\bId="([^"]*)"/.exec(tag)?.[1] ?? '',
+          target.startsWith('/') ? target.slice(1) : posix.join(dir, target)
+        ]
+      })
+    )
+  }
+  const deck = 'ppt/presentation.xml'
+  const files = await named(deck)
+  const slides = [...(await text(deck)).matchAll(/<p:sldId\b[^>]*\br:id="([^"]*)"/g)].map(
+    ([, id]) => files.get(id) ?? ''
+  )
+  const pages = await Promise.all(
+    slides.map(async (slide) => {
+      const diagrams = [...(await named(slide)).values()].filter((name) =>
+        /diagrams\/data[^/]*\.xml$/.test(name)
+      )
+      const sources = await Promise.all([slide, ...diagrams].map(text))
+      return sources
+        .flatMap((xml) => xml.match(/<a:p>[\s\S]*?<\/a:p>/g) ?? [])
+        .map((words) => htmlText(words.replace(/<a:(br|tab)\b[^>]*>/g, ' ')))
+        .filter(Boolean)
+        .join('\n')
+    })
+  )
+  return pages.join('\n\n')
+}
+
 /** The file's text alone: nothing is written to disk. */
 export async function convertToText(path: string): Promise<string> {
+  if (/\.pptx$/i.test(path)) return slidesText(path)
+  if (/\.hwpx?$/i.test(path)) return (await import('./hwp')).hwpText(path)
   if (/\.docx$/i.test(path)) return htmlText(await docx(path))
   if (!/\.epub$/i.test(path)) return htmlText(await sheets(path))
   const { spine, text } = await openBook(path)

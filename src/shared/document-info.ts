@@ -6,6 +6,8 @@ export type DocumentKind =
   | 'notebook'
   | 'html'
   | 'word'
+  | 'slides'
+  | 'hangul'
   | 'sheet'
   | 'ebook'
   | 'image'

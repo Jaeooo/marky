@@ -41,6 +41,7 @@
     "perf:fixtures": "node scripts/generate-performance-fixtures.cjs"
   },
   "dependencies": {
+    "@rhwp/core": "^0.9.3",
     "chokidar": "^4.0.3",
     "electron-updater": "^6.3.9",
     "i18next": "^26.4.2",
@@ -50,6 +51,7 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@aiden0z/pptx-renderer": "^1.4.0",
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/noto-serif-kr": "^5.3.2",
     "@shikijs/themes": "^4.5.0",
@@ -91,5 +93,10 @@
     "typescript": "^5.7.2",
     "unified": "^11.0.5",
     "vite": "^5.4.11"
+  },
+  "overrides": {
+    "@aiden0z/pptx-renderer": {
+      "pdfjs-dist": "$pdfjs-dist"
+    }
   }
 }

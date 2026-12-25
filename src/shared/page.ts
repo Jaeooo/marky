@@ -24,6 +24,17 @@ export interface PageState {
   heading: string | null
 }
 
+/** What renderer/src/html/slides-script.ts makes of a PowerPoint file. */
+export interface SlidesPage {
+  /** A section for each slide. */
+  html: string
+  /** The pictures it shows, by the names it uses. */
+  pictures: { name: string; data: Uint8Array }[]
+  width: number
+  height: number
+  titles: string[]
+}
+
 /** What the app asks of a page. Each takes one value, which must survive JSON. */
 export interface PageCalls {
   paint: (list: Highlight[]) => void

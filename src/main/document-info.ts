@@ -12,6 +12,8 @@ export function documentKind(path: string): DocumentKind {
   if (IMAGE_EXT.test(path)) return 'image'
   if (MEDIA_EXT.test(path)) return 'media'
   if (extension === 'docx') return 'word'
+  if (extension === 'pptx') return 'slides'
+  if (extension === 'hwp' || extension === 'hwpx') return 'hangul'
   if (extension === 'epub') return 'ebook'
   if (CONVERT_EXT.test(path)) return 'sheet'
   if (extension === 'html' || extension === 'htm') return 'html'
